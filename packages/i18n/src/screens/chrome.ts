@@ -23,6 +23,8 @@ export const chromeCopy = defineCopy({
     wsStaff: 'Staff',
     wsHeadChef: 'Head chef',
     wsChef: 'Chef',
+    wsCashier: 'Cashier',
+    wsOutletManager: 'Outlet manager',
     headChefRecipesTitle: 'Write and approve recipes',
     headChefRecipesText:
       'Add or change a recipe, then approve it so stock checks and costs can use it.',
@@ -93,6 +95,8 @@ export const chromeCopy = defineCopy({
     wsStaff: 'عملہ',
     wsHeadChef: 'ہیڈ شیف',
     wsChef: 'شیف',
+    wsCashier: 'کیشیئر',
+    wsOutletManager: 'آؤٹ لیٹ مینیجر',
     headChefRecipesTitle: 'ترکیبیں لکھیں اور منظور کریں',
     headChefRecipesText:
       'ترکیب شامل یا تبدیل کریں، پھر اسے منظور کریں تاکہ اسٹاک چیک اور لاگت اسے استعمال کر سکیں۔',
@@ -164,6 +168,8 @@ export const chromeCopy = defineCopy({
     wsStaff: 'الموظفون',
     wsHeadChef: 'رئيس الطهاة',
     wsChef: 'الطاهي',
+    wsCashier: 'أمين الصندوق',
+    wsOutletManager: 'مدير المنفذ',
     headChefRecipesTitle: 'اكتب الوصفات واعتمدها',
     headChefRecipesText: 'أضف وصفة أو عدّلها ثم اعتمدها ليستخدمها فحص المخزون والتكلفة.',
     chefRecipesTitle: 'اطّلع على الوصفات',

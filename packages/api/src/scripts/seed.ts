@@ -8,6 +8,8 @@ const SAMPLE_STAFF = [
   { email: 'kitchen@karam.local', name: 'Head Chef', role: UserRole.HEAD_CHEF },
   { email: 'chef@karam.local', name: 'Chef', role: UserRole.CHEF },
   { email: 'finance@karam.local', name: 'Finance Officer', role: UserRole.FINANCE_OFFICER },
+  { email: 'cashier@karam.local', name: 'Cashier', role: UserRole.CASHIER },
+  { email: 'outlet@karam.local', name: 'Outlet Manager', role: UserRole.OUTLET_MANAGER },
 ] as const;
 
 function ensureDatabaseUrl(): void {

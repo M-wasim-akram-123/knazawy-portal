@@ -30,6 +30,10 @@ const routePermissions: Array<{
   { path: '/ledger', allowed: (role) => can(role, 'ledger', 'R') },
   { path: '/forecast', allowed: (role) => can(role, 'forecast', 'R') },
   {
+    path: '/sales/settings',
+    allowed: (role) => can(role, 'pos_setup', 'R') || can(role, 'pos', 'R'),
+  },
+  {
     path: '/branches',
     allowed: (role) =>
       isKaramRole(role) && (can(role, 'branches', 'R') || can(role, 'room_requests', 'R')),

@@ -39,3 +39,4 @@ export { portalRatesCopy } from './portal-rates';
 export { portalDeliveriesCopy } from './portal-deliveries';
 export { portalLedgerCopy } from './portal-ledger';
 export { portalNotificationsCopy } from './portal-notifications';
+export { salesSettingsCopy } from './sales-settings';

@@ -16,6 +16,8 @@ export const STAFF_ROLES = [
   'CHEF',
   'FINANCE_OFFICER',
   'ADMINISTRATOR',
+  'CASHIER',
+  'OUTLET_MANAGER',
 ] as const satisfies readonly Role[];
 
 export type StaffRole = (typeof STAFF_ROLES)[number];
@@ -30,6 +32,8 @@ export const ROLE_LABELS: Record<Role, string> = {
   CHEF: 'Chef',
   FINANCE_OFFICER: 'Finance officer',
   ADMINISTRATOR: 'Administrator',
+  CASHIER: 'Cashier',
+  OUTLET_MANAGER: 'Outlet manager',
 };
 
 export const MIN_PASSWORD_LENGTH = 10;

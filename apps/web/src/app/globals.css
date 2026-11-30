@@ -4180,3 +4180,54 @@ a {
 .kz-order-section li > .kz-button-quiet {
   margin-inline-start: 0.75rem;
 }
+
+/* ------------------------------------------------------------------ sales settings */
+
+.kz-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--kz-line);
+  overflow-x: auto;
+}
+
+.kz-tabs button {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--kz-ink-soft);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.6rem 1.1rem;
+  white-space: nowrap;
+}
+
+.kz-tabs button.kz-tab-on {
+  border-bottom-color: var(--kz-deep);
+  color: var(--kz-deep);
+}
+
+.kz-sales-list-head {
+  align-items: end;
+  justify-content: space-between;
+}
+
+.kz-sales-controls fieldset {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.kz-sales-controls h2 {
+  margin-bottom: 0;
+}
+
+.kz-table tr.kz-row-link {
+  cursor: pointer;
+}
+
+.kz-table tr.kz-row-link:hover td {
+  background: var(--kz-wash, rgba(0, 0, 0, 0.03));
+}

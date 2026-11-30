@@ -25,6 +25,8 @@ enum UserRole {
   CHEF
   FINANCE_OFFICER
   ADMINISTRATOR
+  CASHIER
+  OUTLET_MANAGER
 }
 
 enum UserStatus {
@@ -75,6 +77,9 @@ model Organisation {
   roomInvoices      RoomInvoice[]
   payables          SupplierPayable[]
   branches          Branch[]
+  posSettings       PosSettings?
+  outlets           Outlet[]
+  posReasons        PosReason[]
 
   @@map("organisations")
 }
@@ -94,6 +99,7 @@ model Branch {
   purchases      Purchase[]
   floors         RoomFloor[]
   roomRequests   RoomRequest[]
+  outlets        Outlet[]
 
   @@unique([organisationId, code])
   @@index([organisationId])
@@ -130,6 +136,7 @@ model User {
   roomStaysCheckedOut  RoomStay[]         @relation("RoomStayCheckedOutBy")
   roomReservationsMade RoomReservation[]  @relation("RoomReservationCreatedBy")
   roomInvoicesCreated  RoomInvoice[]      @relation("RoomInvoiceCreatedBy")
+  posSettingsUpdated   PosSettings[]      @relation("PosSettingsUpdatedBy")
   status               UserStatus         @default(INVITED)
   passwordHash         String             @map("password_hash")
   lastLoginAt          DateTime?          @map("last_login_at")
@@ -265,6 +272,7 @@ model StockLocation {
   transfersIn       StockTransfer[]   @relation("TransferTo")
   counts            StockCount[]
   productionBatches ProductionBatch[]
+  outlets           Outlet[]
 
   @@index([organisationId])
   @@index([branchId])
@@ -644,6 +652,7 @@ model Recipe {
   rateCardLines       RateCardLine[]
   deliveryLines       DeliveryLine[]
   invoiceLines        InvoiceLine[]
+  posMenuItems        PosMenuItem[]
 
   @@unique([organisationId, code])
   @@index([organisationId])
@@ -1151,13 +1160,13 @@ model RoomRequest {
 }
 
 model RoomRequestLine {
-  id            String      @id @default(cuid())
-  requestId     String      @map("request_id")
-  request       RoomRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
-  roomTypeId    String      @map("room_type_id")
-  roomType      RoomType    @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  id            String            @id @default(cuid())
+  requestId     String            @map("request_id")
+  request       RoomRequest       @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  roomTypeId    String            @map("room_type_id")
+  roomType      RoomType          @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
   quantity      Int
-  nightlyQuoted Decimal?    @map("nightly_quoted") @db.Decimal(12, 2)
+  nightlyQuoted Decimal?          @map("nightly_quoted") @db.Decimal(12, 2)
   stays         RoomStay[]
   reservations  RoomReservation[]
 
@@ -1186,7 +1195,7 @@ model RoomStay {
   guestsMale     Int             @default(0) @map("guests_male")
   guestsFemale   Int             @default(0) @map("guests_female")
   guestsChildren Int             @default(0) @map("guests_children")
-  /// When the guest is due out on the stay's check-out date, HH:MM in Karachi.
+  /// When the guest is due out on the stay's check-out date, HH:MM in Riyadh.
   checkOutTime   String          @default("12:00") @map("check_out_time")
   createdAt      DateTime        @default(now()) @map("created_at")
   updatedAt      DateTime        @updatedAt @map("updated_at")
@@ -1263,4 +1272,174 @@ model RoomInvoiceLine {
   @@index([invoiceId])
   @@index([roomTypeId])
   @@map("room_invoice_lines")
+}
+
+// ---------------------------------------------------------------------------------------------
+// On-spot sales (Phase 3). Set-up and controls first; checks, kitchen tickets and bills follow.
+
+enum PosReasonKind {
+  DISCOUNT
+  VOID
+  COMPLIMENTARY
+  REVERSAL
+}
+
+/// The controls every till obeys. One record per organisation, edited on the Settings tab only.
+model PosSettings {
+  id                          String       @id @default(cuid())
+  organisationId              String       @unique @map("organisation_id")
+  organisation                Organisation @relation(fields: [organisationId], references: [id])
+  vatRatePercent              Decimal      @default(15) @map("vat_rate_percent") @db.Decimal(5, 2)
+  pricesIncludeVat            Boolean      @default(false) @map("prices_include_vat")
+  cashierDiscountLimitPercent Decimal      @default(10) @map("cashier_discount_limit_percent") @db.Decimal(5, 2)
+  maxDiscountPercent          Decimal      @default(100) @map("max_discount_percent") @db.Decimal(5, 2)
+  voidAfterKotNeedsApproval   Boolean      @default(true) @map("void_after_kot_needs_approval")
+  complimentaryNeedsApproval  Boolean      @default(true) @map("complimentary_needs_approval")
+  /// SAR step cash is rounded to. 0 means no round-off.
+  roundOffStep                Decimal      @default(0) @map("round_off_step") @db.Decimal(5, 2)
+  sellerName                  String       @map("seller_name")
+  sellerNameAr                String       @default("") @map("seller_name_ar")
+  vatNumber                   String       @default("") @map("vat_number")
+  receiptFooter               String       @default("") @map("receipt_footer")
+  updatedById                 String?      @map("updated_by_id")
+  updatedBy                   User?        @relation("PosSettingsUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  createdAt                   DateTime     @default(now()) @map("created_at")
+  updatedAt                   DateTime     @updatedAt @map("updated_at")
+
+  @@map("pos_settings")
+}
+
+/// A place Karam sells on the spot: a dining hall, a terrace. Stock is drawn from its kitchen.
+model Outlet {
+  id                String           @id @default(cuid())
+  organisationId    String           @map("organisation_id")
+  organisation      Organisation     @relation(fields: [organisationId], references: [id])
+  branchId          String           @map("branch_id")
+  branch            Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  code              String
+  name              String
+  nameAr            String?          @map("name_ar")
+  kitchenLocationId String           @map("kitchen_location_id")
+  kitchenLocation   StockLocation    @relation(fields: [kitchenLocationId], references: [id], onDelete: Restrict)
+  receiptPrinter    String?          @map("receipt_printer")
+  active            Boolean          @default(true)
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  tables            DiningTable[]
+  sessions          MealSession[]
+  stations          KitchenStation[]
+  menuItems         PosMenuItem[]
+  waiters           PosWaiter[]
+
+  @@unique([organisationId, code])
+  @@index([organisationId])
+  @@index([branchId])
+  @@map("outlets")
+}
+
+model DiningTable {
+  id        String   @id @default(cuid())
+  outletId  String   @map("outlet_id")
+  outlet    Outlet   @relation(fields: [outletId], references: [id], onDelete: Restrict)
+  /// Where the table stands, such as Hall or Terrace.
+  area      String
+  name      String
+  seats     Int
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([outletId, name])
+  @@index([outletId])
+  @@map("dining_tables")
+}
+
+/// Breakfast, lunch, dinner. Times are HH:MM in Asia/Riyadh and may run past midnight.
+model MealSession {
+  id        String   @id @default(cuid())
+  outletId  String   @map("outlet_id")
+  outlet    Outlet   @relation(fields: [outletId], references: [id], onDelete: Restrict)
+  name      String
+  startsAt  String   @map("starts_at")
+  endsAt    String   @map("ends_at")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([outletId, name])
+  @@index([outletId])
+  @@map("meal_sessions")
+}
+
+/// Where a kitchen ticket prints, such as Grill or Tandoor.
+model KitchenStation {
+  id        String        @id @default(cuid())
+  outletId  String        @map("outlet_id")
+  outlet    Outlet        @relation(fields: [outletId], references: [id], onDelete: Restrict)
+  name      String
+  printer   String?
+  active    Boolean       @default(true)
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+  menuItems PosMenuItem[]
+
+  @@unique([outletId, name])
+  @@index([outletId])
+  @@map("kitchen_stations")
+}
+
+/// Something on an outlet's menu, cooked from an approved recipe. The price is before VAT unless the settings say otherwise.
+model PosMenuItem {
+  id        String          @id @default(cuid())
+  outletId  String          @map("outlet_id")
+  outlet    Outlet          @relation(fields: [outletId], references: [id], onDelete: Restrict)
+  recipeId  String          @map("recipe_id")
+  recipe    Recipe          @relation(fields: [recipeId], references: [id], onDelete: Restrict)
+  code      String
+  name      String
+  nameAr    String?         @map("name_ar")
+  category  String
+  price     Decimal         @db.Decimal(12, 2)
+  stationId String?         @map("station_id")
+  station   KitchenStation? @relation(fields: [stationId], references: [id], onDelete: Restrict)
+  active    Boolean         @default(true)
+  createdAt DateTime        @default(now()) @map("created_at")
+  updatedAt DateTime        @updatedAt @map("updated_at")
+
+  @@unique([outletId, code])
+  @@index([outletId])
+  @@index([recipeId])
+  @@map("pos_menu_items")
+}
+
+/// A waiter the cashier picks from a list. Waiters do not sign in.
+model PosWaiter {
+  id        String   @id @default(cuid())
+  outletId  String   @map("outlet_id")
+  outlet    Outlet   @relation(fields: [outletId], references: [id], onDelete: Restrict)
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([outletId, name])
+  @@index([outletId])
+  @@map("pos_waiters")
+}
+
+/// The reasons a cashier picks from for a discount, a void, a free bill, or a reversal.
+model PosReason {
+  id             String        @id @default(cuid())
+  organisationId String        @map("organisation_id")
+  organisation   Organisation  @relation(fields: [organisationId], references: [id])
+  kind           PosReasonKind
+  label          String
+  labelAr        String?       @map("label_ar")
+  active         Boolean       @default(true)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  @@unique([organisationId, kind, label])
+  @@index([organisationId])
+  @@map("pos_reasons")
 }

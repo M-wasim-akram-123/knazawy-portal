@@ -69,6 +69,8 @@ const LABELS: Record<Exclude<Locale, 'en'>, Record<string, string>> = {
     Chef: 'شیف',
     'Finance officer': 'فنانس آفیسر',
     Administrator: 'ایڈمنسٹریٹر',
+    Cashier: 'کیشیئر',
+    'Outlet manager': 'آؤٹ لیٹ مینیجر',
   },
   ar: {
     Requester: 'مقدّم الطلب',
@@ -133,6 +135,8 @@ const LABELS: Record<Exclude<Locale, 'en'>, Record<string, string>> = {
     Chef: 'الطاهي',
     'Finance officer': 'المسؤول المالي',
     Administrator: 'المسؤول',
+    Cashier: 'أمين الصندوق',
+    'Outlet manager': 'مدير المنفذ',
   },
 };
 

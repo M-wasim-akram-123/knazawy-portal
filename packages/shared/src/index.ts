@@ -13,6 +13,7 @@ export * from './master-data';
 export * from './bills';
 export * from './branches';
 export * from './costing';
+export * from './pos';
 export * from './purchasing';
 export * from './rbac';
 export * from './status';

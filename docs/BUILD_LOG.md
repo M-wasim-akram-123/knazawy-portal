@@ -2,6 +2,18 @@
 
 Newest entry at the top.
 
+## 2026-11-30 — Riyadh time, and restaurant sales set-up with every control on one Settings tab
+
+The platform now runs on Asia/Riyadh (UTC+3) instead of Asia/Karachi. Today's date, every date and time on screen, the airline 24-hour cut-off, room check-out times, and the room board all use Riyadh. The helpers were renamed (`todayInRiyadh`, `formatRiyadhDateTime`, `riyadhDay`, `riyadhClock`). Times already stored are instants, so nothing was converted. A check-out time typed as 12:00 means noon in Riyadh from now on.
+
+On-spot sales (Phase 3) has its first step: the set-up the till will be built on. A new **Restaurant sales → Sales settings** screen holds every control the till obeys, on one **Controls** tab: VAT rate (15%), whether menu prices include VAT (off), the discount a cashier may give alone (10%), the highest discount anyone may give, whether voiding an item already sent to the kitchen needs a manager, whether a free bill needs a manager, cash round-off, and the seller name, VAT number and footer printed on receipts. Only the administrator can change them. The server checks every value, so a cashier limit above the highest discount, a bad VAT number, or a VAT rate over 100 is refused whatever the screen sends. Each save records who made it.
+
+The same screen has tabs for **Outlets** (each draws its stock from a kitchen location), **Tables** (by area, with seats), **Meal sessions** (Riyadh times, may run past midnight), **Kitchen stations** (where kitchen tickets print), **Menu** (each item is an approved recipe with a code, category, price before VAT, and station), **Waiters** (a list the cashier picks from; waiters do not sign in), and **Reasons** for discounts, voids, free bills, and reversals. Nothing is deleted: rows are archived and restored.
+
+Two new staff roles: **Cashier** takes orders and payments, within the discount limit. **Outlet manager** does the same and approves bigger discounts, voids after the kitchen ticket, and free bills. Both can read the set-up; neither can change it. The bill maths lives in `@knazawy/shared` (`posTotals`): item, then category, then bill discounts, each shared over its lines to the halala; VAT on the discounted total, shared back over the lines; cash round-off shown on its own line. `discountDecision` and `voidNeedsApproval` apply the settings. Sample logins `cashier@karam.local` and `outlet@karam.local` come from `pnpm seed:local`; `pnpm --filter @knazawy/api seed:pos` fills an outlet, 14 tables, 3 sessions, 3 stations, 6 waiters, 11 reasons, and a menu from the approved recipes.
+
+The till itself (open checks, kitchen tickets, bills, settlement, receipts) is the next step.
+
 ## 2026-11-25 — Room board: see every room, who is in it, and when it is free
 
 The Rooms screen for Karam staff now has three tabs. **Overview** shows tiles for rooms, occupied, free now, booked ahead, due out today, and rooms still to check in today, with an occupancy ring, the free guest places against the total, the men, women, and children in rooms right now, free rooms by type, and a floor plan where every room is a square coloured free, booked ahead, occupied, due out today, or overdue. Selecting a room opens a side panel with the airline, stay number, guests, when they moved in, the check-out time, when the room is free, and what is booked after. **Calendar** shows 7, 14, or 30 days with a row per room and a bar for every stay, every room set aside ahead, and recent stays that ended. A bar starts at the arrival time and ends at the check-out time, so a room that turns over the same day shows two bars that meet. A strip at the top counts the free rooms of each type each day. **Set up** is the old screen, now with how many guests each room sleeps.

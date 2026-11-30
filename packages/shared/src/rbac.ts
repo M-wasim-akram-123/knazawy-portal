@@ -7,6 +7,8 @@ const KARAM_ROLES: readonly Role[] = [
   'CHEF',
   'FINANCE_OFFICER',
   'ADMINISTRATOR',
+  'CASHIER',
+  'OUTLET_MANAGER',
 ];
 
 export const ROLE_ACCESS: Record<Role, Partial<Record<Area, readonly Access[]>>> = {
@@ -65,6 +67,7 @@ export const ROLE_ACCESS: Record<Role, Partial<Record<Area, readonly Access[]>>>
     invoices: ['C', 'R', 'U', 'A'],
     disputes: ['R', 'A'],
     ledger: ['C', 'R', 'U'],
+    pos: ['R'],
   },
   ADMINISTRATOR: {
     service_requests: ['R', 'U', 'A'],
@@ -81,6 +84,18 @@ export const ROLE_ACCESS: Record<Role, Partial<Record<Area, readonly Access[]>>>
     forecast: ['R'],
     branches: ['C', 'R', 'U'],
     users: ['C', 'R', 'U'],
+    pos: ['C', 'R', 'U', 'A'],
+    // Only the administrator changes the till's controls: VAT, discount limits, approvals.
+    pos_setup: ['C', 'R', 'U'],
+  },
+  // Takes orders and payments at an outlet. Discounts within the limit set on the Settings tab.
+  CASHIER: {
+    pos: ['C', 'R', 'U'],
+  },
+  // Runs an outlet: everything a cashier does, plus approving discounts, voids and free bills.
+  OUTLET_MANAGER: {
+    pos: ['C', 'R', 'U', 'A'],
+    pos_setup: ['R'],
   },
 };
 

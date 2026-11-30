@@ -49,6 +49,16 @@ import type {
   SupplierRecord,
   UserAccountRecord,
   Role,
+  DiningTableRecord,
+  KitchenStationRecord,
+  MealSessionRecord,
+  OutletRecord,
+  PosMenuItemRecord,
+  PosReasonKind,
+  PosReasonRecord,
+  PosSettingsInput,
+  PosSettingsRecord,
+  PosWaiterRecord,
 } from '@knazawy/shared';
 
 export class ApiError extends Error {
@@ -671,6 +681,162 @@ export class ApiClient {
 
   receiveTransfer(id: string, receivedOn: string): Promise<StockTransferRecord> {
     return this.request('POST', `/v1/stock/transfers/${id}/receive`, { receivedOn });
+  }
+
+  getPosSettings(): Promise<PosSettingsRecord> {
+    return this.request('GET', '/v1/pos/settings');
+  }
+
+  savePosSettings(input: PosSettingsInput): Promise<PosSettingsRecord> {
+    return this.request('PUT', '/v1/pos/settings', input);
+  }
+
+  listOutlets(): Promise<OutletRecord[]> {
+    return this.request('GET', '/v1/pos/outlets');
+  }
+
+  createOutlet(input: {
+    code: string;
+    name: string;
+    nameAr?: string;
+    kitchenLocationId: string;
+    receiptPrinter?: string;
+  }): Promise<OutletRecord> {
+    return this.request('POST', '/v1/pos/outlets', input);
+  }
+
+  updateOutlet(
+    id: string,
+    input: {
+      name?: string;
+      nameAr?: string;
+      kitchenLocationId?: string;
+      receiptPrinter?: string;
+      active?: boolean;
+    },
+  ): Promise<OutletRecord> {
+    return this.request('PATCH', `/v1/pos/outlets/${id}`, input);
+  }
+
+  listDiningTables(outletId: string): Promise<DiningTableRecord[]> {
+    return this.request('GET', `/v1/pos/outlets/${outletId}/tables`);
+  }
+
+  createDiningTable(
+    outletId: string,
+    input: { area: string; name: string; seats: number },
+  ): Promise<DiningTableRecord> {
+    return this.request('POST', `/v1/pos/outlets/${outletId}/tables`, input);
+  }
+
+  updateDiningTable(
+    id: string,
+    input: { area?: string; name?: string; seats?: number; active?: boolean },
+  ): Promise<DiningTableRecord> {
+    return this.request('PATCH', `/v1/pos/tables/${id}`, input);
+  }
+
+  listMealSessions(outletId: string): Promise<MealSessionRecord[]> {
+    return this.request('GET', `/v1/pos/outlets/${outletId}/sessions`);
+  }
+
+  createMealSession(
+    outletId: string,
+    input: { name: string; startsAt: string; endsAt: string },
+  ): Promise<MealSessionRecord> {
+    return this.request('POST', `/v1/pos/outlets/${outletId}/sessions`, input);
+  }
+
+  updateMealSession(
+    id: string,
+    input: { name?: string; startsAt?: string; endsAt?: string; active?: boolean },
+  ): Promise<MealSessionRecord> {
+    return this.request('PATCH', `/v1/pos/sessions/${id}`, input);
+  }
+
+  listKitchenStations(outletId: string): Promise<KitchenStationRecord[]> {
+    return this.request('GET', `/v1/pos/outlets/${outletId}/stations`);
+  }
+
+  createKitchenStation(
+    outletId: string,
+    input: { name: string; printer?: string },
+  ): Promise<KitchenStationRecord> {
+    return this.request('POST', `/v1/pos/outlets/${outletId}/stations`, input);
+  }
+
+  updateKitchenStation(
+    id: string,
+    input: { name?: string; printer?: string; active?: boolean },
+  ): Promise<KitchenStationRecord> {
+    return this.request('PATCH', `/v1/pos/stations/${id}`, input);
+  }
+
+  listPosMenu(outletId: string): Promise<PosMenuItemRecord[]> {
+    return this.request('GET', `/v1/pos/outlets/${outletId}/menu`);
+  }
+
+  createPosMenuItem(
+    outletId: string,
+    input: {
+      recipeId: string;
+      code: string;
+      name: string;
+      nameAr?: string;
+      category: string;
+      price: string;
+      stationId?: string;
+    },
+  ): Promise<PosMenuItemRecord> {
+    return this.request('POST', `/v1/pos/outlets/${outletId}/menu`, input);
+  }
+
+  updatePosMenuItem(
+    id: string,
+    input: {
+      name?: string;
+      nameAr?: string;
+      category?: string;
+      price?: string;
+      stationId?: string;
+      active?: boolean;
+    },
+  ): Promise<PosMenuItemRecord> {
+    return this.request('PATCH', `/v1/pos/menu/${id}`, input);
+  }
+
+  listPosWaiters(outletId: string): Promise<PosWaiterRecord[]> {
+    return this.request('GET', `/v1/pos/outlets/${outletId}/waiters`);
+  }
+
+  createPosWaiter(outletId: string, input: { name: string }): Promise<PosWaiterRecord> {
+    return this.request('POST', `/v1/pos/outlets/${outletId}/waiters`, input);
+  }
+
+  updatePosWaiter(
+    id: string,
+    input: { name?: string; active?: boolean },
+  ): Promise<PosWaiterRecord> {
+    return this.request('PATCH', `/v1/pos/waiters/${id}`, input);
+  }
+
+  listPosReasons(): Promise<PosReasonRecord[]> {
+    return this.request('GET', '/v1/pos/reasons');
+  }
+
+  createPosReason(input: {
+    kind: PosReasonKind;
+    label: string;
+    labelAr?: string;
+  }): Promise<PosReasonRecord> {
+    return this.request('POST', '/v1/pos/reasons', input);
+  }
+
+  updatePosReason(
+    id: string,
+    input: { label?: string; labelAr?: string; active?: boolean },
+  ): Promise<PosReasonRecord> {
+    return this.request('PATCH', `/v1/pos/reasons/${id}`, input);
   }
 
   listRoomFloors(): Promise<RoomFloorRecord[]> {
