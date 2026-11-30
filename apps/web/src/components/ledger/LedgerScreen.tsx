@@ -8,7 +8,7 @@ import {
   formatDisplayDate,
   journalCsv,
   sumMoney,
-  todayInKarachi,
+  todayInRiyadh,
   type JournalEntryRecord,
   type JournalSide,
 } from '@knazawy/shared';
@@ -143,7 +143,7 @@ export function LedgerScreen() {
             setError('');
             void api
               .journalCsv()
-              .then((result) => downloadCsv(result.csv, `ledger-${todayInKarachi()}.csv`))
+              .then((result) => downloadCsv(result.csv, `ledger-${todayInRiyadh()}.csv`))
               .catch((caught: unknown) => setError(explainApiError(caught, setUser)))
               .finally(() => setBusy(false));
           }}
@@ -155,9 +155,7 @@ export function LedgerScreen() {
             type="button"
             className="kz-button kz-button-outline"
             disabled={shown.length === 0}
-            onClick={() =>
-              downloadCsv(journalCsv(shown), `ledger-${todayInKarachi()}-filtered.csv`)
-            }
+            onClick={() => downloadCsv(journalCsv(shown), `ledger-${todayInRiyadh()}-filtered.csv`)}
           >
             {t.exportShown}
           </button>
@@ -439,9 +437,9 @@ function money(amount: string | null): string {
   return amount === null ? '—' : `${amount} SAR`;
 }
 
-/** The posted day in Karachi as YYYY-MM-DD, which compares directly with a date input. */
+/** The posted day in Riyadh as YYYY-MM-DD, which compares directly with a date input. */
 function postedDay(entry: JournalEntryRecord): string {
-  return todayInKarachi(new Date(entry.postedAt));
+  return todayInRiyadh(new Date(entry.postedAt));
 }
 
 /** What the search box looks in. */

@@ -12,13 +12,13 @@ import {
   cancellationChargeApplies,
   cutOffInstant,
   formatDisplayDate,
-  formatKarachiDateTime,
+  formatRiyadhDateTime,
   isAirlineRole,
   isPastCutOff,
   passengerTotal,
   previewCharges,
   statusTone,
-  todayInKarachi,
+  todayInRiyadh,
   type ChargePreviewLine,
   type DeliveryPoint,
   type MenuItemRecord,
@@ -60,7 +60,7 @@ function emptyForm(): FormState {
   return {
     flightNumber: '',
     route: '',
-    serviceDate: todayInKarachi(),
+    serviceDate: todayInRiyadh(),
     deliveryTime: '',
     deliveryPoint: 'GATE',
     deliveryDetail: '',
@@ -384,7 +384,7 @@ export function RequestsScreen() {
                   <input
                     type="date"
                     value={form.serviceDate}
-                    min={todayInKarachi()}
+                    min={todayInRiyadh()}
                     onChange={(event) => update('serviceDate', event.target.value)}
                     required
                   />
@@ -394,7 +394,7 @@ export function RequestsScreen() {
                   hint={
                     cutOffInstant(form.serviceDate, form.deliveryTime.trim())
                       ? fill(t.cutOffHint, {
-                          time: formatKarachiDateTime(
+                          time: formatRiyadhDateTime(
                             cutOffInstant(form.serviceDate, form.deliveryTime.trim()) as Date,
                           ),
                         })
@@ -794,7 +794,7 @@ function RequestDetail({
         <div>
           <dt>{t.factCutOff}</dt>
           <dd>
-            {request.cutOffAt ? formatKarachiDateTime(new Date(request.cutOffAt)) : '—'}
+            {request.cutOffAt ? formatRiyadhDateTime(new Date(request.cutOffAt)) : '—'}
             <small>{t.factCutOffHint}</small>
           </dd>
         </div>

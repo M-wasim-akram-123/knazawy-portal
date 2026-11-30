@@ -10,7 +10,7 @@ import {
   STAFF_ROLES,
   USER_STATUS_LABELS,
   canManageUsers,
-  formatKarachiDateTime,
+  formatRiyadhDateTime,
   type AirlineRecord,
   type BranchRecord,
   type Role,
@@ -317,7 +317,7 @@ export function UsersScreen() {
                       </span>
                     </td>
                     <td>
-                      {row.lastLoginAt ? formatKarachiDateTime(new Date(row.lastLoginAt)) : t.never}
+                      {row.lastLoginAt ? formatRiyadhDateTime(new Date(row.lastLoginAt)) : t.never}
                     </td>
                     <td className="kz-row-actions">
                       <button

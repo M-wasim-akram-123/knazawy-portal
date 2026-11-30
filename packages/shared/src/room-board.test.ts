@@ -9,8 +9,8 @@ import {
   daysBetween,
   guestCountsError,
   guestTotal,
-  karachiClock,
-  karachiDay,
+  riyadhClock,
+  riyadhDay,
   openStayHold,
   plannedCheckOutAt,
   roomCapacityError,
@@ -19,8 +19,8 @@ import {
   type BoardInput,
 } from './room-board';
 
-// 25/11/2026 13:00 in Karachi.
-const NOW = new Date('2026-11-25T08:00:00.000Z');
+// 25/11/2026 13:00 in Riyadh.
+const NOW = new Date('2026-11-25T10:00:00.000Z');
 
 const ROOMS = [
   { floor: 'f1', order: 0, name: '101', type: 'single', typeName: 'Single', capacity: 1 },
@@ -63,7 +63,7 @@ function stay(room: string, over: Record<string, unknown> = {}) {
     airlineName: 'Sample Air',
     checkOutDate: '2026-11-28',
     checkOutTime: '12:00',
-    checkedInAt: '2026-11-24T06:00:00.000Z',
+    checkedInAt: '2026-11-24T08:00:00.000Z',
     checkedOutAt: null,
     guests: { male: 1, female: 1, children: 0 },
     ...over,
@@ -71,14 +71,14 @@ function stay(room: string, over: Record<string, unknown> = {}) {
 }
 
 describe('room dates and times', () => {
-  it('works out the Karachi day and clock of an instant', () => {
-    expect(karachiDay('2026-11-25T20:00:00.000Z')).toBe('2026-11-26');
-    expect(karachiClock('2026-11-25T08:05:00.000Z')).toBe('13:05');
+  it('works out the Riyadh day and clock of an instant', () => {
+    expect(riyadhDay('2026-11-25T22:00:00.000Z')).toBe('2026-11-26');
+    expect(riyadhClock('2026-11-25T10:05:00.000Z')).toBe('13:05');
   });
 
   it('turns a check-out date and time into an instant', () => {
-    expect(plannedCheckOutAt('2026-11-27', '12:00')).toBe('2026-11-27T07:00:00.000Z');
-    expect(plannedCheckOutAt('2026-11-27', 'nonsense')).toBe('2026-11-27T07:00:00.000Z');
+    expect(plannedCheckOutAt('2026-11-27', '12:00')).toBe('2026-11-27T09:00:00.000Z');
+    expect(plannedCheckOutAt('2026-11-27', 'nonsense')).toBe('2026-11-27T09:00:00.000Z');
   });
 
   it('moves and counts days', () => {
@@ -142,9 +142,9 @@ describe('where a booking sits on the calendar', () => {
         kind: 'STAY',
         from: '2026-11-26',
         to: '2026-11-28',
-        plannedCheckOutAt: '2026-11-28T07:00:00.000Z',
-        // 14:00 Karachi on the 26th.
-        checkedInAt: '2026-11-26T09:00:00.000Z',
+        plannedCheckOutAt: '2026-11-28T09:00:00.000Z',
+        // 14:00 Riyadh on the 26th.
+        checkedInAt: '2026-11-26T11:00:00.000Z',
       },
       '2026-11-25',
       7,
@@ -162,7 +162,7 @@ describe('where a booking sits on the calendar', () => {
         kind: 'RESERVED',
         from: '2026-11-27',
         to: '2026-11-29',
-        plannedCheckOutAt: '2026-11-29T07:00:00.000Z',
+        plannedCheckOutAt: '2026-11-29T09:00:00.000Z',
         checkedInAt: null,
       },
       '2026-11-25',
@@ -180,8 +180,8 @@ describe('where a booking sits on the calendar', () => {
         kind: 'STAY',
         from: '2026-11-20',
         to: '2026-12-10',
-        plannedCheckOutAt: '2026-12-10T07:00:00.000Z',
-        checkedInAt: '2026-11-20T09:00:00.000Z',
+        plannedCheckOutAt: '2026-12-10T09:00:00.000Z',
+        checkedInAt: '2026-11-20T11:00:00.000Z',
       },
       '2026-11-25',
       7,
@@ -196,7 +196,7 @@ describe('where a booking sits on the calendar', () => {
       kind: 'RESERVED' as const,
       from: '2026-12-20',
       to: '2026-12-22',
-      plannedCheckOutAt: '2026-12-22T07:00:00.000Z',
+      plannedCheckOutAt: '2026-12-22T09:00:00.000Z',
       checkedInAt: null,
     };
     expect(bookingSpan(outside, '2026-11-25', 7, NOW)).toBeNull();
@@ -209,8 +209,8 @@ describe('where a booking sits on the calendar', () => {
         kind: 'STAY',
         from: '2026-11-23',
         to: '2026-11-25',
-        plannedCheckOutAt: '2026-11-25T07:00:00.000Z',
-        checkedInAt: '2026-11-23T09:00:00.000Z',
+        plannedCheckOutAt: '2026-11-25T09:00:00.000Z',
+        checkedInAt: '2026-11-23T11:00:00.000Z',
       },
       '2026-11-25',
       7,
@@ -227,10 +227,10 @@ describe('where a booking sits on the calendar', () => {
         kind: 'DONE',
         from: '2026-11-24',
         to: '2026-11-25',
-        plannedCheckOutAt: '2026-11-25T05:00:00.000Z',
-        checkedInAt: '2026-11-24T06:00:00.000Z',
-        // 10:00 Karachi on the 25th.
-        checkedOutAt: '2026-11-25T05:00:00.000Z',
+        plannedCheckOutAt: '2026-11-25T07:00:00.000Z',
+        checkedInAt: '2026-11-24T08:00:00.000Z',
+        // 10:00 Riyadh on the 25th.
+        checkedOutAt: '2026-11-25T07:00:00.000Z',
       },
       '2026-11-24',
       7,
@@ -247,22 +247,22 @@ describe('where a booking sits on the calendar', () => {
 });
 
 describe('a guest holding a room', () => {
-  it('holds the room from the Karachi day they moved in until check-out', () => {
-    expect(openStayHold('2026-11-24T06:00:00.000Z', '2026-11-28', '2026-11-25')).toEqual({
+  it('holds the room from the Riyadh day they moved in until check-out', () => {
+    expect(openStayHold('2026-11-24T08:00:00.000Z', '2026-11-28', '2026-11-25')).toEqual({
       from: '2026-11-24',
       to: '2026-11-28',
     });
   });
 
   it('still holds tonight when the guest has overstayed', () => {
-    expect(openStayHold('2026-11-22T06:00:00.000Z', '2026-11-24', '2026-11-25')).toEqual({
+    expect(openStayHold('2026-11-22T08:00:00.000Z', '2026-11-24', '2026-11-25')).toEqual({
       from: '2026-11-22',
       to: '2026-11-26',
     });
   });
 
   it('holds tonight for a guest due out today, until they are checked out', () => {
-    expect(openStayHold('2026-11-23T06:00:00.000Z', '2026-11-25', '2026-11-25').to).toBe(
+    expect(openStayHold('2026-11-23T08:00:00.000Z', '2026-11-25', '2026-11-25').to).toBe(
       '2026-11-26',
     );
   });
@@ -299,8 +299,8 @@ describe('room board', () => {
     const room = result.floors[0]?.rooms.find((row) => row.name === '102');
     expect(room?.state).toBe('OCCUPIED');
     expect(room?.guests).toEqual({ male: 1, female: 1, children: 0 });
-    expect(room?.current?.plannedCheckOutAt).toBe('2026-11-28T07:00:00.000Z');
-    expect(room?.freeFrom).toBe('2026-11-28T07:00:00.000Z');
+    expect(room?.current?.plannedCheckOutAt).toBe('2026-11-28T09:00:00.000Z');
+    expect(room?.freeFrom).toBe('2026-11-28T09:00:00.000Z');
     expect(result.summary.occupied).toBe(1);
     expect(result.summary.free).toBe(4);
   });
@@ -387,8 +387,8 @@ describe('room board', () => {
     const result = board({
       stays: [
         stay('105', {
-          checkedInAt: '2026-11-23T06:00:00.000Z',
-          checkedOutAt: '2026-11-25T05:00:00.000Z',
+          checkedInAt: '2026-11-23T08:00:00.000Z',
+          checkedOutAt: '2026-11-25T07:00:00.000Z',
         }),
       ],
       from: '2026-11-24',

@@ -1,4 +1,4 @@
-import { formatDisplayDate, todayInKarachi } from './dates';
+import { formatDisplayDate, todayInRiyadh } from './dates';
 import { subtractMoney, sumMoney } from './rates';
 
 /** The two accounts this platform posts. It is not a full chart of accounts. */
@@ -78,7 +78,7 @@ export function journalCsv(entries: JournalEntryRecord[]): string {
   const header = ['Date', 'Number', 'Airline', 'Account', 'Side', 'Amount', 'Memo'];
   const rows = entries.flatMap((entry) =>
     entry.lines.map((line) => [
-      formatDisplayDate(todayInKarachi(new Date(entry.postedAt))),
+      formatDisplayDate(todayInRiyadh(new Date(entry.postedAt))),
       entry.number,
       entry.airlineName,
       line.accountName,

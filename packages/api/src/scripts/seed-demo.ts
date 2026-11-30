@@ -1,4 +1,4 @@
-import { todayInKarachi } from '@knazawy/shared';
+import { todayInRiyadh } from '@knazawy/shared';
 import {
   BaseUnit,
   LocationType,
@@ -275,7 +275,7 @@ async function main(): Promise<void> {
       },
       orderBy: { code: 'asc' },
     });
-    const today = dateFromIso(todayInKarachi());
+    const today = dateFromIso(todayInRiyadh());
 
     for (const airline of airlineRows) {
       const currentCard = await prisma.rateCard.findFirst({

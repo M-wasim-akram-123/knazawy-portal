@@ -11,10 +11,10 @@ import {
   canIssueInvoice,
   canRaiseInvoice,
   formatDisplayDate,
-  formatKarachiDateTime,
+  formatRiyadhDateTime,
   invoiceStatusTone,
   isOverdue,
-  todayInKarachi,
+  todayInRiyadh,
   type InvoiceRecord,
   type BillableRequestOption,
   type RecipeRecord,
@@ -467,7 +467,7 @@ export function InvoicesScreen() {
                       <span
                         className="kz-status"
                         data-tone={
-                          isOverdue(invoice.dueOn, todayInKarachi(), invoice.amountDue)
+                          isOverdue(invoice.dueOn, todayInRiyadh(), invoice.amountDue)
                             ? 'problem'
                             : 'draft'
                         }
@@ -593,7 +593,7 @@ function InvoiceDetail({
   const canCredit = invoice.kind === 'INVOICE' && invoice.status === 'ISSUED' && raiser;
   const canIssue = invoice.status === 'DRAFT' && issuer;
   const overdue =
-    invoice.dueOn !== null && isOverdue(invoice.dueOn, todayInKarachi(), invoice.amountDue);
+    invoice.dueOn !== null && isOverdue(invoice.dueOn, todayInRiyadh(), invoice.amountDue);
 
   return (
     <>
@@ -669,7 +669,7 @@ function InvoiceDetail({
         </div>
         <div>
           <dt>{t.issuedAt}</dt>
-          <dd>{invoice.issuedAt ? formatKarachiDateTime(new Date(invoice.issuedAt)) : '—'}</dd>
+          <dd>{invoice.issuedAt ? formatRiyadhDateTime(new Date(invoice.issuedAt)) : '—'}</dd>
         </div>
         {invoice.airlineTaxNumber ? (
           <div>

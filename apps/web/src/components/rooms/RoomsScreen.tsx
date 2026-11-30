@@ -6,7 +6,7 @@ import {
   addDays,
   canViewRoomBoard,
   DEFAULT_BOARD_DAYS,
-  formatKarachiDateTime,
+  formatRiyadhDateTime,
   type RoomBoardRecord,
 } from '@knazawy/shared';
 import { KaramLoader } from '@knazawy/ui-shell';
@@ -106,7 +106,7 @@ export function RoomsScreen() {
           {board ? (
             <p>
               {fill(t.branchLabel, { name: board.branchName })} ·{' '}
-              {fill(t.updatedAt, { time: formatKarachiDateTime(new Date(board.now)) })}
+              {fill(t.updatedAt, { time: formatRiyadhDateTime(new Date(board.now)) })}
             </p>
           ) : null}
         </div>

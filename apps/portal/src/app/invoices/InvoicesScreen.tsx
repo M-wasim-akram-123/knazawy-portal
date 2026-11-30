@@ -7,7 +7,7 @@ import {
   formatDisplayDate,
   invoiceStatusTone,
   isOverdue,
-  todayInKarachi,
+  todayInRiyadh,
   type InvoiceRecord,
   type RoomInvoiceRecord,
 } from '@knazawy/shared';
@@ -182,7 +182,7 @@ export function InvoicesScreen() {
               </tbody>
             </table>
           </div>
-          <p>{summaryText(t, invoice, todayInKarachi())}</p>
+          <p>{summaryText(t, invoice, todayInRiyadh())}</p>
           {invoice.reason ? <p>{fill(t.reason, { reason: invoice.reason })}</p> : null}
         </article>
       ))}

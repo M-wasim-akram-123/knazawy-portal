@@ -10,7 +10,7 @@ import {
   amendmentError,
   can,
   formatDisplayDate,
-  formatKarachiDateTime,
+  formatRiyadhDateTime,
   isPastCutOff,
   passengerTotal,
   statusTone,
@@ -288,7 +288,7 @@ export function RequestsScreen() {
                   <div>
                     <dt>{t.factCutOff}</dt>
                     <dd>
-                      {selected.cutOffAt ? formatKarachiDateTime(new Date(selected.cutOffAt)) : '—'}
+                      {selected.cutOffAt ? formatRiyadhDateTime(new Date(selected.cutOffAt)) : '—'}
                       <small>{t.factCutOffHint}</small>
                     </dd>
                   </div>

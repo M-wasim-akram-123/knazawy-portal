@@ -1,7 +1,7 @@
 import { isAirlineRole } from './airlines';
 import { moneyMatches, supplierBillOwed } from './bills';
 import { costDifference, costOnePortion } from './costing';
-import { formatDisplayDate, formatKarachiDateTime, todayInKarachi } from './dates';
+import { formatDisplayDate, formatRiyadhDateTime, todayInRiyadh } from './dates';
 import {
   canDecideDispute,
   canDisputeInvoice,
@@ -113,7 +113,7 @@ describe('permissions', () => {
 describe('purchasing dates and status', () => {
   it('shows dates as DD/MM/YYYY and colours a received purchase as done', () => {
     expect(formatDisplayDate('2026-11-13')).toBe('13/11/2026');
-    expect(todayInKarachi(new Date('2026-11-13T20:30:00.000Z'))).toBe('2026-11-14');
+    expect(todayInRiyadh(new Date('2026-11-13T22:30:00.000Z'))).toBe('2026-11-14');
     expect(purchaseStatusTone('RECEIVED')).toBe('done');
     expect(purchaseStatusTone('SENT')).toBe('progress');
     expect(purchaseStatusTone('CANCELLED')).toBe('problem');
@@ -294,7 +294,7 @@ describe('ledger', () => {
         airlineId: 'air-1',
         airlineName: 'Sample Air',
         memo: 'Invoice IN-00001',
-        postedAt: '2026-11-14T07:00:00.000Z',
+        postedAt: '2026-11-14T09:00:00.000Z',
         total: '13000.00',
         lines: invoicePosting('13000.00').map((line) => ({
           ...line,
@@ -478,12 +478,12 @@ describe('kitchen and finance roles', () => {
 });
 
 describe('cut-off and amendments', () => {
-  it('closes the airline window 24 hours before delivery in Karachi', () => {
+  it('closes the airline window 24 hours before delivery in Riyadh', () => {
     const cutOff = cutOffInstant('2026-12-15', '11:30');
-    expect(cutOff?.toISOString()).toBe('2026-12-14T06:30:00.000Z');
-    expect(formatKarachiDateTime(cutOff ?? new Date(0))).toBe('14/12/2026 11:30');
-    expect(isPastCutOff('2026-12-15', '11:30', new Date('2026-12-14T06:29:00.000Z'))).toBe(false);
-    expect(isPastCutOff('2026-12-15', '11:30', new Date('2026-12-14T06:30:00.000Z'))).toBe(true);
+    expect(cutOff?.toISOString()).toBe('2026-12-14T08:30:00.000Z');
+    expect(formatRiyadhDateTime(cutOff ?? new Date(0))).toBe('14/12/2026 11:30');
+    expect(isPastCutOff('2026-12-15', '11:30', new Date('2026-12-14T08:29:00.000Z'))).toBe(false);
+    expect(isPastCutOff('2026-12-15', '11:30', new Date('2026-12-14T08:30:00.000Z'))).toBe(true);
   });
 
   it('lets an airline change a sent request only before the cut-off', () => {

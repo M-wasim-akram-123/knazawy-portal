@@ -7,7 +7,7 @@ import {
   can,
   formatDisplayDate,
   purchaseStatusTone,
-  todayInKarachi,
+  todayInRiyadh,
 } from '@knazawy/shared';
 import type { ItemRecord, PurchaseRecord, SupplierRecord } from '@knazawy/shared';
 import { KaramLoader } from '@knazawy/ui-shell';
@@ -30,7 +30,7 @@ export function PurchasesScreen() {
   const [suppliers, setSuppliers] = useState<SupplierRecord[]>([]);
   const [items, setItems] = useState<ItemRecord[]>([]);
   const [supplierId, setSupplierId] = useState('');
-  const [orderedOn, setOrderedOn] = useState(todayInKarachi());
+  const [orderedOn, setOrderedOn] = useState(todayInRiyadh());
   const [itemId, setItemId] = useState('');
   const [quantity, setQuantity] = useState('');
   const [unitPrice, setUnitPrice] = useState('');

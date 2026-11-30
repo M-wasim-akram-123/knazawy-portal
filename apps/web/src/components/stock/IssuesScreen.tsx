@@ -7,7 +7,7 @@ import {
   STOCK_ISSUE_REASON_LABELS,
   can,
   formatDisplayDate,
-  todayInKarachi,
+  todayInRiyadh,
 } from '@knazawy/shared';
 import type {
   ItemRecord,
@@ -43,7 +43,7 @@ export function IssuesScreen() {
   const [stock, setStock] = useState<StockOnHandRecord[]>([]);
   const [issues, setIssues] = useState<StockIssueRecord[]>([]);
   const [locationId, setLocationId] = useState('');
-  const [issuedOn, setIssuedOn] = useState(todayInKarachi());
+  const [issuedOn, setIssuedOn] = useState(todayInRiyadh());
   const [reason, setReason] = useState<StockIssueReason>('KITCHEN_USE');
   const [note, setNote] = useState('');
   const [lines, setLines] = useState<DraftLine[]>([]);

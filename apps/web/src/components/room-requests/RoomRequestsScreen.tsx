@@ -9,11 +9,11 @@ import {
   checkOutTimeError,
   formatDisplayDate,
   guestCountsError,
-  formatKarachiDateTime,
+  formatRiyadhDateTime,
   roomRequestStatusTone,
   roomStayWindowError,
   roomsToCheckIn,
-  todayInKarachi,
+  todayInRiyadh,
   type CheckInRoomInput,
   type FreeRoomRecord,
   type RoomAvailabilityRecord,
@@ -111,21 +111,21 @@ export function RoomRequestsScreen() {
   const canStay = canManageRoomStays(user.role);
   const selected = requests.find((row) => row.id === selectedId) ?? null;
   const windowHint =
-    selected && roomStayWindowError(todayInKarachi(), selected.checkIn, selected.checkOut)
-      ? todayInKarachi() < selected.checkIn
+    selected && roomStayWindowError(todayInRiyadh(), selected.checkIn, selected.checkOut)
+      ? todayInRiyadh() < selected.checkIn
         ? t.checkInOpensLater
         : t.stayEnded
       : null;
 
   // Rooms can be set aside any time until the stay ends; guests can only move in during the stay.
-  const stayEnded = selected !== null && todayInKarachi() >= selected.checkOut;
+  const stayEnded = selected !== null && todayInRiyadh() >= selected.checkOut;
 
   function loadFreeRooms(record: RoomRequestRecord | undefined, session: SessionUser): void {
     setFreeRooms([]);
     setPicked([]);
     setGuestInputs({});
     if (!record || record.status !== 'ACCEPTED' || !canManageRoomStays(session.role)) return;
-    if (todayInKarachi() >= record.checkOut) return;
+    if (todayInRiyadh() >= record.checkOut) return;
     api
       .freeRoomsForRequest(record.id)
       .then((rows) => setFreeRooms(rows))
@@ -698,9 +698,9 @@ export function RoomRequestsScreen() {
                                   children: stay.guests.children,
                                 })}
                               </td>
-                              <td>{formatKarachiDateTime(new Date(stay.checkedInAt))}</td>
+                              <td>{formatRiyadhDateTime(new Date(stay.checkedInAt))}</td>
                               <td>
-                                {formatKarachiDateTime(new Date(stay.plannedCheckOutAt))}
+                                {formatRiyadhDateTime(new Date(stay.plannedCheckOutAt))}
                                 {!stay.checkedOutAt && new Date(stay.plannedCheckOutAt) < new Date()
                                   ? ` · ${t.overdueMark}`
                                   : ''}
@@ -708,7 +708,7 @@ export function RoomRequestsScreen() {
                               <td>
                                 {stay.checkedOutAt ? (
                                   fill(t.outAt, {
-                                    time: formatKarachiDateTime(new Date(stay.checkedOutAt)),
+                                    time: formatRiyadhDateTime(new Date(stay.checkedOutAt)),
                                   })
                                 ) : canStay ? (
                                   <button

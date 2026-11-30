@@ -7,7 +7,7 @@ import {
   canDecideDispute,
   disputeStatusTone,
   formatDisplayDate,
-  todayInKarachi,
+  todayInRiyadh,
   type DisputeRecord,
 } from '@knazawy/shared';
 import {
@@ -133,7 +133,7 @@ export function DisputesScreen() {
                   aria-selected={row.id === selectedId}
                   onClick={() => openDispute(row.id)}
                 >
-                  <td>{formatDisplayDate(todayInKarachi(new Date(row.createdAt)))}</td>
+                  <td>{formatDisplayDate(todayInRiyadh(new Date(row.createdAt)))}</td>
                   <td>{row.airlineName}</td>
                   <td>
                     {/* The bill number stays a link so the row can be reached and opened from the keyboard. */}
@@ -212,7 +212,7 @@ export function DisputesScreen() {
                 <dl className="kz-order-facts">
                   <div>
                     <dt>{t.factOpened}</dt>
-                    <dd>{formatDisplayDate(todayInKarachi(new Date(selected.createdAt)))}</dd>
+                    <dd>{formatDisplayDate(todayInRiyadh(new Date(selected.createdAt)))}</dd>
                   </div>
                   <div>
                     <dt>{t.factOpenedBy}</dt>
@@ -225,7 +225,7 @@ export function DisputesScreen() {
                   {selected.decidedAt ? (
                     <div>
                       <dt>{t.factDecided}</dt>
-                      <dd>{formatDisplayDate(todayInKarachi(new Date(selected.decidedAt)))}</dd>
+                      <dd>{formatDisplayDate(todayInRiyadh(new Date(selected.decidedAt)))}</dd>
                     </div>
                   ) : null}
                   {selected.decidedByName ? (

@@ -8,7 +8,7 @@ import {
   formatDisplayDate,
   recipeIngredientQuantity,
   recipeStockYield,
-  todayInKarachi,
+  todayInRiyadh,
 } from '@knazawy/shared';
 import type {
   LocationRecord,
@@ -33,7 +33,7 @@ export function ProductionScreen() {
   const [batches, setBatches] = useState<ProductionRecord[]>([]);
   const [recipeId, setRecipeId] = useState('');
   const [locationId, setLocationId] = useState('');
-  const [producedOn, setProducedOn] = useState(todayInKarachi());
+  const [producedOn, setProducedOn] = useState(todayInRiyadh());
   const [plannedPortions, setPlannedPortions] = useState('');
   const [actualPortions, setActualPortions] = useState('');
   const [note, setNote] = useState('');

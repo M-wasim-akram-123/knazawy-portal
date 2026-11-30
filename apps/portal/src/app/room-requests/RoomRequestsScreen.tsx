@@ -6,13 +6,13 @@ import {
   ROOM_REQUEST_STATUS_LABELS,
   canRequestRooms,
   formatDisplayDate,
-  formatKarachiDateTime,
+  formatRiyadhDateTime,
   isRoomRequestEditable,
   nextRoomRequestStatus,
   roomNights,
   roomRequestStatusTone,
   stayTotal,
-  todayInKarachi,
+  todayInRiyadh,
   type BranchRecord,
   type RoomOfferRecord,
   type RoomRequestRecord,
@@ -51,7 +51,7 @@ export function RoomRequestsScreen() {
   const [branchId, setBranchId] = useState('');
   const [requests, setRequests] = useState<RoomRequestRecord[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [checkIn, setCheckIn] = useState(todayInKarachi());
+  const [checkIn, setCheckIn] = useState(todayInRiyadh());
   const [checkOut, setCheckOut] = useState('');
   const [party, setParty] = useState('');
   const [note, setNote] = useState('');
@@ -124,7 +124,7 @@ export function RoomRequestsScreen() {
 
   function resetForm(): void {
     setEditingId(null);
-    setCheckIn(todayInKarachi());
+    setCheckIn(todayInRiyadh());
     setCheckOut('');
     setParty('');
     setNote('');
@@ -275,7 +275,7 @@ export function RoomRequestsScreen() {
                   <input
                     type="date"
                     value={checkIn}
-                    min={todayInKarachi()}
+                    min={todayInRiyadh()}
                     onChange={(event) => setCheckIn(event.target.value)}
                     required
                   />
@@ -631,10 +631,10 @@ export function RoomRequestsScreen() {
                               <td>{stay.roomName}</td>
                               <td>{stay.floorName}</td>
                               <td>{stay.roomTypeName}</td>
-                              <td>{formatKarachiDateTime(new Date(stay.checkedInAt))}</td>
+                              <td>{formatRiyadhDateTime(new Date(stay.checkedInAt))}</td>
                               <td>
                                 {stay.checkedOutAt
-                                  ? formatKarachiDateTime(new Date(stay.checkedOutAt))
+                                  ? formatRiyadhDateTime(new Date(stay.checkedOutAt))
                                   : t.inRoom}
                               </td>
                             </tr>

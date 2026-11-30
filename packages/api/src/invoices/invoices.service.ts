@@ -5,7 +5,7 @@ import {
   applyDiscount,
   formatDisplayDate,
   invoiceDueOn,
-  todayInKarachi,
+  todayInRiyadh,
   canIssueInvoice,
   canRaiseInvoice,
   chargeFor,
@@ -248,7 +248,7 @@ export class InvoicesService {
           issuedById: actor.id,
           discountPercent: terms.discountPercent,
           paymentTermsDays: terms.paymentTermsDays,
-          dueOn: parseIsoDate(invoiceDueOn(todayInKarachi(), terms.paymentTermsDays)),
+          dueOn: parseIsoDate(invoiceDueOn(todayInRiyadh(), terms.paymentTermsDays)),
         },
       });
       await this.audit.record(tx, {
@@ -278,7 +278,7 @@ export class InvoicesService {
           role: 'AIRLINE_FINANCE',
           title: `${existing.number} was issued`,
           body: `The bill is ${total} SAR, due by ${formatDisplayDate(
-            invoiceDueOn(todayInKarachi(), terms.paymentTermsDays),
+            invoiceDueOn(todayInRiyadh(), terms.paymentTermsDays),
           )}.`,
           entity: 'Invoice',
           entityId: id,

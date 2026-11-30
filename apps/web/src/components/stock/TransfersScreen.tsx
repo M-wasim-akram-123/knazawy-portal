@@ -7,7 +7,7 @@ import {
   TRANSFER_STATUS_LABELS,
   can,
   formatDisplayDate,
-  todayInKarachi,
+  todayInRiyadh,
   transferStatusTone,
 } from '@knazawy/shared';
 import type {
@@ -42,7 +42,7 @@ export function TransfersScreen() {
   const [transfers, setTransfers] = useState<StockTransferRecord[]>([]);
   const [fromLocationId, setFromLocationId] = useState('');
   const [toLocationId, setToLocationId] = useState('');
-  const [sentOn, setSentOn] = useState(todayInKarachi());
+  const [sentOn, setSentOn] = useState(todayInRiyadh());
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
@@ -335,7 +335,7 @@ export function TransfersScreen() {
                         onClick={() => {
                           setError('');
                           void api
-                            .receiveTransfer(transfer.id, todayInKarachi())
+                            .receiveTransfer(transfer.id, todayInRiyadh())
                             .then(async (next) => {
                               setTransfers((current) =>
                                 current.map((row) => (row.id === next.id ? next : row)),

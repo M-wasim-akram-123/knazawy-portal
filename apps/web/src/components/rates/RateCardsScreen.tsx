@@ -9,7 +9,7 @@ import {
   can,
   formatDisplayDate,
   rateCardStatusTone,
-  todayInKarachi,
+  todayInRiyadh,
   type AirlineOption,
   type RateCardRecord,
   type RecipeRecord,
@@ -42,11 +42,11 @@ export function RateCardsScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [airlineId, setAirlineId] = useState('');
-  const [validFrom, setValidFrom] = useState(todayInKarachi());
+  const [validFrom, setValidFrom] = useState(todayInRiyadh());
   const [validTo, setValidTo] = useState('');
   const [note, setNote] = useState('');
   const [prices, setPrices] = useState<Record<string, PriceRow>>({});
-  const [endOn, setEndOn] = useState(todayInKarachi());
+  const [endOn, setEndOn] = useState(todayInRiyadh());
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
@@ -88,7 +88,7 @@ export function RateCardsScreen() {
 
   function resetForm() {
     setEditingId(null);
-    setValidFrom(todayInKarachi());
+    setValidFrom(todayInRiyadh());
     setValidTo('');
     setNote('');
     setPrices({});
@@ -447,7 +447,7 @@ export function RateCardsScreen() {
                     <input
                       type="date"
                       value={endOn}
-                      min={todayInKarachi()}
+                      min={todayInRiyadh()}
                       onChange={(event) => setEndOn(event.target.value)}
                     />
                   </Field>
