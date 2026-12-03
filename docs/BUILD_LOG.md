@@ -2,6 +2,12 @@
 
 Newest entry at the top.
 
+## 2026-12-03 — Ready to run in containers, and bills can be kept in S3
+
+The API, the staff app, and the airline portal each have a Dockerfile (`packages/api/Dockerfile`, `apps/web/Dockerfile`, `apps/portal/Dockerfile`), built from the repository root. The API image keeps the Prisma CLI so a migration task can run from the same image. The two apps forward `/v1/*` to the API at an address Next.js reads while it builds, so that address is a build argument (`API_REWRITE_TARGET`) and not something set when the container starts.
+
+Supplier bill photos and PDFs can now be kept in an S3 bucket. Setting `BILL_STORAGE_BUCKET` turns it on, using the role of the server for access and encrypting each file at rest. Without a bucket, bills stay in a folder as before. In production the API now refuses to start unless a bucket or a folder (`BILL_STORAGE_DIR`) is named, because a container's own disk is wiped on every deploy and the bills would be lost. A bill is stored under the same key in both places (`<organisation>/<file>`), so files already on disk can be copied to the bucket as they are.
+
 ## 2026-11-25 — Room board: see every room, who is in it, and when it is free
 
 The Rooms screen for Karam staff now has three tabs. **Overview** shows tiles for rooms, occupied, free now, booked ahead, due out today, and rooms still to check in today, with an occupancy ring, the free guest places against the total, the men, women, and children in rooms right now, free rooms by type, and a floor plan where every room is a square coloured free, booked ahead, occupied, due out today, or overdue. Selecting a room opens a side panel with the airline, stay number, guests, when they moved in, the check-out time, when the room is free, and what is booked after. **Calendar** shows 7, 14, or 30 days with a row per room and a bar for every stay, every room set aside ahead, and recent stays that ended. A bar starts at the arrival time and ends at the check-out time, so a room that turns over the same day shows two bars that meet. A strip at the top counts the free rooms of each type each day. **Set up** is the old screen, now with how many guests each room sleeps.
