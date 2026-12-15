@@ -79,7 +79,7 @@ export class CheckInRoomDto {
   @Max(20)
   children!: number;
 
-  /** HH:MM in Karachi. Noon when left out. */
+  /** HH:MM in Riyadh. Noon when left out. */
   @IsOptional()
   @IsString()
   @MaxLength(5)

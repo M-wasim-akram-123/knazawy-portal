@@ -7,7 +7,7 @@ import {
   canDecideDispute,
   disputeStatusTone,
   formatDisplayDate,
-  todayInKarachi,
+  todayInRiyadh,
   type DisputeRecord,
 } from '@knazawy/shared';
 import {
@@ -95,7 +95,7 @@ export function DisputesScreen() {
   return (
     <section className="kz-stack">
       <div className="kz-page-head">
-        <h1>{common.disputes}</h1>
+        <h1>{common.menuDisputes}</h1>
         <p>{t.intro}</p>
       </div>
       <div className="kz-panel kz-table-wrap">
@@ -133,7 +133,7 @@ export function DisputesScreen() {
                   aria-selected={row.id === selectedId}
                   onClick={() => openDispute(row.id)}
                 >
-                  <td>{formatDisplayDate(todayInKarachi(new Date(row.createdAt)))}</td>
+                  <td>{formatDisplayDate(todayInRiyadh(new Date(row.createdAt)))}</td>
                   <td>{row.airlineName}</td>
                   <td>
                     {/* The bill number stays a link so the row can be reached and opened from the keyboard. */}
@@ -155,7 +155,9 @@ export function DisputesScreen() {
                     <div className="kz-row-actions">
                       <button
                         type="button"
-                        className="kz-button kz-button-outline"
+                        className={
+                          canDecide && row.status === 'OPEN' ? 'kz-button' : 'kz-button-quiet'
+                        }
                         onClick={(event) => {
                           event.stopPropagation();
                           openDispute(row.id);
@@ -212,7 +214,7 @@ export function DisputesScreen() {
                 <dl className="kz-order-facts">
                   <div>
                     <dt>{t.factOpened}</dt>
-                    <dd>{formatDisplayDate(todayInKarachi(new Date(selected.createdAt)))}</dd>
+                    <dd>{formatDisplayDate(todayInRiyadh(new Date(selected.createdAt)))}</dd>
                   </div>
                   <div>
                     <dt>{t.factOpenedBy}</dt>
@@ -225,7 +227,7 @@ export function DisputesScreen() {
                   {selected.decidedAt ? (
                     <div>
                       <dt>{t.factDecided}</dt>
-                      <dd>{formatDisplayDate(todayInKarachi(new Date(selected.decidedAt)))}</dd>
+                      <dd>{formatDisplayDate(todayInRiyadh(new Date(selected.decidedAt)))}</dd>
                     </div>
                   ) : null}
                   {selected.decidedByName ? (

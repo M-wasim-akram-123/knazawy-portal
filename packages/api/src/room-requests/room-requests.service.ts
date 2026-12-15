@@ -19,7 +19,7 @@ import {
   roomsToCheckIn,
   stayLineAmount,
   stayTotal,
-  todayInKarachi,
+  todayInRiyadh,
   type Actor,
   type CheckInRoomInput,
   type FreeRoomRecord,
@@ -382,7 +382,7 @@ export class RoomRequestsService {
     if (existing.status !== 'ACCEPTED') {
       throw new BadRequestException('Only an accepted request has rooms to set aside.');
     }
-    const today = todayInKarachi();
+    const today = todayInRiyadh();
     const checkIn = formatIsoDate(existing.checkIn);
     const checkOut = formatIsoDate(existing.checkOut);
     if (today >= checkOut) return [];
@@ -433,7 +433,7 @@ export class RoomRequestsService {
     if (existing.status !== 'ACCEPTED') {
       throw new BadRequestException('Only an accepted request can have rooms set aside.');
     }
-    const today = todayInKarachi();
+    const today = todayInRiyadh();
     const checkIn = formatIsoDate(existing.checkIn);
     const checkOut = formatIsoDate(existing.checkOut);
     if (today >= checkOut) throw new BadRequestException('This stay has ended.');
@@ -559,7 +559,7 @@ export class RoomRequestsService {
     const existing = await this.findSent(actor, id);
     assertOpenStay(existing);
     const karamOrgId = await this.karamOrganisationId();
-    const today = todayInKarachi();
+    const today = todayInRiyadh();
     const checkIn = formatIsoDate(existing.checkIn);
     const checkOut = formatIsoDate(existing.checkOut);
 
@@ -922,7 +922,7 @@ function assertOpenStay(request: RequestRow): void {
     throw new BadRequestException('Only an accepted request can be checked in.');
   }
   const error = roomStayWindowError(
-    todayInKarachi(),
+    todayInRiyadh(),
     formatIsoDate(request.checkIn),
     formatIsoDate(request.checkOut),
   );
@@ -974,7 +974,7 @@ function stayFrom(input: { checkIn: string; checkOut: string }): Stay {
   const checkOut = parseIsoDate(input.checkOut);
   const inIso = formatIsoDate(checkIn);
   const outIso = formatIsoDate(checkOut);
-  if (inIso < todayInKarachi()) {
+  if (inIso < todayInRiyadh()) {
     throw new BadRequestException('Pick a check-in from today on.');
   }
   const nights = roomNights(inIso, outIso);

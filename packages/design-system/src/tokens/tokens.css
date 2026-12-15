@@ -1,18 +1,21 @@
 :root {
-  --kz-ink: #1f302d;
-  --kz-ink-soft: #65746e;
-  --kz-paper: #f3f0e7;
-  --kz-card: #fffcf6;
-  --kz-line: #ddd5c7;
-  --kz-brand: #c28a65;
-  --kz-brand-strong: #92583f;
-  --kz-deep: #173f39;
-  --kz-accent: #c4a45f;
+  /* Brand: soft gold on warm charcoal, from the logo. Never pure black, never loud gold. */
+  --kz-ink: #39342d;
+  --kz-ink-soft: #7a7064;
+  --kz-paper: #f6f1e7;
+  --kz-card: #fffcf5;
+  --kz-line: #e6dcc8;
+  --kz-brand: #c9a35a;
+  --kz-brand-strong: #8c6a2c;
+  --kz-deep: #3d3831;
+  --kz-accent: #d8b878;
+  --kz-gold-soft: #f3e6c8;
+  /* Status colours stay fixed: grey draft, blue in progress, green done, red problem. */
   --kz-draft: #78716c;
   --kz-progress: #1d4ed8;
   --kz-done: #15803d;
   --kz-problem: #b91c1c;
   --kz-font: 'Segoe UI', 'Noto Nastaliq Urdu', 'Noto Sans', sans-serif;
   --kz-radius: 16px;
-  --kz-shadow: 0 12px 32px rgba(31, 48, 45, 0.08);
+  --kz-shadow: 0 12px 32px rgba(61, 56, 49, 0.08);
 }

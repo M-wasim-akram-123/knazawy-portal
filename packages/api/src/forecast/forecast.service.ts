@@ -4,7 +4,7 @@ import {
   FORECAST_DAYS,
   FORECAST_DEMAND_STATUSES,
   FORECAST_WEEKS,
-  todayInKarachi,
+  todayInRiyadh,
   type Actor,
   type DemandLine,
   type ForecastRecord,
@@ -22,7 +22,7 @@ export class ForecastService {
   /** Expected meals and snacks per airline and item, for today and the next six days. */
   async view(actor: Actor): Promise<ForecastRecord> {
     assertCan(actor, 'forecast', 'R', 'view the forecast');
-    const today = todayInKarachi();
+    const today = todayInRiyadh();
     const from = addIsoDays(today, -FORECAST_WEEKS * 7);
     const to = addIsoDays(today, FORECAST_DAYS - 1);
 

@@ -11,7 +11,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: PRODUCT_NAME,
   description: 'Staff tools for the kitchen, the store, and finance.',
-  icons: { icon: '/karam-dome-mark.png' },
+  icons: { icon: '/logo-mark.png' },
 };
 
 export const viewport: Viewport = {

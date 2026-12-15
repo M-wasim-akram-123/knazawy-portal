@@ -1,7 +1,7 @@
 'use client';
 
 import { watchNotifications } from '@knazawy/api-client';
-import { formatKarachiDateTime } from '@knazawy/shared';
+import { formatRiyadhDateTime } from '@knazawy/shared';
 import { NotificationBell as Bell, type NotificationSource } from '@knazawy/ui-shell';
 import Link from 'next/link';
 
@@ -29,7 +29,7 @@ export function NotificationBell() {
     <Bell
       source={source}
       labels={common}
-      formatTime={(iso) => formatKarachiDateTime(new Date(iso))}
+      formatTime={(iso) => formatRiyadhDateTime(new Date(iso))}
       onSignedOut={signOut}
       renderAllLink={(className, text) => (
         <Link className={className} href="/notifications">

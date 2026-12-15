@@ -1,0 +1,92 @@
+/* Weekly forecast: booked in bold, forecast muted, today's column highlighted. */
+
+.kz-forecast-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  padding: 10px 16px;
+  border: 1px solid var(--kz-line);
+  border-radius: 12px;
+  background: var(--kz-paper);
+  font-size: 0.9rem;
+}
+
+.kz-forecast-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kz-forecast-legend-blank {
+  color: var(--kz-ink-soft);
+}
+
+.kz-forecast-note {
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid #fde68a;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.9rem;
+}
+
+.kz-forecast-table th.kz-forecast-day,
+.kz-forecast-table td.kz-forecast-cell {
+  min-width: 72px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.kz-forecast-table th.kz-forecast-day {
+  vertical-align: bottom;
+}
+
+.kz-forecast-weekday,
+.kz-forecast-date {
+  display: block;
+}
+
+.kz-forecast-date {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* Today's column: a gold band from the header down through every row, striped or not. */
+.kz-app .kz-content .kz-forecast-table thead th[data-today='true'] {
+  background: #b08d4a;
+  color: #fff;
+}
+
+.kz-app .kz-content .kz-forecast-table thead th[data-today='true'] .kz-forecast-date {
+  color: #fff;
+}
+
+.kz-app .kz-content .kz-forecast-table tbody tr td[data-today='true'] {
+  background: rgba(196, 164, 95, 0.16);
+}
+
+.kz-forecast-table .kz-forecast-total {
+  border-inline-start: 1px solid var(--kz-line);
+}
+
+.kz-forecast-figures {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-forecast-booked {
+  font-weight: 700;
+  color: var(--kz-ink);
+}
+
+.kz-forecast-expected {
+  color: var(--kz-ink-soft);
+  font-size: 0.85em;
+}

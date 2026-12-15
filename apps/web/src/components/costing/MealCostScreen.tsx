@@ -18,6 +18,7 @@ import { explainApiError } from '../../lib/explain';
 import { fill, useCommon, useCopy, useLabel } from '../../lib/i18n';
 import { api, readSessionUser } from '../../lib/session';
 import { Field } from '../master/Field';
+import { formatMoney } from '../stock/ListTools';
 
 type CostFilter = 'ALL' | 'OVER' | 'WITHIN' | 'NOT_COOKED';
 
@@ -83,7 +84,7 @@ export function MealCostScreen() {
   return (
     <section className="kz-stack">
       <div className="kz-page-head">
-        <h1>{common.mealCost}</h1>
+        <h1>{common.menuMealCost}</h1>
         <p>{t.intro}</p>
       </div>
       <div className="kz-panel kz-table-wrap">
@@ -149,60 +150,77 @@ export function MealCostScreen() {
         ) : null}
         {costs.length === 0 ? <p className="kz-empty">{t.noRecipes}</p> : null}
         {costs.length > 0 && shown.length === 0 ? <p className="kz-empty">{t.noMatches}</p> : null}
-        <table className="kz-table">
-          <thead>
-            <tr>
-              <th>{t.recipe}</th>
-              <th>{t.kind}</th>
-              <th>{t.standard}</th>
-              <th>{t.actual}</th>
-              <th>{t.difference}</th>
-              <th>{t.portionsCooked}</th>
-              <th className="kz-actions-head">{t.actions}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {page.rows.map((cost) => (
-              <tr
-                key={cost.recipeId}
-                className="kz-row-clickable"
-                aria-selected={cost.recipeId === selectedId}
-                onClick={() => open(cost)}
-              >
-                <td>
-                  {cost.name}{' '}
-                  <span className="kz-status" data-tone={recipeStatusTone(cost.status)}>
-                    {label(RECIPE_STATUS_LABELS[cost.status])}
-                  </span>
-                </td>
-                <td>{label(RECIPE_KIND_LABELS[cost.kind])}</td>
-                <td>{money(cost.standardCost)}</td>
-                <td>{money(cost.actualCost)}</td>
-                <td>
-                  <DifferenceBadge cost={cost} />
-                </td>
-                <td>
-                  {cost.portionsCooked}
-                  {cost.batches === 1 ? t.oneBatch : fill(t.manyBatches, { count: cost.batches })}
-                </td>
-                <td className="kz-actions-cell">
-                  <div className="kz-row-actions">
-                    <button
-                      type="button"
-                      className="kz-button-quiet"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        open(cost);
-                      }}
-                    >
-                      {t.open}
-                    </button>
-                  </div>
-                </td>
+        {shown.length > 0 ? (
+          <table className="kz-table">
+            <thead>
+              <tr>
+                <th>{t.recipe}</th>
+                <th>{t.kind}</th>
+                <th className="kz-num">{t.standard}</th>
+                <th className="kz-num">{t.actual}</th>
+                <th className="kz-num">{t.difference}</th>
+                <th>{t.portionsCooked}</th>
+                <th className="kz-row-action">{t.actions}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {page.rows.map((cost) => (
+                <tr
+                  key={cost.recipeId}
+                  className="kz-row-clickable"
+                  aria-selected={cost.recipeId === selectedId}
+                  onClick={() => open(cost)}
+                >
+                  <td>
+                    <strong>{cost.name}</strong>
+                    {cost.status !== 'APPROVED' ? (
+                      <>
+                        {' '}
+                        <span className="kz-status" data-tone={recipeStatusTone(cost.status)}>
+                          {label(RECIPE_STATUS_LABELS[cost.status])}
+                        </span>
+                      </>
+                    ) : null}
+                  </td>
+                  <td className="kz-nowrap">{label(RECIPE_KIND_LABELS[cost.kind])}</td>
+                  <td className="kz-num">{money(cost.standardCost)}</td>
+                  <td className="kz-num">{money(cost.actualCost)}</td>
+                  <td className="kz-num">
+                    <DifferenceBadge cost={cost} />
+                  </td>
+                  <td className="kz-nowrap">
+                    {cost.batches === 0 ? (
+                      <span className="kz-help">{t.notCooked}</span>
+                    ) : (
+                      <>
+                        {cost.portionsCooked}
+                        <span className="kz-help">
+                          {cost.batches === 1
+                            ? t.oneBatch
+                            : fill(t.manyBatches, { count: cost.batches })}
+                        </span>
+                      </>
+                    )}
+                  </td>
+                  <td className="kz-actions-cell">
+                    <div className="kz-row-actions">
+                      <button
+                        type="button"
+                        className="kz-button-quiet"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          open(cost);
+                        }}
+                      >
+                        {t.open}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
         <Pagination
           page={page.page}
           pageCount={page.pageCount}
@@ -322,7 +340,7 @@ function costStanding(cost: MealCostRecord): Exclude<CostFilter, 'ALL'> {
 
 function DifferenceBadge({ cost }: { cost: MealCostRecord }) {
   const standing = costStanding(cost);
-  if (standing === 'NOT_COOKED') return <>{money(cost.difference)}</>;
+  if (standing === 'NOT_COOKED') return <span className="kz-help">—</span>;
   return (
     <span className="kz-status" data-tone={standing === 'OVER' ? 'problem' : 'done'}>
       {money(cost.difference)}
@@ -331,5 +349,5 @@ function DifferenceBadge({ cost }: { cost: MealCostRecord }) {
 }
 
 function money(value: string | null): string {
-  return value === null ? '—' : `${value} SAR`;
+  return value === null ? '—' : `${formatMoney(value)} SAR`;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { portalLedgerCopy } from '@knazawy/i18n';
-import { formatDisplayDate, todayInKarachi, type JournalEntryRecord } from '@knazawy/shared';
+import { formatDisplayDate, todayInRiyadh, type JournalEntryRecord } from '@knazawy/shared';
 import { KaramLoader } from '@knazawy/ui-shell';
 import { useEffect, useState } from 'react';
 
@@ -48,7 +48,7 @@ export function LedgerScreen() {
         <article key={entry.id} className="kz-panel kz-stack">
           <h2>{entry.number}</h2>
           <p className="kz-help">
-            {formatDisplayDate(todayInKarachi(new Date(entry.postedAt)))} · {entry.memo} ·{' '}
+            {formatDisplayDate(todayInRiyadh(new Date(entry.postedAt)))} · {entry.memo} ·{' '}
             {entry.total} SAR
           </p>
           <EntryLines entry={entry} />

@@ -23,6 +23,8 @@ export const chromeCopy = defineCopy({
     wsStaff: 'Staff',
     wsHeadChef: 'Head chef',
     wsChef: 'Chef',
+    wsCashier: 'Cashier',
+    wsOutletManager: 'Outlet manager',
     headChefRecipesTitle: 'Write and approve recipes',
     headChefRecipesText:
       'Add or change a recipe, then approve it so stock checks and costs can use it.',
@@ -71,6 +73,10 @@ export const chromeCopy = defineCopy({
     adminKitchenText: 'Recipes and what was cooked.',
     adminSetupTitle: 'Setup',
     adminSetupText: 'Users, airlines, items, suppliers, store locations, rooms, and branches.',
+    tillTitle: 'Run the restaurant counter',
+    tillText: 'Open tables, take orders, send them to the kitchen, and take payment.',
+    tillSetupTitle: 'Check the counter controls',
+    tillSetupText: 'The menu, tables, discount limits and approvals the counter obeys.',
   },
   ur: {
     language: 'زبان',
@@ -93,6 +99,8 @@ export const chromeCopy = defineCopy({
     wsStaff: 'عملہ',
     wsHeadChef: 'ہیڈ شیف',
     wsChef: 'شیف',
+    wsCashier: 'کیشیئر',
+    wsOutletManager: 'آؤٹ لیٹ مینیجر',
     headChefRecipesTitle: 'ترکیبیں لکھیں اور منظور کریں',
     headChefRecipesText:
       'ترکیب شامل یا تبدیل کریں، پھر اسے منظور کریں تاکہ اسٹاک چیک اور لاگت اسے استعمال کر سکیں۔',
@@ -142,6 +150,10 @@ export const chromeCopy = defineCopy({
     adminKitchenText: 'ترکیبیں اور جو پکایا گیا۔',
     adminSetupTitle: 'سیٹ اپ',
     adminSetupText: 'صارفین، ایئرلائنز، اشیاء، سپلائرز، اسٹور کی جگہیں، کمرے، اور برانچز۔',
+    tillTitle: 'کاؤنٹر چلائیں',
+    tillText: 'میزیں کھولیں، آرڈر لیں، کچن کو بھیجیں، اور ادائیگی لیں۔',
+    tillSetupTitle: 'کاؤنٹر کے ضابطے دیکھیں',
+    tillSetupText: 'مینو، میزیں، رعایت کی حد اور منظوریاں جن پر کاؤنٹر چلتا ہے۔',
   },
   ar: {
     language: 'اللغة',
@@ -164,6 +176,8 @@ export const chromeCopy = defineCopy({
     wsStaff: 'الموظفون',
     wsHeadChef: 'رئيس الطهاة',
     wsChef: 'الطاهي',
+    wsCashier: 'أمين الصندوق',
+    wsOutletManager: 'مدير المنفذ',
     headChefRecipesTitle: 'اكتب الوصفات واعتمدها',
     headChefRecipesText: 'أضف وصفة أو عدّلها ثم اعتمدها ليستخدمها فحص المخزون والتكلفة.',
     chefRecipesTitle: 'اطّلع على الوصفات',
@@ -210,5 +224,9 @@ export const chromeCopy = defineCopy({
     adminKitchenText: 'الوصفات وما تم طهيه.',
     adminSetupTitle: 'الإعدادات',
     adminSetupText: 'المستخدمون وشركات الطيران والأصناف والموردون ومواقع المخزن والغرف والفروع.',
+    tillTitle: 'تشغيل كاونتر المطعم',
+    tillText: 'افتح الطاولات، وخذ الطلبات، وأرسلها للمطبخ، واستلم الدفع.',
+    tillSetupTitle: 'راجع ضوابط كاونتر المطعم',
+    tillSetupText: 'القائمة والطاولات وحدود الخصم والموافقات التي تتبعها كاونتر المطعم.',
   },
 });

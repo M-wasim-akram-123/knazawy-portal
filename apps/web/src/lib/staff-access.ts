@@ -29,6 +29,13 @@ const routePermissions: Array<{
   { path: '/disputes', allowed: (role) => can(role, 'disputes', 'R') },
   { path: '/ledger', allowed: (role) => can(role, 'ledger', 'R') },
   { path: '/forecast', allowed: (role) => can(role, 'forecast', 'R') },
+  { path: '/sales/till', allowed: (role) => can(role, 'pos', 'R') },
+  { path: '/sales/report', allowed: (role) => can(role, 'pos', 'R') },
+  {
+    // Only the administrator sets the counter's controls; counter staff never see this screen.
+    path: '/sales/settings',
+    allowed: (role) => can(role, 'pos_setup', 'U'),
+  },
   {
     path: '/branches',
     allowed: (role) =>

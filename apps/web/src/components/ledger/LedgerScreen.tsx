@@ -8,7 +8,7 @@ import {
   formatDisplayDate,
   journalCsv,
   sumMoney,
-  todayInKarachi,
+  todayInRiyadh,
   type JournalEntryRecord,
   type JournalSide,
 } from '@knazawy/shared';
@@ -131,9 +131,11 @@ export function LedgerScreen() {
 
   return (
     <section className="kz-stack">
-      <div className="kz-page-head">
-        <h1>{common.ledger}</h1>
-        <p>{t.intro}</p>
+      <div className="kz-page-head kz-page-action-head">
+        <div>
+          <h1>{common.menuLedger}</h1>
+          <p>{t.intro}</p>
+        </div>
         <button
           type="button"
           className="kz-button"
@@ -143,7 +145,7 @@ export function LedgerScreen() {
             setError('');
             void api
               .journalCsv()
-              .then((result) => downloadCsv(result.csv, `ledger-${todayInKarachi()}.csv`))
+              .then((result) => downloadCsv(result.csv, `ledger-${todayInRiyadh()}.csv`))
               .catch((caught: unknown) => setError(explainApiError(caught, setUser)))
               .finally(() => setBusy(false));
           }}
@@ -155,9 +157,7 @@ export function LedgerScreen() {
             type="button"
             className="kz-button kz-button-outline"
             disabled={shown.length === 0}
-            onClick={() =>
-              downloadCsv(journalCsv(shown), `ledger-${todayInKarachi()}-filtered.csv`)
-            }
+            onClick={() => downloadCsv(journalCsv(shown), `ledger-${todayInRiyadh()}-filtered.csv`)}
           >
             {t.exportShown}
           </button>
@@ -304,7 +304,7 @@ export function LedgerScreen() {
                         <div className="kz-row-actions">
                           <button
                             type="button"
-                            className="kz-button kz-button-outline"
+                            className="kz-button-quiet"
                             onClick={(event) => {
                               event.stopPropagation();
                               openEntry(entry.id);
@@ -439,9 +439,9 @@ function money(amount: string | null): string {
   return amount === null ? '—' : `${amount} SAR`;
 }
 
-/** The posted day in Karachi as YYYY-MM-DD, which compares directly with a date input. */
+/** The posted day in Riyadh as YYYY-MM-DD, which compares directly with a date input. */
 function postedDay(entry: JournalEntryRecord): string {
-  return todayInKarachi(new Date(entry.postedAt));
+  return todayInRiyadh(new Date(entry.postedAt));
 }
 
 /** What the search box looks in. */

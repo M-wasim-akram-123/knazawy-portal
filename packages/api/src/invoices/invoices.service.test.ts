@@ -1,4 +1,4 @@
-import { addIsoDays, todayInKarachi } from '@knazawy/shared';
+import { addIsoDays, todayInRiyadh } from '@knazawy/shared';
 import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
@@ -311,7 +311,7 @@ describe('InvoicesService', () => {
     };
     expect(update.data.discountPercent).toBe('5.00');
     expect(update.data.paymentTermsDays).toBe(30);
-    expect(update.data.dueOn.toISOString().slice(0, 10)).toBe(addIsoDays(todayInKarachi(), 30));
+    expect(update.data.dueOn.toISOString().slice(0, 10)).toBe(addIsoDays(todayInRiyadh(), 30));
     // 20 billed at 650 is 13000; 5% off leaves 12350 owed.
     const posted = JSON.stringify(mocks.journalEntry.create.mock.calls[0]);
     expect(posted).toContain('12350');

@@ -62,7 +62,7 @@ function ok(result, label) {
 }
 
 function isoDate(daysFromToday) {
-  const now = new Date(Date.now() + 5 * 60 * 60 * 1000); // Asia/Karachi
+  const now = new Date(Date.now() + 3 * 60 * 60 * 1000); // Asia/Riyadh
   now.setUTCDate(now.getUTCDate() + daysFromToday);
   return now.toISOString().slice(0, 10);
 }

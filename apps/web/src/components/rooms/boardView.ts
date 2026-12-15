@@ -1,5 +1,5 @@
 import type { roomBoardCopy } from '@knazawy/i18n';
-import { formatKarachiDateTime, karachiClock, type RoomState } from '@knazawy/shared';
+import { formatRiyadhDateTime, riyadhClock, type RoomState } from '@knazawy/shared';
 
 export type RoomBoardText = (typeof roomBoardCopy)['en'];
 
@@ -17,14 +17,14 @@ export function stateText(t: RoomBoardText, state: RoomState): string {
   return t[STATE_KEYS[state]];
 }
 
-/** DD/MM/YYYY HH:MM in Asia/Karachi. */
+/** DD/MM/YYYY HH:MM in Asia/Riyadh. */
 export function moment(instant: string): string {
-  return formatKarachiDateTime(new Date(instant));
+  return formatRiyadhDateTime(new Date(instant));
 }
 
-/** HH:MM in Asia/Karachi. */
+/** HH:MM in Asia/Riyadh. */
 export function clockOf(instant: string): string {
-  return karachiClock(instant);
+  return riyadhClock(instant);
 }
 
 /** Short weekday for a YYYY-MM-DD day, in the chosen language. */
@@ -44,7 +44,7 @@ export function shortDate(isoDate: string): string {
   return `${isoDate.slice(8, 10)}/${isoDate.slice(5, 7)}`;
 }
 
-const TYPE_COLOURS = ['#2563eb', '#c2410c', '#7c3aed', '#0f766e', '#be185d', '#a16207'];
+const TYPE_COLOURS = ['#2563eb', '#c2410c', '#a09587', '#4a443b', '#be185d', '#a16207'];
 
 /** A steady colour for a room type, so Single is the same colour on every screen. */
 export function typeColour(name: string): string {

@@ -39,7 +39,7 @@ function mocks() {
           id: 'stay-1',
           hotelRoomId: 'room-101',
           checkOutTime: '12:00',
-          checkedInAt: new Date('2026-11-24T06:00:00.000Z'),
+          checkedInAt: new Date('2026-11-24T08:00:00.000Z'),
           checkedOutAt: null,
           guestsMale: 1,
           guestsFemale: 1,
@@ -48,7 +48,7 @@ function mocks() {
             request: {
               id: 'rr-1',
               number: 'RR-00001',
-              checkOut: new Date('2026-11-28T00:00:00.000Z'),
+              checkOut: new Date('2026-11-28T02:00:00.000Z'),
               organisation: { name: 'Sample Air' },
             },
           },
@@ -62,7 +62,7 @@ function mocks() {
 
 describe('RoomBoardService', () => {
   beforeEach(() => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-11-25T08:00:00.000Z'));
+    jest.useFakeTimers().setSystemTime(new Date('2026-11-25T10:00:00.000Z'));
   });
 
   afterEach(() => {
@@ -99,7 +99,7 @@ describe('RoomBoardService', () => {
     expect(board.summary.guests).toEqual({ male: 1, female: 1, children: 0, total: 2 });
     const room = board.floors[0]?.rooms[0];
     expect(room?.state).toBe('OCCUPIED');
-    expect(room?.current?.plannedCheckOutAt).toBe('2026-11-28T07:00:00.000Z');
+    expect(room?.current?.plannedCheckOutAt).toBe('2026-11-28T09:00:00.000Z');
     // Only this branch's active rooms are read.
     expect(prisma.hotelRoom.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

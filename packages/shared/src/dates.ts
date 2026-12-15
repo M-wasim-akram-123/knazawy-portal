@@ -1,19 +1,19 @@
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/** Calendar day in Asia/Karachi, as YYYY-MM-DD. */
-export function todayInKarachi(now: Date = new Date()): string {
+/** Calendar day in Asia/Riyadh, as YYYY-MM-DD. */
+export function todayInRiyadh(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Karachi',
+    timeZone: 'Asia/Riyadh',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   }).format(now);
 }
 
-/** DD/MM/YYYY HH:MM in Asia/Karachi. */
-export function formatKarachiDateTime(instant: Date): string {
+/** DD/MM/YYYY HH:MM in Asia/Riyadh. */
+export function formatRiyadhDateTime(instant: Date): string {
   const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Karachi',
+    timeZone: 'Asia/Riyadh',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

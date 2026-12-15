@@ -34,14 +34,8 @@ export class NotificationsController {
     const listener = (ping: NotificationPing) => {
       if (!closed) response.write(`event: notification\ndata: ${JSON.stringify(ping)}\n\n`);
     };
-    const unsubscribe = this.notifications.subscribe(actor.id, listener);
-    if (!unsubscribe) {
-      response.status(429).json({
-        statusCode: 429,
-        message: 'Too many live connections. Close another tab and try again.',
-      });
-      return;
-    }
+    // Over the per-user limit the oldest stream is closed, so this one always connects.
+    const unsubscribe = this.notifications.subscribe(actor.id, listener, () => close());
 
     response.status(200);
     response.setHeader('Content-Type', 'text/event-stream; charset=utf-8');

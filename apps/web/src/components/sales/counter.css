@@ -1,0 +1,179 @@
+/* Restaurant counter sign-in: a full-screen terminal */
+
+.kz-counter {
+  font-family: var(--kz-font);
+  color: var(--kz-ink);
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  min-height: 100dvh;
+  background: var(--kz-paper);
+}
+
+.kz-counter-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 36px 44px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(216, 184, 120, 0.2), transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(216, 184, 120, 0.14), transparent 40%),
+    repeating-linear-gradient(45deg, rgba(216, 184, 120, 0.05) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(-45deg, rgba(216, 184, 120, 0.05) 0 1px, transparent 1px 24px),
+    linear-gradient(150deg, #3d3831 0%, #4a433a 55%, #5c5143 100%);
+}
+
+.kz-counter-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.kz-counter-brand span {
+  padding: 6px 14px;
+  border: 1px solid rgba(216, 184, 120, 0.45);
+  border-radius: 999px;
+  color: #e3c78c;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.kz-counter-clock {
+  display: grid;
+  gap: 6px;
+}
+
+.kz-counter-clock strong {
+  font-size: clamp(72px, 11vw, 148px);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-counter-clock span {
+  color: #e3c78c;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.kz-counter-language select {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.kz-counter-language .kz-language-label {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.kz-counter-card {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+  width: min(440px, calc(100% - 40px));
+  margin: auto;
+  padding: 32px 0;
+}
+
+.kz-counter-card h1 {
+  margin: 0;
+  font-size: clamp(30px, 3.6vw, 40px);
+  letter-spacing: -0.02em;
+}
+
+.kz-counter-intro {
+  margin: 0 0 6px;
+  color: var(--kz-ink-soft);
+}
+
+.kz-counter-secret {
+  letter-spacing: 0.4em;
+  font-size: 20px;
+}
+
+.kz-counter-pad {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.kz-counter-pad button {
+  height: 64px;
+  border: 1px solid var(--kz-line);
+  border-radius: 16px;
+  background: var(--kz-card);
+  color: var(--kz-ink);
+  font: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(61, 56, 49, 0.08);
+  transition:
+    transform 80ms ease,
+    background 120ms ease;
+}
+
+.kz-counter-pad button:hover {
+  background: var(--kz-gold-soft, #f3e6c8);
+}
+
+.kz-counter-pad button:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.kz-counter-pad button.is-tool {
+  color: var(--kz-ink-soft);
+  font-size: 16px;
+}
+
+.kz-counter-go {
+  height: 58px;
+  font-size: 18px;
+}
+
+.kz-counter-staff {
+  color: var(--kz-ink-soft);
+  font-weight: 600;
+  text-decoration: none;
+  font-size: 14px;
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  .kz-counter {
+    grid-template-columns: 1fr;
+  }
+
+  .kz-counter-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+  }
+
+  .kz-counter-clock {
+    order: 3;
+    width: 100%;
+  }
+
+  .kz-counter-clock strong {
+    font-size: 64px;
+  }
+
+  .kz-counter-pad button {
+    height: 56px;
+  }
+}
+
+.kz-counter input,
+.kz-counter button,
+.kz-counter select {
+  font-family: inherit;
+}

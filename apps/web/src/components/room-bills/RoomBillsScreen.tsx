@@ -83,7 +83,7 @@ export function RoomBillsScreen() {
   return (
     <section className="kz-stack">
       <div className="kz-page-head">
-        <h1>{common.roomBills}</h1>
+        <h1>{common.menuRoomBills}</h1>
         <p>{t.intro}</p>
       </div>
       {error ? (

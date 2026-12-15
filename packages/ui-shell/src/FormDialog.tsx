@@ -79,8 +79,12 @@ export function FormDialog({
         ref={dialogRef}
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        onClose={close}
+        onClose={(event) => {
+          // A confirm prompt opened inside this pop-up fires its own close; only ours counts.
+          if (event.target === event.currentTarget) close();
+        }}
         onCancel={(event) => {
+          if (event.target !== event.currentTarget) return;
           event.preventDefault();
           close();
         }}

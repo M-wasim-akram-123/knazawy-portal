@@ -1,8 +1,10 @@
 'use client';
 
 import { staffSignInCopy } from '@knazawy/i18n';
-import { PasswordInput } from '@knazawy/ui-shell';
+import { can } from '@knazawy/shared';
+import { AuthFeatures, PasswordInput } from '@knazawy/ui-shell';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -32,7 +34,10 @@ export function SignInScreen() {
           .login(email, password)
           .then((result) => {
             writeSessionUser(result.user);
-            router.push('/');
+            // Counter staff go straight to the till; everyone else to their overview.
+            const counterOnly =
+              can(result.user.role, 'pos', 'C') && !can(result.user.role, 'service_requests', 'R');
+            router.push(counterOnly ? '/sales/till' : '/');
             router.refresh();
           })
           .catch((caught: unknown) => {
@@ -45,65 +50,23 @@ export function SignInScreen() {
         <div className="kz-auth-brand">
           <Image
             className="kz-auth-logo"
-            src="/karam-dome-mark.png"
-            alt={t.logoAlt}
-            width={64}
+            src="/logo-mark.png"
+            alt=""
+            width={56}
             height={64}
             priority
           />
           <span className="kz-auth-chip">KARAM / {t.chipStaff}</span>
         </div>
-        <div className="kz-auth-visual" aria-hidden="true">
-          <svg viewBox="0 0 480 360" role="img">
-            <defs>
-              <linearGradient id="plate" x1="0" x2="1" y1="0" y2="1">
-                <stop offset="0" stopColor="#f4f1e8" />
-                <stop offset="1" stopColor="#c9c1b2" />
-              </linearGradient>
-              <linearGradient id="rice" x1="0" x2="1" y1="0" y2="1">
-                <stop offset="0" stopColor="#d6bd89" />
-                <stop offset="1" stopColor="#b88d61" />
-              </linearGradient>
-              <linearGradient id="curry" x1="0" x2="1" y1="0" y2="1">
-                <stop offset="0" stopColor="#b97359" />
-                <stop offset="1" stopColor="#925347" />
-              </linearGradient>
-            </defs>
-            <ellipse cx="243" cy="292" rx="150" ry="25" fill="#101a14" opacity=".3" />
-            <circle cx="238" cy="174" r="127" fill="url(#plate)" />
-            <circle cx="238" cy="174" r="110" fill="#f8f6f0" stroke="#d0c8b9" strokeWidth="2" />
-            <circle cx="238" cy="174" r="94" fill="none" stroke="#e2dbce" strokeWidth="2" />
-            <path
-              d="M151 174c6-40 39-66 83-66 47 0 78 28 88 63-9 37-41 64-88 65-42 1-73-22-83-62Z"
-              fill="url(#rice)"
-            />
-            <path
-              d="M171 163c25-25 73-36 116-17m-105 36c36-20 75-20 124-7m-105 27c27-9 51-9 80-3"
-              fill="none"
-              stroke="#efe4c8"
-              strokeLinecap="round"
-              strokeWidth="4"
-              opacity=".8"
-            />
-            <path
-              d="M258 140c12-22 42-25 57-9 14 15 10 41-8 54-15 11-35 8-47-5-8-10-9-27-2-40Z"
-              fill="url(#curry)"
-            />
-            <circle cx="276" cy="145" r="4" fill="#d0ad70" />
-            <circle cx="298" cy="161" r="3" fill="#d0ad70" />
-            <path
-              d="M190 138c-13-25-3-39 14-42 10 17 4 33-14 42Zm12 3c3-26 20-36 37-30-1 20-17 32-37 30Zm-17 13c-22-13-24-30-12-43 18 10 23 25 12 43Z"
-              fill="#667864"
-            />
-            <path d="M198 140 189 108m12 30 24-28m-28 44-23-23" stroke="#b8c0a3" strokeWidth="2" />
-            <circle cx="217" cy="190" r="5" fill="#986b5a" />
-            <circle cx="235" cy="202" r="4" fill="#986b5a" />
-            <circle cx="255" cy="190" r="4" fill="#986b5a" />
-            <circle cx="318" cy="89" r="20" fill="#c5aa6b" opacity=".92" />
-            <path d="M318 77v24m-12-12h24" stroke="#efe6d3" strokeWidth="2" opacity=".8" />
-            <circle cx="132" cy="228" r="7" fill="#b9785e" />
-            <circle cx="352" cy="224" r="5" fill="#86a273" />
-          </svg>
+        <div className="kz-auth-visual kz-auth-visual-features">
+          <AuthFeatures
+            liveTag={t.liveTag}
+            items={[
+              { icon: 'orders', title: t.featOrdersTitle, text: t.featOrdersText },
+              { icon: 'kitchen', title: t.featKitchenTitle, text: t.featKitchenText },
+              { icon: 'till', title: t.featTillTitle, text: t.featTillText },
+            ]}
+          />
         </div>
         <div className="kz-auth-copy">
           <h2>{t.heading}</h2>
@@ -147,6 +110,9 @@ export function SignInScreen() {
           {common.signIn}
         </button>
         <p className="kz-auth-note">{t.note}</p>
+        <Link className="kz-auth-counter-link" href="/counter">
+          {t.counterLink} ›
+        </Link>
       </div>
     </form>
   );

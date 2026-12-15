@@ -1,0 +1,84 @@
+/* Store and kitchen lists: record numbers, dates, and places on one line; money right-aligned. */
+
+.kz-table td.kz-nowrap,
+.kz-table th.kz-nowrap {
+  white-space: nowrap;
+}
+
+.kz-table td.kz-col-number {
+  min-width: 96px;
+  white-space: nowrap;
+}
+
+.kz-table td.kz-col-place {
+  min-width: 120px;
+  white-space: nowrap;
+}
+
+.kz-table th.kz-num,
+.kz-table td.kz-num {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-muted-dash {
+  color: var(--kz-ink-soft);
+}
+
+/* Search and filters sit inside the list panel, under the tabs. */
+.kz-list-search {
+  margin-bottom: 4px;
+}
+
+/* A short list of facts at the top of a record pop-up. */
+.kz-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 16px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--kz-line);
+  border-radius: 12px;
+  background: var(--kz-paper);
+}
+
+.kz-facts div {
+  display: grid;
+  gap: 2px;
+}
+
+.kz-facts dt {
+  color: var(--kz-ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.kz-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* An empty list that tells the reader what to do next. */
+.kz-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 36px 16px;
+  text-align: center;
+}
+
+.kz-empty-state h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.kz-empty-state p {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--kz-ink-soft);
+}
+
+.kz-list-total {
+  font-weight: 700;
+}

@@ -6,7 +6,7 @@ import {
   roomCapacityError,
   roomRemovalError,
   setupNameError,
-  todayInKarachi,
+  todayInRiyadh,
   type Actor,
   type HotelRoomRecord,
   type RoomFloorRecord,
@@ -486,7 +486,7 @@ export class RoomSetupService {
     if (guests > 0) {
       throw new BadRequestException('A guest is in this room. Check them out first.');
     }
-    const today = todayInKarachi();
+    const today = todayInRiyadh();
     const setAside = await tx.roomReservation.findFirst({
       where: {
         hotelRoomId: room.id,

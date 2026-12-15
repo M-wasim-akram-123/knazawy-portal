@@ -1,7 +1,7 @@
 'use client';
 
 import { staffNotificationsCopy } from '@knazawy/i18n';
-import { formatKarachiDateTime, type NotificationRecord } from '@knazawy/shared';
+import { formatRiyadhDateTime, type NotificationRecord } from '@knazawy/shared';
 import { useEffect, useState } from 'react';
 
 import { explainApiError } from '../../lib/explain';
@@ -98,7 +98,7 @@ export function NotificationsScreen() {
             )}
           </h2>
           <p>{row.body}</p>
-          <p className="kz-help">{formatKarachiDateTime(new Date(row.createdAt))}</p>
+          <p className="kz-help">{formatRiyadhDateTime(new Date(row.createdAt))}</p>
           {row.readAt ? null : (
             <button
               type="button"

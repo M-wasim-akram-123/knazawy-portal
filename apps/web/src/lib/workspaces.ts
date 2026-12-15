@@ -12,7 +12,7 @@ import { canAccessStaffPath } from './staff-access';
 type Common = CommonCopy;
 type Chrome = (typeof chromeCopy)['en'];
 
-export type WorkspaceKey = 'orders' | 'stock' | 'kitchen' | 'billing' | 'setup';
+export type WorkspaceKey = 'orders' | 'stock' | 'kitchen' | 'billing' | 'sales' | 'setup';
 
 export interface NavLink {
   href: string;
@@ -65,6 +65,14 @@ const GROUPS: Record<WorkspaceKey, { label: keyof Common; links: Array<[string, 
         ['/ledger', 'menuLedger'],
       ],
     },
+    sales: {
+      label: 'navSales',
+      links: [
+        ['/sales/till', 'menuTill'],
+        ['/sales/report', 'menuSalesReport'],
+        ['/sales/settings', 'menuSalesSettings'],
+      ],
+    },
     setup: {
       label: 'navSetup',
       links: [
@@ -86,7 +94,9 @@ const ROLE_ORDER: Partial<Record<Role, WorkspaceKey[]>> = {
   HEAD_CHEF: ['kitchen', 'orders', 'stock', 'setup'],
   CHEF: ['kitchen', 'orders'],
   FINANCE_OFFICER: ['billing', 'stock', 'kitchen', 'setup'],
-  ADMINISTRATOR: ['orders', 'stock', 'kitchen', 'billing', 'setup'],
+  ADMINISTRATOR: ['orders', 'stock', 'kitchen', 'billing', 'sales', 'setup'],
+  CASHIER: ['sales'],
+  OUTLET_MANAGER: ['sales'],
 };
 
 const WORKSPACE_NAMES: Partial<Record<Role, keyof Chrome>> = {
@@ -96,6 +106,8 @@ const WORKSPACE_NAMES: Partial<Record<Role, keyof Chrome>> = {
   CHEF: 'wsChef',
   FINANCE_OFFICER: 'wsFinance',
   ADMINISTRATOR: 'wsAdministration',
+  CASHIER: 'wsCashier',
+  OUTLET_MANAGER: 'wsOutletManager',
 };
 
 export function workspaceName(role: Role, chrome: Chrome): string {
@@ -103,7 +115,7 @@ export function workspaceName(role: Role, chrome: Chrome): string {
 }
 
 export function navigationFor(role: Role, common: Common): NavGroup[] {
-  const order = ROLE_ORDER[role] ?? ['orders', 'stock', 'kitchen', 'billing', 'setup'];
+  const order = ROLE_ORDER[role] ?? ['orders', 'stock', 'kitchen', 'billing', 'sales', 'setup'];
   const home: NavGroup = {
     key: 'home',
     label: common.home,
@@ -166,6 +178,14 @@ const ROLE_STEPS: Partial<Record<Role, Array<[string, keyof Chrome, keyof Chrome
     ['/store', 'adminStockTitle', 'adminStockText'],
     ['/recipes', 'adminKitchenTitle', 'adminKitchenText'],
     ['/users', 'adminSetupTitle', 'adminSetupText'],
+  ],
+  CASHIER: [
+    ['/sales/till', 'tillTitle', 'tillText'],
+    ['/sales/settings', 'tillSetupTitle', 'tillSetupText'],
+  ],
+  OUTLET_MANAGER: [
+    ['/sales/till', 'tillTitle', 'tillText'],
+    ['/sales/settings', 'tillSetupTitle', 'tillSetupText'],
   ],
 };
 

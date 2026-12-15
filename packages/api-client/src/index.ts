@@ -49,6 +49,28 @@ import type {
   SupplierRecord,
   UserAccountRecord,
   Role,
+  DiningTableRecord,
+  KitchenStationRecord,
+  MealSessionRecord,
+  OutletRecord,
+  PosMenuItemRecord,
+  PosReasonKind,
+  PosReasonRecord,
+  PosSettingsInput,
+  PosSettingsRecord,
+  PosWaiterRecord,
+  DiscountKind,
+  DiscountScope,
+  PosApprovalInput,
+  PosCheckMode,
+  PosCheckRecord,
+  PosCheckStatus,
+  PosCheckSummary,
+  PosCheckWithTickets,
+  PosFloorRecord,
+  PosOpenStayRecord,
+  PosTender,
+  SalesReport,
 } from '@knazawy/shared';
 
 export class ApiError extends Error {
@@ -671,6 +693,279 @@ export class ApiClient {
 
   receiveTransfer(id: string, receivedOn: string): Promise<StockTransferRecord> {
     return this.request('POST', `/v1/stock/transfers/${id}/receive`, { receivedOn });
+  }
+
+  getPosSettings(): Promise<PosSettingsRecord> {
+    return this.request('GET', '/v1/pos/settings');
+  }
+
+  savePosSettings(input: PosSettingsInput): Promise<PosSettingsRecord> {
+    return this.request('PUT', '/v1/pos/settings', input);
+  }
+
+  listOutlets(): Promise<OutletRecord[]> {
+    return this.request('GET', '/v1/pos/outlets');
+  }
+
+  createOutlet(input: {
+    code: string;
+    name: string;
+    nameAr?: string;
+    kitchenLocationId: string;
+    receiptPrinter?: string;
+  }): Promise<OutletRecord> {
+    return this.request('POST', '/v1/pos/outlets', input);
+  }
+
+  updateOutlet(
+    id: string,
+    input: {
+      name?: string;
+      nameAr?: string;
+      kitchenLocationId?: string;
+      receiptPrinter?: string;
+      active?: boolean;
+    },
+  ): Promise<OutletRecord> {
+    return this.request('PATCH', `/v1/pos/outlets/${id}`, input);
+  }
+
+  listDiningTables(outletId: string): Promise<DiningTableRecord[]> {
+    return this.request('GET', `/v1/pos/outlets/${outletId}/tables`);
+  }
+
+  createDiningTable(
+    outletId: string,
+    input: { area: string; name: string; seats: number },
+  ): Promise<DiningTableRecord> {
+    return this.request('POST', `/v1/pos/outlets/${outletId}/tables`, input);
+  }
+
+  updateDiningTable(
+    id: string,
+    input: { area?: string; name?: string; seats?: number; active?: boolean },
+  ): Promise<DiningTableRecord> {
+    return this.request('PATCH', `/v1/pos/tables/${id}`, input);
+  }
+
+  listMealSessions(outletId: string): Promise<MealSessionRecord[]> {
+    return this.request('GET', `/v1/pos/outlets/${outletId}/sessions`);
+  }
+
+  createMealSession(
+    outletId: string,
+    input: { name: string; startsAt: string; endsAt: string },
+  ): Promise<MealSessionRecord> {
+    return this.request('POST', `/v1/pos/outlets/${outletId}/sessions`, input);
+  }
+
+  updateMealSession(
+    id: string,
+    input: { name?: string; startsAt?: string; endsAt?: string; active?: boolean },
+  ): Promise<MealSessionRecord> {
+    return this.request('PATCH', `/v1/pos/sessions/${id}`, input);
+  }
+
+  listKitchenStations(outletId: string): Promise<KitchenStationRecord[]> {
+    return this.request('GET', `/v1/pos/outlets/${outletId}/stations`);
+  }
+
+  createKitchenStation(
+    outletId: string,
+    input: { name: string; printer?: string },
+  ): Promise<KitchenStationRecord> {
+    return this.request('POST', `/v1/pos/outlets/${outletId}/stations`, input);
+  }
+
+  updateKitchenStation(
+    id: string,
+    input: { name?: string; printer?: string; active?: boolean },
+  ): Promise<KitchenStationRecord> {
+    return this.request('PATCH', `/v1/pos/stations/${id}`, input);
+  }
+
+  listPosMenu(outletId: string): Promise<PosMenuItemRecord[]> {
+    return this.request('GET', `/v1/pos/outlets/${outletId}/menu`);
+  }
+
+  createPosMenuItem(
+    outletId: string,
+    input: {
+      recipeId: string;
+      code: string;
+      name: string;
+      nameAr?: string;
+      category: string;
+      price: string;
+      stationId?: string;
+    },
+  ): Promise<PosMenuItemRecord> {
+    return this.request('POST', `/v1/pos/outlets/${outletId}/menu`, input);
+  }
+
+  updatePosMenuItem(
+    id: string,
+    input: {
+      name?: string;
+      nameAr?: string;
+      category?: string;
+      price?: string;
+      stationId?: string;
+      active?: boolean;
+    },
+  ): Promise<PosMenuItemRecord> {
+    return this.request('PATCH', `/v1/pos/menu/${id}`, input);
+  }
+
+  listPosWaiters(outletId: string): Promise<PosWaiterRecord[]> {
+    return this.request('GET', `/v1/pos/outlets/${outletId}/waiters`);
+  }
+
+  createPosWaiter(outletId: string, input: { name: string }): Promise<PosWaiterRecord> {
+    return this.request('POST', `/v1/pos/outlets/${outletId}/waiters`, input);
+  }
+
+  updatePosWaiter(
+    id: string,
+    input: { name?: string; active?: boolean },
+  ): Promise<PosWaiterRecord> {
+    return this.request('PATCH', `/v1/pos/waiters/${id}`, input);
+  }
+
+  listPosReasons(): Promise<PosReasonRecord[]> {
+    return this.request('GET', '/v1/pos/reasons');
+  }
+
+  createPosReason(input: {
+    kind: PosReasonKind;
+    label: string;
+    labelAr?: string;
+  }): Promise<PosReasonRecord> {
+    return this.request('POST', '/v1/pos/reasons', input);
+  }
+
+  updatePosReason(
+    id: string,
+    input: { label?: string; labelAr?: string; active?: boolean },
+  ): Promise<PosReasonRecord> {
+    return this.request('PATCH', `/v1/pos/reasons/${id}`, input);
+  }
+
+  // Restaurant till
+
+  salesReport(outletId: string, from: string, to: string): Promise<SalesReport> {
+    const query = new URLSearchParams({ outletId, from, to });
+    return this.request('GET', `/v1/pos/report?${query.toString()}`);
+  }
+
+  getPosFloor(outletId: string): Promise<PosFloorRecord> {
+    return this.request('GET', `/v1/pos/outlets/${outletId}/floor`);
+  }
+
+  listPosChecks(
+    filter: { outletId?: string; status?: PosCheckStatus } = {},
+  ): Promise<PosCheckSummary[]> {
+    const query = new URLSearchParams();
+    if (filter.outletId) query.set('outletId', filter.outletId);
+    if (filter.status) query.set('status', filter.status);
+    const text = query.toString();
+    return this.request('GET', `/v1/pos/checks${text ? `?${text}` : ''}`);
+  }
+
+  getPosCheck(id: string): Promise<PosCheckRecord> {
+    return this.request('GET', `/v1/pos/checks/${id}`);
+  }
+
+  openPosCheck(input: {
+    outletId: string;
+    mode: PosCheckMode;
+    tableId?: string;
+    waiterId?: string;
+    covers: number;
+  }): Promise<PosCheckRecord> {
+    return this.request('POST', '/v1/pos/checks', input);
+  }
+
+  addPosLine(
+    checkId: string,
+    input: { menuItemId: string; quantity: number; note?: string },
+  ): Promise<PosCheckRecord> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/lines`, input);
+  }
+
+  updatePosLine(
+    checkId: string,
+    lineId: string,
+    input: { quantity?: number; note?: string },
+  ): Promise<PosCheckRecord> {
+    return this.request('PATCH', `/v1/pos/checks/${checkId}/lines/${lineId}`, input);
+  }
+
+  voidPosLine(
+    checkId: string,
+    lineId: string,
+    input: { reasonId: string; approval?: PosApprovalInput },
+  ): Promise<PosCheckRecord> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/lines/${lineId}/void`, input);
+  }
+
+  sendPosCheck(checkId: string): Promise<PosCheckWithTickets> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/send`);
+  }
+
+  addPosDiscount(
+    checkId: string,
+    input: {
+      scope: DiscountScope;
+      kind: DiscountKind;
+      value: string;
+      category?: string;
+      lineId?: string;
+      reasonId: string;
+      approval?: PosApprovalInput;
+    },
+  ): Promise<PosCheckRecord> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/discounts`, input);
+  }
+
+  removePosDiscount(checkId: string, discountId: string): Promise<PosCheckRecord> {
+    return this.request('DELETE', `/v1/pos/checks/${checkId}/discounts/${discountId}`);
+  }
+
+  billPosCheck(checkId: string): Promise<PosCheckWithTickets> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/bill`);
+  }
+
+  settlePosCheck(
+    checkId: string,
+    input: {
+      payments: Array<{
+        tender: PosTender;
+        amount: string;
+        tendered?: string;
+        cardLast4?: string;
+        roomStayId?: string;
+        guestName?: string;
+        reference?: string;
+      }>;
+    },
+  ): Promise<PosCheckWithTickets> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/settle`, input);
+  }
+
+  voidPosCheck(
+    checkId: string,
+    input: { reasonId: string; approval?: PosApprovalInput },
+  ): Promise<PosCheckRecord> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/void`, input);
+  }
+
+  transferPosCheck(checkId: string, tableId: string): Promise<PosCheckRecord> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/transfer`, { tableId });
+  }
+
+  listPosOpenStays(): Promise<PosOpenStayRecord[]> {
+    return this.request('GET', '/v1/pos/rooms/open-stays');
   }
 
   listRoomFloors(): Promise<RoomFloorRecord[]> {

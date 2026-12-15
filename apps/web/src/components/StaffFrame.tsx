@@ -2,7 +2,13 @@
 
 import type { SessionUser } from '@knazawy/auth-client';
 import { ROLE_LABELS } from '@knazawy/shared';
-import { KaramLoader, LanguageSwitcher, LoadingOverlay, useLanguage } from '@knazawy/ui-shell';
+import {
+  KaramLoader,
+  LanguageSwitcher,
+  LoadingOverlay,
+  NavIcon,
+  useLanguage,
+} from '@knazawy/ui-shell';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -21,7 +27,8 @@ export function StaffFrame({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [ready, setReady] = useState(false);
-  const signingIn = pathname === '/login';
+  const counter = pathname === '/counter';
+  const signingIn = pathname === '/login' || counter;
   const common = useCommon();
   const chrome = useChrome();
   const label = useLabel();
@@ -32,9 +39,18 @@ export function StaffFrame({ children }: { children: ReactNode }) {
     setUser(session);
     setReady(true);
     if (!session && !signingIn) router.replace('/login');
-    if (session && signingIn) router.replace('/');
-    if (session && !signingIn && !canAccessStaffPath(session.role, pathname)) router.replace('/');
+    if (session && signingIn) router.replace(counter ? '/sales/till' : '/');
+    // A page the role may not open shows a clear message below rather than jumping elsewhere.
   }, [pathname, router, signingIn]);
+
+  if (counter) {
+    return (
+      <div dir={dir}>
+        {children}
+        <LoadingOverlay subscribe={api.onActivity} label={chrome.loading} />
+      </div>
+    );
+  }
 
   if (signingIn) {
     return (
@@ -52,9 +68,7 @@ export function StaffFrame({ children }: { children: ReactNode }) {
   }
 
   if (!ready || !user) return <KaramLoader label={chrome.loading} fullPage />;
-  if (!canAccessStaffPath(user.role, pathname)) {
-    return <KaramLoader label={chrome.loading} fullPage />;
-  }
+  const allowed = canAccessStaffPath(user.role, pathname);
 
   const visibleGroups = navigationFor(user.role, common);
   const workspace = workspaceName(user.role, chrome);
@@ -70,7 +84,10 @@ export function StaffFrame({ children }: { children: ReactNode }) {
           <span>
             {chrome.staffContext} / {workspace.toUpperCase()}
           </span>
-          <strong>{activeLink?.label ?? common.today}</strong>
+          <strong>
+            {activeLink?.label ??
+              (pathname.startsWith('/notifications') ? common.notifications : common.today)}
+          </strong>
         </div>
         <div className="kz-top-user">
           <LanguageSwitcher label={chrome.language} />
@@ -112,7 +129,8 @@ export function StaffFrame({ children }: { children: ReactNode }) {
                   href={link.href}
                   aria-current={isCurrent(pathname, link.href) ? 'page' : undefined}
                 >
-                  {link.label}
+                  <NavIcon href={link.href} />
+                  <span>{link.label}</span>
                 </Link>
               ))}
             </div>
@@ -123,7 +141,18 @@ export function StaffFrame({ children }: { children: ReactNode }) {
           </div>
         </nav>
         <main className="kz-content" dir={dir}>
-          {children}
+          {allowed ? (
+            children
+          ) : (
+            <div className="kz-panel kz-stack">
+              <p className="kz-empty">{chrome.notForYourRole}</p>
+              <p>
+                <a className="kz-button" href="/">
+                  {common.menuToday}
+                </a>
+              </p>
+            </div>
+          )}
         </main>
         <LoadingOverlay subscribe={api.onActivity} label={chrome.loading} />
       </div>
@@ -134,7 +163,7 @@ export function StaffFrame({ children }: { children: ReactNode }) {
 function Brand({ caption, productName }: { caption: string; productName: string }) {
   return (
     <div className="kz-brand">
-      <Image className="kz-brand-logo" src="/karam-dome-mark.png" alt="" width={48} height={48} />
+      <Image className="kz-brand-logo" src="/logo-mark.png" alt="" width={44} height={50} />
       <span className="kz-brand-copy">
         <strong>KARAM</strong>
         <span className="kz-brand-caption">{caption}</span>

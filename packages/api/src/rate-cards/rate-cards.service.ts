@@ -2,7 +2,7 @@ import {
   isKaramRole,
   isMoney,
   rateCardsOverlap,
-  todayInKarachi,
+  todayInRiyadh,
   type Actor,
   type AirlineOption,
   type RateCardRecord,
@@ -213,7 +213,7 @@ export class RateCardsService {
     }
     const validTo = parseIsoDate(input.validTo);
     const lastDay = formatIsoDate(validTo);
-    if (lastDay < todayInKarachi()) {
+    if (lastDay < todayInRiyadh()) {
       throw new BadRequestException('Pick an end date from today on. Past days keep their prices.');
     }
     if (lastDay < formatIsoDate(existing.validFrom)) {

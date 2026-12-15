@@ -11,7 +11,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: `${PRODUCT_NAME} portal`,
   description: 'Airline and hotel requests, rates, and invoices.',
-  icons: { icon: '/karam-dome-mark.png' },
+  icons: { icon: '/logo-mark.png' },
 };
 
 export const viewport: Viewport = {
