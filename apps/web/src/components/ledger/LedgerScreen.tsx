@@ -131,9 +131,11 @@ export function LedgerScreen() {
 
   return (
     <section className="kz-stack">
-      <div className="kz-page-head">
-        <h1>{common.ledger}</h1>
-        <p>{t.intro}</p>
+      <div className="kz-page-head kz-page-action-head">
+        <div>
+          <h1>{common.menuLedger}</h1>
+          <p>{t.intro}</p>
+        </div>
         <button
           type="button"
           className="kz-button"
@@ -302,7 +304,7 @@ export function LedgerScreen() {
                         <div className="kz-row-actions">
                           <button
                             type="button"
-                            className="kz-button kz-button-outline"
+                            className="kz-button-quiet"
                             onClick={(event) => {
                               event.stopPropagation();
                               openEntry(entry.id);

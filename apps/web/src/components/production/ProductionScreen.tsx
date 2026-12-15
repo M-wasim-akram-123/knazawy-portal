@@ -16,7 +16,7 @@ import type {
   RecipeRecord,
   StockOnHandRecord,
 } from '@knazawy/shared';
-import { FormDialog, KaramLoader } from '@knazawy/ui-shell';
+import { FormDialog, KaramLoader, Pagination, usePage } from '@knazawy/ui-shell';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -24,6 +24,11 @@ import { explainApiError } from '../../lib/explain';
 import { fill, useCopy, useCommon, useLabel } from '../../lib/i18n';
 import { api, readSessionUser } from '../../lib/session';
 import { Field } from '../master/Field';
+import { ListSearch, choicesFrom, formatMoney, useListSearch } from '../stock/ListTools';
+
+const batchText = (row: ProductionRecord): string =>
+  [row.number, row.recipeName, row.locationName].join(' ');
+const batchLocation = (row: ProductionRecord): string => row.locationId;
 
 export function ProductionScreen() {
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -42,6 +47,9 @@ export function ProductionScreen() {
   const [saving, setSaving] = useState(false);
   const [ready, setReady] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const filters = useListSearch(batches, batchText, batchLocation);
+  const page = usePage(filters.shown, 10);
   const t = useCopy(productionCopy);
   const common = useCommon();
   const label = useLabel();
@@ -88,6 +96,7 @@ export function ProductionScreen() {
   }
 
   const canRecord = can(user.role, 'recipes', 'C');
+  const opened = batches.find((row) => row.id === openId) ?? null;
   const recipe = recipes.find((row) => row.id === recipeId) ?? null;
   const stockYield =
     recipe && locationId
@@ -126,7 +135,7 @@ export function ProductionScreen() {
     <section className="kz-stack">
       <div className="kz-page-head kz-page-action-head">
         <div>
-          <h1>{common.production}</h1>
+          <h1>{common.menuProduction}</h1>
           <p>{t.intro}</p>
         </div>
         {canRecord ? (
@@ -302,42 +311,166 @@ export function ProductionScreen() {
             )}
           </FormDialog>
         ) : null}
-        <div className="kz-panel kz-table-wrap">
+        <div className="kz-panel kz-table-wrap kz-stack">
           <h2>{t.batches}</h2>
-          {batches.length === 0 ? <p className="kz-empty">{t.noBatches}</p> : null}
-          <table className="kz-table">
-            <thead>
-              <tr>
-                <th>{t.number}</th>
-                <th>{t.recipe}</th>
-                <th>{t.location}</th>
-                <th>{t.cooked}</th>
-                <th>{t.portions}</th>
-                <th>{t.ingredientCost}</th>
-                <th>{t.costPerPortion}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {batches.map((batch) => (
-                <tr key={batch.id}>
-                  <td>{batch.number}</td>
-                  <td>{batch.recipeName}</td>
-                  <td>{batch.locationName}</td>
-                  <td>{formatDisplayDate(batch.producedOn)}</td>
-                  <td>
-                    {batch.actualPortions}
-                    {batch.actualPortions !== batch.plannedPortions
-                      ? fill(t.plannedSuffix, { count: batch.plannedPortions })
-                      : ''}
-                  </td>
-                  <td>{batch.totalCost} SAR</td>
-                  <td>{batch.costPerPortion} SAR</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {batches.length === 0 ? (
+            <p className="kz-empty">{t.noBatches}</p>
+          ) : (
+            <>
+              <ListSearch
+                filters={filters}
+                copy={t}
+                onChange={() => page.setPage(1)}
+                choiceLabel={t.location}
+                choiceAll={t.allLocations}
+                choices={choicesFrom(batches, batchLocation, (row) => row.locationName)}
+              />
+              {filters.shown.length === 0 ? (
+                <p className="kz-empty">{t.noMatches}</p>
+              ) : (
+                <table className="kz-table">
+                  <thead>
+                    <tr>
+                      <th>{t.number}</th>
+                      <th>{t.recipe}</th>
+                      <th>{t.location}</th>
+                      <th>{t.cooked}</th>
+                      <th className="kz-num">{t.portions}</th>
+                      <th className="kz-num">{t.ingredientCost}</th>
+                      <th className="kz-num">{t.costPerPortion}</th>
+                      <th className="kz-row-action">{t.action}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {page.rows.map((batch) => (
+                      <tr
+                        key={batch.id}
+                        className="kz-row-clickable"
+                        aria-selected={batch.id === openId}
+                        onClick={() => setOpenId(batch.id)}
+                      >
+                        <td className="kz-col-number">
+                          <strong>{batch.number}</strong>
+                        </td>
+                        <td>{batch.recipeName}</td>
+                        <td className="kz-col-place">{batch.locationName}</td>
+                        <td className="kz-nowrap">{formatDisplayDate(batch.producedOn)}</td>
+                        <td className="kz-num">
+                          {batch.actualPortions}
+                          {batch.actualPortions !== batch.plannedPortions ? (
+                            <span className="kz-help">
+                              {fill(t.plannedSuffix, { count: batch.plannedPortions })}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="kz-num">{formatMoney(batch.totalCost)} SAR</td>
+                        <td className="kz-num">{formatMoney(batch.costPerPortion)} SAR</td>
+                        <td className="kz-row-action">
+                          <button
+                            type="button"
+                            className="kz-button-quiet"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setOpenId(batch.id);
+                            }}
+                          >
+                            {t.open}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              <Pagination
+                page={page.page}
+                pageCount={page.pageCount}
+                total={page.total}
+                from={page.from}
+                to={page.to}
+                onPage={page.setPage}
+                labels={common}
+              />
+            </>
+          )}
         </div>
       </div>
+      <FormDialog
+        buttonLabel={opened?.number ?? ''}
+        title={opened ? `${opened.number} · ${opened.recipeName}` : ''}
+        showTrigger={false}
+        isOpen={opened !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setOpenId(null);
+        }}
+      >
+        {() =>
+          opened ? (
+            <div className="kz-stack">
+              <dl className="kz-facts">
+                <div>
+                  <dt>{t.cookedAt}</dt>
+                  <dd>{opened.locationName}</dd>
+                </div>
+                <div>
+                  <dt>{t.cookedOn}</dt>
+                  <dd>{formatDisplayDate(opened.producedOn)}</dd>
+                </div>
+                <div>
+                  <dt>{t.plannedPortions}</dt>
+                  <dd>{opened.plannedPortions}</dd>
+                </div>
+                <div>
+                  <dt>{t.portionsMade}</dt>
+                  <dd>{opened.actualPortions}</dd>
+                </div>
+                <div>
+                  <dt>{t.costPerPortion}</dt>
+                  <dd>{formatMoney(opened.costPerPortion)} SAR</dd>
+                </div>
+                {opened.note ? (
+                  <div>
+                    <dt>{t.note}</dt>
+                    <dd>{opened.note}</dd>
+                  </div>
+                ) : null}
+              </dl>
+              <h3>{t.ingredientsTaken}</h3>
+              <div className="kz-table-wrap">
+                <table className="kz-table">
+                  <thead>
+                    <tr>
+                      <th>{t.ingredient}</th>
+                      <th className="kz-num">{t.quantity}</th>
+                      <th className="kz-num">{t.cost}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {opened.lines.map((line, index) => (
+                      <tr key={`${line.itemName}-${index}`}>
+                        <td>{line.itemName}</td>
+                        <td className="kz-num">
+                          {line.quantityBase} {label(BASE_UNIT_LABELS[line.baseUnit])}
+                        </td>
+                        <td className="kz-num">{formatMoney(line.cost)} SAR</td>
+                      </tr>
+                    ))}
+                    <tr>
+                      <td>
+                        <strong>{t.total}</strong>
+                      </td>
+                      <td />
+                      <td className="kz-num">
+                        <strong>{formatMoney(opened.totalCost)} SAR</strong>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : null
+        }
+      </FormDialog>
     </section>
   );
 }

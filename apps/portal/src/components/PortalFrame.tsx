@@ -3,7 +3,13 @@
 import type { SessionUser } from '@knazawy/auth-client';
 import type { CommonCopy, chromeCopy } from '@knazawy/i18n';
 import { ROLE_LABELS, can, isAirlineRole, type Area, type Role } from '@knazawy/shared';
-import { KaramLoader, LanguageSwitcher, LoadingOverlay, useLanguage } from '@knazawy/ui-shell';
+import {
+  KaramLoader,
+  LanguageSwitcher,
+  LoadingOverlay,
+  NavIcon,
+  useLanguage,
+} from '@knazawy/ui-shell';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -147,7 +153,8 @@ export function PortalFrame({ children }: { children: ReactNode }) {
                   href={link.href}
                   aria-current={isCurrent(pathname, link.href) ? 'page' : undefined}
                 >
-                  {link.label}
+                  <NavIcon href={link.href} />
+                  <span>{link.label}</span>
                 </Link>
               ))}
             </div>
@@ -169,7 +176,7 @@ export function PortalFrame({ children }: { children: ReactNode }) {
 function Brand({ surface }: { surface: string }) {
   return (
     <div className="kz-brand">
-      <Image className="kz-brand-logo" src="/karam-dome-mark.png" alt="" width={48} height={48} />
+      <Image className="kz-brand-logo" src="/logo-mark.png" alt="" width={44} height={50} />
       <span className="kz-brand-copy">
         <strong>KARAM</strong>
         <span>{surface}</span>

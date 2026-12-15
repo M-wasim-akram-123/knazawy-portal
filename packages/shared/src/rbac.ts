@@ -71,8 +71,10 @@ export const ROLE_ACCESS: Record<Role, Partial<Record<Area, readonly Access[]>>>
   },
   ADMINISTRATOR: {
     service_requests: ['R', 'U', 'A'],
-    room_requests: ['R'],
+    // The administrator can decide and run room stays as operations does.
+    room_requests: ['R', 'U', 'A'],
     rooms: ['C', 'R', 'U'],
+    distribution: ['R'],
     service_rates: ['R', 'U'],
     purchases: ['C', 'R', 'U'],
     stock: ['C', 'R', 'U', 'A'],
@@ -95,7 +97,6 @@ export const ROLE_ACCESS: Record<Role, Partial<Record<Area, readonly Access[]>>>
   // Runs an outlet: everything a cashier does, plus approving discounts, voids and free bills.
   OUTLET_MANAGER: {
     pos: ['C', 'R', 'U', 'A'],
-    pos_setup: ['R'],
   },
 };
 

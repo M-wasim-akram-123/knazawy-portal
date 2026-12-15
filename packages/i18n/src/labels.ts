@@ -7,6 +7,11 @@ import type { Locale } from './copy';
  */
 const LABELS: Record<Exclude<Locale, 'en'>, Record<string, string>> = {
   ur: {
+    'Sent to Karam': 'کرم کو بھیجا گیا',
+    'Sent, waiting for Karam': 'بھیجا گیا، کرم کے فیصلے کا انتظار',
+    'In the kitchen': 'کچن میں',
+    'Guests checked in': 'مہمان چیک اِن',
+    'Draft, not sent yet': 'ڈرافٹ، ابھی بھیجا نہیں',
     Requester: 'درخواست دہندہ',
     Finance: 'فنانس',
     Active: 'فعال',
@@ -73,6 +78,11 @@ const LABELS: Record<Exclude<Locale, 'en'>, Record<string, string>> = {
     'Outlet manager': 'آؤٹ لیٹ مینیجر',
   },
   ar: {
+    'Sent to Karam': 'أُرسل إلى كرم',
+    'Sent, waiting for Karam': 'أُرسل، بانتظار قرار كرم',
+    'In the kitchen': 'في المطبخ',
+    'Guests checked in': 'سُجّل دخول الضيوف',
+    'Draft, not sent yet': 'مسودة، لم تُرسل بعد',
     Requester: 'مقدّم الطلب',
     Finance: 'المالية',
     Active: 'نشط',

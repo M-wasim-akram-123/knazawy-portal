@@ -59,6 +59,18 @@ import type {
   PosSettingsInput,
   PosSettingsRecord,
   PosWaiterRecord,
+  DiscountKind,
+  DiscountScope,
+  PosApprovalInput,
+  PosCheckMode,
+  PosCheckRecord,
+  PosCheckStatus,
+  PosCheckSummary,
+  PosCheckWithTickets,
+  PosFloorRecord,
+  PosOpenStayRecord,
+  PosTender,
+  SalesReport,
 } from '@knazawy/shared';
 
 export class ApiError extends Error {
@@ -837,6 +849,123 @@ export class ApiClient {
     input: { label?: string; labelAr?: string; active?: boolean },
   ): Promise<PosReasonRecord> {
     return this.request('PATCH', `/v1/pos/reasons/${id}`, input);
+  }
+
+  // Restaurant till
+
+  salesReport(outletId: string, from: string, to: string): Promise<SalesReport> {
+    const query = new URLSearchParams({ outletId, from, to });
+    return this.request('GET', `/v1/pos/report?${query.toString()}`);
+  }
+
+  getPosFloor(outletId: string): Promise<PosFloorRecord> {
+    return this.request('GET', `/v1/pos/outlets/${outletId}/floor`);
+  }
+
+  listPosChecks(
+    filter: { outletId?: string; status?: PosCheckStatus } = {},
+  ): Promise<PosCheckSummary[]> {
+    const query = new URLSearchParams();
+    if (filter.outletId) query.set('outletId', filter.outletId);
+    if (filter.status) query.set('status', filter.status);
+    const text = query.toString();
+    return this.request('GET', `/v1/pos/checks${text ? `?${text}` : ''}`);
+  }
+
+  getPosCheck(id: string): Promise<PosCheckRecord> {
+    return this.request('GET', `/v1/pos/checks/${id}`);
+  }
+
+  openPosCheck(input: {
+    outletId: string;
+    mode: PosCheckMode;
+    tableId?: string;
+    waiterId?: string;
+    covers: number;
+  }): Promise<PosCheckRecord> {
+    return this.request('POST', '/v1/pos/checks', input);
+  }
+
+  addPosLine(
+    checkId: string,
+    input: { menuItemId: string; quantity: number; note?: string },
+  ): Promise<PosCheckRecord> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/lines`, input);
+  }
+
+  updatePosLine(
+    checkId: string,
+    lineId: string,
+    input: { quantity?: number; note?: string },
+  ): Promise<PosCheckRecord> {
+    return this.request('PATCH', `/v1/pos/checks/${checkId}/lines/${lineId}`, input);
+  }
+
+  voidPosLine(
+    checkId: string,
+    lineId: string,
+    input: { reasonId: string; approval?: PosApprovalInput },
+  ): Promise<PosCheckRecord> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/lines/${lineId}/void`, input);
+  }
+
+  sendPosCheck(checkId: string): Promise<PosCheckWithTickets> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/send`);
+  }
+
+  addPosDiscount(
+    checkId: string,
+    input: {
+      scope: DiscountScope;
+      kind: DiscountKind;
+      value: string;
+      category?: string;
+      lineId?: string;
+      reasonId: string;
+      approval?: PosApprovalInput;
+    },
+  ): Promise<PosCheckRecord> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/discounts`, input);
+  }
+
+  removePosDiscount(checkId: string, discountId: string): Promise<PosCheckRecord> {
+    return this.request('DELETE', `/v1/pos/checks/${checkId}/discounts/${discountId}`);
+  }
+
+  billPosCheck(checkId: string): Promise<PosCheckWithTickets> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/bill`);
+  }
+
+  settlePosCheck(
+    checkId: string,
+    input: {
+      payments: Array<{
+        tender: PosTender;
+        amount: string;
+        tendered?: string;
+        cardLast4?: string;
+        roomStayId?: string;
+        guestName?: string;
+        reference?: string;
+      }>;
+    },
+  ): Promise<PosCheckWithTickets> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/settle`, input);
+  }
+
+  voidPosCheck(
+    checkId: string,
+    input: { reasonId: string; approval?: PosApprovalInput },
+  ): Promise<PosCheckRecord> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/void`, input);
+  }
+
+  transferPosCheck(checkId: string, tableId: string): Promise<PosCheckRecord> {
+    return this.request('POST', `/v1/pos/checks/${checkId}/transfer`, { tableId });
+  }
+
+  listPosOpenStays(): Promise<PosOpenStayRecord[]> {
+    return this.request('GET', '/v1/pos/rooms/open-stays');
   }
 
   listRoomFloors(): Promise<RoomFloorRecord[]> {

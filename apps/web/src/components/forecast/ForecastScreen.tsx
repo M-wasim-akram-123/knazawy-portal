@@ -5,22 +5,25 @@ import { forecastCopy } from '@knazawy/i18n';
 import {
   RECIPE_KIND_LABELS,
   can,
-  formatDisplayDate,
+  todayInRiyadh,
   type ForecastDayRecord,
   type ForecastRecord,
   type ForecastRowRecord,
 } from '@knazawy/shared';
-import { KaramLoader } from '@knazawy/ui-shell';
+import { KaramLoader, useLanguage } from '@knazawy/ui-shell';
 import { useEffect, useState } from 'react';
 
 import { explainApiError } from '../../lib/explain';
-import { fill, useCommon, useCopy, useLabel } from '../../lib/i18n';
+import { useCommon, useCopy, useLabel } from '../../lib/i18n';
 import { api, readSessionUser } from '../../lib/session';
+import '../stock/stock-lists.css';
+import './forecast.css';
 
 export function ForecastScreen() {
   const t = useCopy(forecastCopy);
   const common = useCommon();
   const label = useLabel();
+  const { locale } = useLanguage();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [forecast, setForecast] = useState<ForecastRecord | null>(null);
   const [error, setError] = useState('');
@@ -49,13 +52,36 @@ export function ForecastScreen() {
     return <p>{t.restricted}</p>;
   }
 
-  const days = forecast?.rows[0]?.days ?? [];
-  const totals = totalsByItem(forecast?.rows ?? []);
+  const rows = forecast?.rows ?? [];
+  const days = rows[0]?.days ?? [];
+  const totals = totalsByItem(rows);
+  const today = todayInRiyadh();
+  // No forecast figure anywhere means the past four weeks hold no orders to learn from.
+  const noHistory =
+    rows.length > 0 && rows.every((row) => row.days.every((day) => day.expected === 0));
+
+  const head = (
+    <>
+      {days.map((day) => (
+        <th
+          key={day.date}
+          className="kz-forecast-day"
+          data-today={day.date === today ? 'true' : undefined}
+        >
+          <span className="kz-forecast-weekday">
+            {day.date === today ? t.today : weekday(day.date, locale)}
+          </span>
+          <span className="kz-forecast-date">{shortDate(day.date)}</span>
+        </th>
+      ))}
+      <th className="kz-forecast-day kz-forecast-total">{t.weekTotal}</th>
+    </>
+  );
 
   return (
     <section className="kz-stack">
       <div className="kz-page-head">
-        <h1>{common.forecast}</h1>
+        <h1>{common.menuForecast}</h1>
         <p>{t.intro}</p>
       </div>
       {error ? (
@@ -63,56 +89,64 @@ export function ForecastScreen() {
           {error}
         </p>
       ) : null}
-      {forecast && forecast.rows.length === 0 ? <p className="kz-empty">{t.noData}</p> : null}
-      {forecast && forecast.rows.length > 0 ? (
+      {forecast && rows.length === 0 ? (
+        <div className="kz-panel">
+          <p className="kz-empty">{t.noData}</p>
+        </div>
+      ) : null}
+      {rows.length > 0 ? (
         <>
+          <div className="kz-forecast-legend" aria-label={t.legendLabel}>
+            <span>
+              <strong className="kz-forecast-booked">12</strong> {t.legendBooked}
+            </span>
+            <span>
+              <span className="kz-forecast-expected">8.5</span> {t.legendForecast}
+            </span>
+            <span className="kz-forecast-legend-blank">{t.legendBlank}</span>
+          </div>
+          {noHistory ? <p className="kz-forecast-note">{t.notEnoughHistory}</p> : null}
           <div className="kz-panel kz-table-wrap">
-            <h2>{t.byAirlineAndItem}</h2>
-            <table className="kz-table">
+            <h2>{t.totalByItem}</h2>
+            <table className="kz-table kz-forecast-table">
               <thead>
                 <tr>
-                  <th>{t.airline}</th>
                   <th>{t.item}</th>
                   <th>{t.kind}</th>
-                  {days.map((day) => (
-                    <th key={day.date}>{formatDisplayDate(day.date)}</th>
-                  ))}
+                  {head}
                 </tr>
               </thead>
               <tbody>
-                {forecast.rows.map((row) => (
-                  <tr key={`${row.airlineId}-${row.recipeId}`}>
-                    <td>{row.airlineName}</td>
-                    <td>{row.recipeName}</td>
-                    <td>{label(RECIPE_KIND_LABELS[row.recipeKind])}</td>
-                    {row.days.map((day) => (
-                      <td key={day.date}>{dayCell(day, t.booked)}</td>
-                    ))}
+                {totals.map((total) => (
+                  <tr key={total.recipeId}>
+                    <td>
+                      <strong>{total.recipeName}</strong>
+                    </td>
+                    <td className="kz-nowrap">{label(RECIPE_KIND_LABELS[total.recipeKind])}</td>
+                    <DayCells row={total} today={today} />
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div className="kz-panel kz-table-wrap">
-            <h2>{t.totalByItem}</h2>
-            <table className="kz-table">
+            <h2>{t.byAirlineAndItem}</h2>
+            <table className="kz-table kz-forecast-table">
               <thead>
                 <tr>
+                  <th>{t.airline}</th>
                   <th>{t.item}</th>
-                  <th>{t.kind}</th>
-                  {days.map((day) => (
-                    <th key={day.date}>{formatDisplayDate(day.date)}</th>
-                  ))}
+                  {head}
                 </tr>
               </thead>
               <tbody>
-                {totals.map((total) => (
-                  <tr key={total.recipeId}>
-                    <td>{total.recipeName}</td>
-                    <td>{label(RECIPE_KIND_LABELS[total.recipeKind])}</td>
-                    {total.days.map((day) => (
-                      <td key={day.date}>{dayCell(day, t.booked)}</td>
-                    ))}
+                {rows.map((row) => (
+                  <tr key={`${row.airlineId}-${row.recipeId}`}>
+                    <td className="kz-nowrap">
+                      <strong>{row.airlineName}</strong>
+                    </td>
+                    <td>{row.recipeName}</td>
+                    <DayCells row={row} today={today} />
                   </tr>
                 ))}
               </tbody>
@@ -124,13 +158,54 @@ export function ForecastScreen() {
   );
 }
 
-function dayCell(day: ForecastDayRecord, booked: string) {
+function DayCells({ row, today }: { row: ForecastRowRecord; today: string }) {
+  const week = row.days.reduce(
+    (sum, day) => ({
+      date: '',
+      booked: round(sum.booked + day.booked),
+      expected: round(sum.expected + day.expected),
+    }),
+    { date: '', booked: 0, expected: 0 },
+  );
   return (
     <>
-      <strong>{day.expected}</strong>
-      {day.booked > 0 ? <span> · {fill(booked, { count: day.booked })}</span> : null}
+      {row.days.map((day) => (
+        <td
+          key={day.date}
+          className="kz-forecast-cell"
+          data-today={day.date === today ? 'true' : undefined}
+        >
+          <DayFigures day={day} />
+        </td>
+      ))}
+      <td className="kz-forecast-cell kz-forecast-total">
+        <DayFigures day={week} />
+      </td>
     </>
   );
+}
+
+/** Booked in bold, the forecast muted underneath; a day with neither stays blank. */
+function DayFigures({ day }: { day: ForecastDayRecord }) {
+  if (day.booked === 0 && day.expected === 0) return null;
+  return (
+    <span className="kz-forecast-figures">
+      {day.booked > 0 ? <strong className="kz-forecast-booked">{day.booked}</strong> : null}
+      {day.expected > 0 ? <span className="kz-forecast-expected">{day.expected}</span> : null}
+    </span>
+  );
+}
+
+function weekday(isoDate: string, locale: string): string {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString(locale === 'en' ? 'en-GB' : locale, {
+    weekday: 'short',
+    timeZone: 'UTC',
+  });
+}
+
+/** "30/11" — the day and month of a YYYY-MM-DD date, in the platform's DD/MM order. */
+function shortDate(isoDate: string): string {
+  return `${isoDate.slice(8, 10)}/${isoDate.slice(5, 7)}`;
 }
 
 /** Adds up the rows for each item across airlines, day by day. */

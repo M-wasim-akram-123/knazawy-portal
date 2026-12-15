@@ -605,7 +605,7 @@ describe('room requests', () => {
     expect(roomsToCheckIn(2, 1)).toBe(1);
     expect(roomsToCheckIn(1, 3)).toBe(0);
     expect(canManageRoomStays('OPERATIONS_MANAGER')).toBe(true);
-    expect(canManageRoomStays('ADMINISTRATOR')).toBe(false);
+    expect(canManageRoomStays('ADMINISTRATOR')).toBe(true);
     expect(canManageRoomStays('AIRLINE_REQUESTER')).toBe(false);
   });
 

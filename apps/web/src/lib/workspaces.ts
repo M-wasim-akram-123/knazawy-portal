@@ -67,7 +67,11 @@ const GROUPS: Record<WorkspaceKey, { label: keyof Common; links: Array<[string, 
     },
     sales: {
       label: 'navSales',
-      links: [['/sales/settings', 'menuSalesSettings']],
+      links: [
+        ['/sales/till', 'menuTill'],
+        ['/sales/report', 'menuSalesReport'],
+        ['/sales/settings', 'menuSalesSettings'],
+      ],
     },
     setup: {
       label: 'navSetup',
@@ -174,6 +178,14 @@ const ROLE_STEPS: Partial<Record<Role, Array<[string, keyof Chrome, keyof Chrome
     ['/store', 'adminStockTitle', 'adminStockText'],
     ['/recipes', 'adminKitchenTitle', 'adminKitchenText'],
     ['/users', 'adminSetupTitle', 'adminSetupText'],
+  ],
+  CASHIER: [
+    ['/sales/till', 'tillTitle', 'tillText'],
+    ['/sales/settings', 'tillSetupTitle', 'tillSetupText'],
+  ],
+  OUTLET_MANAGER: [
+    ['/sales/till', 'tillTitle', 'tillText'],
+    ['/sales/settings', 'tillSetupTitle', 'tillSetupText'],
   ],
 };
 

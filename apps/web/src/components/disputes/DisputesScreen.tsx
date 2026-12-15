@@ -95,7 +95,7 @@ export function DisputesScreen() {
   return (
     <section className="kz-stack">
       <div className="kz-page-head">
-        <h1>{common.disputes}</h1>
+        <h1>{common.menuDisputes}</h1>
         <p>{t.intro}</p>
       </div>
       <div className="kz-panel kz-table-wrap">
@@ -155,7 +155,9 @@ export function DisputesScreen() {
                     <div className="kz-row-actions">
                       <button
                         type="button"
-                        className="kz-button kz-button-outline"
+                        className={
+                          canDecide && row.status === 'OPEN' ? 'kz-button' : 'kz-button-quiet'
+                        }
                         onClick={(event) => {
                           event.stopPropagation();
                           openDispute(row.id);

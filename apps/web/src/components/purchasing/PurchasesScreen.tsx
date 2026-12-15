@@ -9,16 +9,19 @@ import {
   purchaseStatusTone,
   todayInRiyadh,
 } from '@knazawy/shared';
-import type { ItemRecord, PurchaseRecord, SupplierRecord } from '@knazawy/shared';
-import { KaramLoader } from '@knazawy/ui-shell';
+import type { ItemRecord, PurchaseRecord, PurchaseStatus, SupplierRecord } from '@knazawy/shared';
+import { ConfirmDialog, KaramLoader, Pagination, StatusTabs, usePage } from '@knazawy/ui-shell';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { explainApiError } from '../../lib/explain';
-import { useCommon, useCopy, useLabel } from '../../lib/i18n';
+import { fill, useCommon, useCopy, useLabel } from '../../lib/i18n';
 import { api, readSessionUser } from '../../lib/session';
 import { Field } from '../master/Field';
+import { ListSearch, choicesFrom, formatMoney, useListSearch } from '../stock/ListTools';
+
+type Queue = PurchaseStatus | 'all';
 
 export function PurchasesScreen() {
   const router = useRouter();
@@ -38,6 +41,10 @@ export function PurchasesScreen() {
   const [ready, setReady] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const createDialog = useRef<HTMLDialogElement>(null);
+  const [queue, setQueue] = useState<Queue | null>(null);
+  const [sendId, setSendId] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [saved, setSaved] = useState('');
 
   useEffect(() => {
     const session = readSessionUser();
@@ -62,6 +69,52 @@ export function PurchasesScreen() {
     else if (!createOpen && dialog.open) dialog.close();
   }, [createOpen]);
 
+  const counts = useMemo(() => {
+    const out: Record<Queue, number> = {
+      DRAFT: 0,
+      SENT: 0,
+      PART_RECEIVED: 0,
+      RECEIVED: 0,
+      CANCELLED: 0,
+      all: purchases.length,
+    };
+    for (const row of purchases) out[row.status] += 1;
+    return out;
+  }, [purchases]);
+  // Open on the first queue with work waiting: drafts to send, then orders to receive.
+  const activeQueue: Queue =
+    queue ??
+    (counts.DRAFT > 0
+      ? 'DRAFT'
+      : counts.PART_RECEIVED > 0
+        ? 'PART_RECEIVED'
+        : counts.SENT > 0
+          ? 'SENT'
+          : 'all');
+  const queueRows = useMemo(
+    () =>
+      [
+        ...(activeQueue === 'all'
+          ? purchases
+          : purchases.filter((row) => row.status === activeQueue)),
+      ].sort(
+        (left, right) =>
+          right.orderedOn.localeCompare(left.orderedOn) || right.number.localeCompare(left.number),
+      ),
+    [purchases, activeQueue],
+  );
+  const filters = useListSearch(queueRows, purchaseText, (row) => row.supplierId);
+  const page = usePage(filters.shown, 15);
+  const supplierChoices = useMemo(
+    () =>
+      choicesFrom(
+        purchases,
+        (row) => row.supplierId,
+        (row) => row.supplierName,
+      ),
+    [purchases],
+  );
+
   if (!ready) return <KaramLoader label={t.loading} fullPage />;
   if (!user) {
     return (
@@ -72,12 +125,28 @@ export function PurchasesScreen() {
   }
 
   const canCreate = can(user.role, 'purchases', 'C');
+  const canChange = can(user.role, 'purchases', 'U');
+  const canReceive = can(user.role, 'stock', 'C');
+  const sendingPurchase = purchases.find((row) => row.id === sendId) ?? null;
+  const tabs = [
+    { key: 'DRAFT', label: t.tabDraft, count: counts.DRAFT, tone: 'attention' as const },
+    { key: 'SENT', label: t.tabSent, count: counts.SENT },
+    {
+      key: 'PART_RECEIVED',
+      label: t.tabPartReceived,
+      count: counts.PART_RECEIVED,
+      tone: 'attention' as const,
+    },
+    { key: 'RECEIVED', label: t.tabReceived, count: counts.RECEIVED },
+    { key: 'CANCELLED', label: t.tabCancelled, count: counts.CANCELLED },
+    { key: 'all', label: t.tabAll, count: counts.all },
+  ];
 
   return (
     <section className="kz-stack">
-      <div className="kz-page-head kz-purchases-head">
+      <div className="kz-page-head kz-page-action-head">
         <div>
-          <h1>{common.purchaseOrders}</h1>
+          <h1>{common.menuPurchaseOrders}</h1>
           <p>{t.intro}</p>
         </div>
         {canCreate ? (
@@ -98,42 +167,135 @@ export function PurchasesScreen() {
           {error}
         </p>
       ) : null}
+      {saved ? <p role="status">{saved}</p> : null}
       {purchases.length === 0 ? (
         <div className="kz-panel kz-purchase-empty-state">
           <p className="kz-empty">{t.noPurchases}</p>
         </div>
       ) : (
-        <div className="kz-panel kz-table-wrap">
-          <table className="kz-table">
-            <thead>
-              <tr>
-                <th>{t.number}</th>
-                <th>{t.supplier}</th>
-                <th>{t.status}</th>
-                <th>{t.ordered}</th>
-                <th>{t.lines}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {purchases.map((purchase) => (
-                <tr key={purchase.id}>
-                  <td>
-                    <Link href={`/purchases/${purchase.id}`}>{purchase.number}</Link>
-                  </td>
-                  <td>{purchase.supplierName}</td>
-                  <td>
-                    <span className="kz-status" data-tone={purchaseStatusTone(purchase.status)}>
-                      {label(PURCHASE_STATUS_LABELS[purchase.status])}
-                    </span>
-                  </td>
-                  <td>{formatDisplayDate(purchase.orderedOn)}</td>
-                  <td>{purchase.lines.length}</td>
+        <div className="kz-panel kz-table-wrap kz-stack">
+          <StatusTabs
+            tabs={tabs}
+            active={activeQueue}
+            label={t.tabsLabel}
+            onChange={(key) => {
+              setQueue(key as Queue);
+              filters.clear();
+              page.setPage(1);
+            }}
+          />
+          <ListSearch
+            filters={filters}
+            copy={t}
+            choiceLabel={t.supplier}
+            choiceAll={t.allSuppliers}
+            choices={supplierChoices}
+            onChange={() => page.setPage(1)}
+          />
+          {queueRows.length === 0 ? (
+            <p className="kz-empty">{t.nothingInTab}</p>
+          ) : filters.shown.length === 0 ? (
+            <p className="kz-empty">{t.noMatches}</p>
+          ) : (
+            <table className="kz-table">
+              <thead>
+                <tr>
+                  <th>{t.number}</th>
+                  <th>{t.supplier}</th>
+                  <th>{t.ordered}</th>
+                  <th>{t.lines}</th>
+                  <th className="kz-num">{t.value}</th>
+                  <th>{t.status}</th>
+                  <th className="kz-row-action">{t.action}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {page.rows.map((purchase) => {
+                  const toSend = canChange && purchase.status === 'DRAFT';
+                  const toReceive =
+                    canReceive &&
+                    (purchase.status === 'SENT' || purchase.status === 'PART_RECEIVED');
+                  return (
+                    <tr
+                      key={purchase.id}
+                      className="kz-row-clickable"
+                      onClick={() => router.push(`/purchases/${purchase.id}`)}
+                    >
+                      <td className="kz-col-number">
+                        <strong>{purchase.number}</strong>
+                      </td>
+                      <td>{purchase.supplierName}</td>
+                      <td className="kz-nowrap">{formatDisplayDate(purchase.orderedOn)}</td>
+                      <td className="kz-nowrap">
+                        {purchase.lines.length === 1
+                          ? t.oneItem
+                          : fill(t.itemCount, { count: purchase.lines.length })}
+                      </td>
+                      <td className="kz-num">{formatMoney(purchaseValue(purchase))} SAR</td>
+                      <td className="kz-nowrap">
+                        <span className="kz-status" data-tone={purchaseStatusTone(purchase.status)}>
+                          {label(PURCHASE_STATUS_LABELS[purchase.status])}
+                        </span>
+                      </td>
+                      <td className="kz-row-action" onClick={(event) => event.stopPropagation()}>
+                        {toSend ? (
+                          <button
+                            type="button"
+                            className="kz-button"
+                            onClick={() => {
+                              setError('');
+                              setSendId(purchase.id);
+                            }}
+                          >
+                            {t.send}
+                          </button>
+                        ) : toReceive ? (
+                          <Link className="kz-button" href={`/purchases/${purchase.id}`}>
+                            {t.receiveGoods}
+                          </Link>
+                        ) : (
+                          <Link className="kz-button-quiet" href={`/purchases/${purchase.id}`}>
+                            {t.open}
+                          </Link>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+          <Pagination
+            page={page.page}
+            pageCount={page.pageCount}
+            total={page.total}
+            from={page.from}
+            to={page.to}
+            onPage={page.setPage}
+            labels={common}
+          />
         </div>
       )}
+      <ConfirmDialog
+        open={sendingPurchase !== null}
+        title={sendingPurchase ? fill(t.sendTitle, { number: sendingPurchase.number }) : ''}
+        confirmLabel={t.send}
+        cancelLabel={t.goBack}
+        busy={sending}
+        onCancel={() => setSendId(null)}
+        onConfirm={() => {
+          if (sendingPurchase) send(sendingPurchase);
+        }}
+      >
+        <p>
+          {sendingPurchase
+            ? fill(t.sendBody, {
+                supplier: sendingPurchase.supplierName,
+                value: `${formatMoney(purchaseValue(sendingPurchase))} SAR`,
+              })
+            : null}
+        </p>
+      </ConfirmDialog>
       {canCreate ? (
         <dialog
           className="kz-purchase-dialog"
@@ -252,4 +414,32 @@ export function PurchasesScreen() {
       ) : null}
     </section>
   );
+
+  function send(purchase: PurchaseRecord): void {
+    setSending(true);
+    setSaved('');
+    void api
+      .sendPurchase(purchase.id)
+      .then((next) => {
+        setPurchases((current) => current.map((row) => (row.id === next.id ? next : row)));
+        setSaved(fill(t.sentDone, { number: next.number, supplier: next.supplierName }));
+      })
+      .catch((caught: unknown) => setError(explainApiError(caught, setUser)))
+      .finally(() => {
+        setSending(false);
+        setSendId(null);
+      });
+  }
+}
+
+/** What the order is worth at its agreed prices. */
+function purchaseValue(purchase: PurchaseRecord): number {
+  return purchase.lines.reduce(
+    (sum, line) => sum + Number(line.quantity) * Number(line.unitPrice),
+    0,
+  );
+}
+
+function purchaseText(row: PurchaseRecord): string {
+  return [row.number, row.supplierName, ...row.lines.map((line) => line.itemName)].join(' ');
 }

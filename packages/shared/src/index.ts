@@ -14,6 +14,8 @@ export * from './bills';
 export * from './branches';
 export * from './costing';
 export * from './pos';
+export * from './pos-report';
+export * from './progress';
 export * from './purchasing';
 export * from './rbac';
 export * from './status';

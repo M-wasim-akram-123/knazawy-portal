@@ -23,23 +23,29 @@ export interface NotifyInput {
 
 @Injectable()
 export class NotificationsService {
-  /** Open live streams, by user. In-process: one API instance. Move to Redis pub/sub to scale out. */
-  private readonly listeners = new Map<string, Set<PingListener>>();
+  /** Open live streams, by user, oldest first. In-process: one API instance. Move to Redis pub/sub to scale out. */
+  private readonly listeners = new Map<string, Map<PingListener, () => void>>();
 
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Calls `listener` for each new notification for this user. Returns the unsubscribe, or null
-   * when the user already holds the most streams allowed.
+   * Calls `listener` for each new notification for this user, and returns the unsubscribe. When
+   * the user already holds the most streams allowed, the oldest one is closed to make room: a
+   * reload or a new tab must never be locked out by a stream the browser has already left.
    */
-  subscribe(userId: string, listener: PingListener): (() => void) | null {
-    const set = this.listeners.get(userId) ?? new Set<PingListener>();
-    if (set.size >= MAX_STREAMS_PER_USER) return null;
-    set.add(listener);
-    this.listeners.set(userId, set);
+  subscribe(userId: string, listener: PingListener, onEvicted: () => void = () => {}): () => void {
+    const streams = this.listeners.get(userId) ?? new Map<PingListener, () => void>();
+    while (streams.size >= MAX_STREAMS_PER_USER) {
+      const [oldest, evict] = streams.entries().next().value as [PingListener, () => void];
+      streams.delete(oldest);
+      evict();
+    }
+    streams.set(listener, onEvicted);
+    this.listeners.set(userId, streams);
     return () => {
-      set.delete(listener);
-      if (set.size === 0) this.listeners.delete(userId);
+      streams.delete(listener);
+      if (streams.size === 0 && this.listeners.get(userId) === streams)
+        this.listeners.delete(userId);
     };
   }
 
@@ -81,7 +87,7 @@ export class NotificationsService {
       entityId: input.entityId,
     };
     for (const user of users) {
-      for (const listener of this.listeners.get(user.id) ?? []) {
+      for (const listener of this.listeners.get(user.id)?.keys() ?? []) {
         // The write commits with the caller's transaction, so a client that refetches straight
         // away may be early. The client refetches again shortly after; see watchNotifications.
         listener(ping);

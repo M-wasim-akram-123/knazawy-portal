@@ -73,6 +73,10 @@ export const chromeCopy = defineCopy({
     adminKitchenText: 'Recipes and what was cooked.',
     adminSetupTitle: 'Setup',
     adminSetupText: 'Users, airlines, items, suppliers, store locations, rooms, and branches.',
+    tillTitle: 'Run the restaurant counter',
+    tillText: 'Open tables, take orders, send them to the kitchen, and take payment.',
+    tillSetupTitle: 'Check the counter controls',
+    tillSetupText: 'The menu, tables, discount limits and approvals the counter obeys.',
   },
   ur: {
     language: 'زبان',
@@ -146,6 +150,10 @@ export const chromeCopy = defineCopy({
     adminKitchenText: 'ترکیبیں اور جو پکایا گیا۔',
     adminSetupTitle: 'سیٹ اپ',
     adminSetupText: 'صارفین، ایئرلائنز، اشیاء، سپلائرز، اسٹور کی جگہیں، کمرے، اور برانچز۔',
+    tillTitle: 'کاؤنٹر چلائیں',
+    tillText: 'میزیں کھولیں، آرڈر لیں، کچن کو بھیجیں، اور ادائیگی لیں۔',
+    tillSetupTitle: 'کاؤنٹر کے ضابطے دیکھیں',
+    tillSetupText: 'مینو، میزیں، رعایت کی حد اور منظوریاں جن پر کاؤنٹر چلتا ہے۔',
   },
   ar: {
     language: 'اللغة',
@@ -216,5 +224,9 @@ export const chromeCopy = defineCopy({
     adminKitchenText: 'الوصفات وما تم طهيه.',
     adminSetupTitle: 'الإعدادات',
     adminSetupText: 'المستخدمون وشركات الطيران والأصناف والموردون ومواقع المخزن والغرف والفروع.',
+    tillTitle: 'تشغيل كاونتر المطعم',
+    tillText: 'افتح الطاولات، وخذ الطلبات، وأرسلها للمطبخ، واستلم الدفع.',
+    tillSetupTitle: 'راجع ضوابط كاونتر المطعم',
+    tillSetupText: 'القائمة والطاولات وحدود الخصم والموافقات التي تتبعها كاونتر المطعم.',
   },
 });

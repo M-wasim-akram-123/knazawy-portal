@@ -40,3 +40,6 @@ export { portalDeliveriesCopy } from './portal-deliveries';
 export { portalLedgerCopy } from './portal-ledger';
 export { portalNotificationsCopy } from './portal-notifications';
 export { salesSettingsCopy } from './sales-settings';
+export { salesTillCopy } from './sales-till';
+export { salesReportCopy } from './sales-report';
+export { counterSignInCopy } from './counter-sign-in';

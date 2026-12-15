@@ -8,7 +8,8 @@ const SAMPLE_STAFF = [
   { email: 'kitchen@karam.local', name: 'Head Chef', role: UserRole.HEAD_CHEF },
   { email: 'chef@karam.local', name: 'Chef', role: UserRole.CHEF },
   { email: 'finance@karam.local', name: 'Finance Officer', role: UserRole.FINANCE_OFFICER },
-  { email: 'cashier@karam.local', name: 'Cashier', role: UserRole.CASHIER },
+  { email: 'cashier@karam.local', name: 'Ayesha Cashier', role: UserRole.CASHIER },
+  { email: 'cashier2@karam.local', name: 'Bilal Cashier', role: UserRole.CASHIER },
   { email: 'outlet@karam.local', name: 'Outlet Manager', role: UserRole.OUTLET_MANAGER },
 ] as const;
 

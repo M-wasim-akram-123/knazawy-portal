@@ -7,7 +7,7 @@ export const salesSettingsCopy = defineCopy({
     notForRole: 'The sales settings are for the administrator and outlet staff.',
     title: 'Sales settings',
     intro:
-      'Every control the restaurant till obeys is set here. Only an administrator can change them, and the server checks every sale against them.',
+      'Every control the restaurant counter obeys is set here. Only an administrator can change them, and the server checks every sale against them.',
     readOnly: 'Only an administrator can change these settings.',
     tabControls: 'Controls',
     tabOutlets: 'Outlets',
@@ -210,7 +210,7 @@ export const salesSettingsCopy = defineCopy({
     notForRole: 'إعدادات المبيعات للمسؤول وموظفي المنافذ.',
     title: 'إعدادات المبيعات',
     intro:
-      'تُضبط هنا كل الضوابط التي تتبعها نقطة البيع في المطعم. لا يغيّرها إلا المسؤول، ويتحقق الخادم من كل عملية بيع وفقها.',
+      'تُضبط هنا كل الضوابط التي تتبعها كاونتر المطعم في المطعم. لا يغيّرها إلا المسؤول، ويتحقق الخادم من كل عملية بيع وفقها.',
     readOnly: 'لا يغيّر هذه الإعدادات إلا المسؤول.',
     tabControls: 'الضوابط',
     tabOutlets: 'المنافذ',

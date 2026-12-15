@@ -44,7 +44,7 @@ export function shortDate(isoDate: string): string {
   return `${isoDate.slice(8, 10)}/${isoDate.slice(5, 7)}`;
 }
 
-const TYPE_COLOURS = ['#2563eb', '#c2410c', '#7c3aed', '#0f766e', '#be185d', '#a16207'];
+const TYPE_COLOURS = ['#2563eb', '#c2410c', '#a09587', '#4a443b', '#be185d', '#a16207'];
 
 /** A steady colour for a room type, so Single is the same colour on every screen. */
 export function typeColour(name: string): string {

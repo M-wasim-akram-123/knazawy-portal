@@ -63,8 +63,11 @@ const LOCATIONS = [
   { name: 'Delivery Van 1', type: 'VEHICLE' },
 ];
 
+/** The prices below were first written in Pakistani rupees; Karam works in Saudi riyals. */
+const sar = (rupees) => Number(rupees) / 35;
+
 // code, name, category, base unit, purchase unit, units per purchase unit, reorder level,
-// shelf life days, storage, where it is kept, price per purchase unit
+// shelf life days, storage, where it is kept, price per purchase unit (rupees, see sar)
 const ITEMS = [
   [
     'RICE-BAS',
@@ -588,9 +591,9 @@ const EXTRA_STAFF = [
 
 const FLOORS = ['Ground floor', 'First floor', 'Second floor'];
 const ROOM_TYPES = [
-  ['Single', 'One bed, for a crew member', '9500'],
-  ['Double', 'Two beds', '14500'],
-  ['Crew suite', 'Two rooms and a lounge, for a captain', '24000'],
+  ['Single', 'One bed, for a crew member', '320.00'],
+  ['Double', 'Two beds', '450.00'],
+  ['Crew suite', 'Two rooms and a lounge, for a captain', '750.00'],
 ];
 
 // ---------------------------------------------------------------- helpers
@@ -757,7 +760,7 @@ async function ensureRooms() {
       await post('admin', `/v1/room-types/${type.id}/charges`, { name: 'Room', amountPerNight });
       await post('admin', `/v1/room-types/${type.id}/charges`, {
         name: 'Breakfast',
-        amountPerNight: '1500',
+        amountPerNight: '45.00',
       });
     }
   }
@@ -970,8 +973,8 @@ async function main() {
           recipeId: recipe.id,
           unitPrice: String(
             (recipe.kind === 'MEAL'
-              ? 1200 + ((line * 90 + index * 35) % 1000)
-              : 300 + ((line * 40 + index * 15) % 400)
+              ? 28 + ((line * 3 + index * 2) % 18)
+              : 9 + ((line * 2 + index) % 9)
             ).toFixed(2),
           ),
           minimumQuantity: recipe.kind === 'MEAL' ? 20 : 0,
@@ -999,7 +1002,7 @@ async function main() {
       const supplier = supplierFor(code);
       const base = SHORT_ITEMS.has(code) ? Number(reorder) * 0.4 : Number(reorder) * 6;
       const quantity = Math.max(1, Math.ceil(base / Number(conversion) / 2));
-      const unitPrice = (Number(price) * (round === 0 ? 1 : 1.06)).toFixed(2);
+      const unitPrice = (sar(price) * (round === 0 ? 1 : 1.06)).toFixed(2);
       const key = `${supplier.id}:${locationName}`;
       if (!bySupplier.has(key)) bySupplier.set(key, { supplier, locationName, lines: [] });
       bySupplier
@@ -1027,15 +1030,17 @@ async function main() {
   const draftPo = await post('store', '/v1/purchases', {
     supplierId: supplierFor('RICE-BAS').id,
     orderedOn: isoDate(0),
-    lines: [{ itemId: itemByCode.get('RICE-BAS').id, quantity: '10', unitPrice: '8400' }],
+    lines: [
+      { itemId: itemByCode.get('RICE-BAS').id, quantity: '10', unitPrice: sar(8400).toFixed(2) },
+    ],
   });
   log(`draft ${draftPo.number}`);
   const sentPo = await post('store', '/v1/purchases', {
     supplierId: supplierFor('CHK-BNL').id,
     orderedOn: isoDate(0),
     lines: [
-      { itemId: itemByCode.get('CHK-BNL').id, quantity: '40', unitPrice: '1120' },
-      { itemId: itemByCode.get('EGGS').id, quantity: '10', unitPrice: '880' },
+      { itemId: itemByCode.get('CHK-BNL').id, quantity: '40', unitPrice: sar(1120).toFixed(2) },
+      { itemId: itemByCode.get('EGGS').id, quantity: '10', unitPrice: sar(880).toFixed(2) },
     ],
   });
   const sent = await post('store', `/v1/purchases/${sentPo.id}/send`);

@@ -27,6 +27,8 @@ export interface PostJournalInput {
   organisationId: string;
   karamOrganisationId: string;
   sourceId: string;
+  /** What the entry posts. Invoices and credit notes leave it out; a till bill is POS_CHECK. */
+  sourceType?: string;
   memo: string;
   lines: JournalPosting[];
 }
@@ -71,8 +73,9 @@ export class LedgerService {
     const error = journalBalanceError(input.lines);
     if (error === 'There is nothing to post.') return;
     if (error) throw new BadRequestException(error);
+    const sourceType = input.sourceType ?? 'Invoice';
     const existing = await tx.journalEntry.findUnique({
-      where: { sourceType_sourceId: { sourceType: 'Invoice', sourceId: input.sourceId } },
+      where: { sourceType_sourceId: { sourceType, sourceId: input.sourceId } },
       select: { number: true },
     });
     if (existing) throw new BadRequestException(`${existing.number} already posts this document.`);
@@ -81,7 +84,7 @@ export class LedgerService {
       data: {
         organisationId: input.organisationId,
         number,
-        sourceType: 'Invoice',
+        sourceType,
         sourceId: input.sourceId,
         memo: input.memo,
         postedById: actor.id,

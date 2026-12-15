@@ -1,4 +1,5 @@
 import type { Role } from './enums';
+import { LEDGER_ACCOUNTS, type JournalPosting } from './ledger';
 import { can } from './rbac';
 
 /**
@@ -474,4 +475,377 @@ function money(halalas: bigint): string {
   const value = negative ? -halalas : halalas;
   const text = `${value / 100n}.${(value % 100n).toString().padStart(2, '0')}`;
   return negative ? `-${text}` : text;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The till: checks, kitchen tickets, discounts, payments
+
+export const POS_CHECK_MODES = ['DINE_IN', 'DIRECT'] as const;
+export type PosCheckMode = (typeof POS_CHECK_MODES)[number];
+
+export const POS_CHECK_STATUSES = ['OPEN', 'BILLED', 'SETTLED', 'VOIDED'] as const;
+export type PosCheckStatus = (typeof POS_CHECK_STATUSES)[number];
+
+export const POS_CHECK_STATUS_LABELS: Record<PosCheckStatus, string> = {
+  OPEN: 'Open',
+  BILLED: 'Bill printed',
+  SETTLED: 'Paid',
+  VOIDED: 'Voided',
+};
+
+export const POS_LINE_STATUSES = ['PENDING', 'SENT', 'VOIDED'] as const;
+export type PosLineStatus = (typeof POS_LINE_STATUSES)[number];
+
+export const POS_TENDERS = ['CASH', 'CARD', 'ROOM_CHARGE'] as const;
+export type PosTender = (typeof POS_TENDERS)[number];
+
+export const POS_TENDER_LABELS: Record<PosTender, string> = {
+  CASH: 'Cash',
+  CARD: 'Card',
+  ROOM_CHARGE: 'Room charge',
+};
+
+/** The start of the message the API sends when a manager must approve. The till then asks for one. */
+export const POS_APPROVAL_NEEDED = 'A manager must approve';
+
+/**
+ * Whether a check in this status can still change. A printed bill can still take more food,
+ * a discount or a void; the check then goes back to open and the bill is printed again.
+ * A paid or voided check is closed for good.
+ */
+export function checkClosedError(status: PosCheckStatus): string | null {
+  if (status === 'SETTLED') return 'This bill is already paid.';
+  if (status === 'VOIDED') return 'This bill was voided.';
+  return null;
+}
+
+/** The status a check moves to after what is on it changes: a printed bill is out of date. */
+export function statusAfterChange(status: PosCheckStatus): PosCheckStatus {
+  return status === 'BILLED' ? 'OPEN' : status;
+}
+
+/** Covers at a table: a whole number from 1 to 99. */
+export function coversError(covers: number): string | null {
+  return Number.isInteger(covers) && covers >= 1 && covers <= 99
+    ? null
+    : 'Covers must be a whole number from 1 to 99.';
+}
+
+/** A line quantity: a whole number from 1 to 999. */
+export function lineQuantityError(quantity: number): string | null {
+  return Number.isInteger(quantity) && quantity >= 1 && quantity <= 999
+    ? null
+    : 'A quantity must be a whole number from 1 to 999.';
+}
+
+/** Card slips show only the last 4 digits. */
+export function isCardLast4(value: string): boolean {
+  return /^\d{4}$/.test(value.trim());
+}
+
+/**
+ * Whether a discount can stand. Over the highest discount it is refused; over the cashier
+ * limit, or a free (complimentary) bill when the settings say so, it needs a manager.
+ */
+export function posDiscountDecision(input: {
+  settings: Pick<
+    PosSettingsInput,
+    'cashierDiscountLimitPercent' | 'maxDiscountPercent' | 'complimentaryNeedsApproval'
+  >;
+  discountPercent: string;
+  role: Role;
+  complimentary: boolean;
+}): DiscountDecision {
+  const decision = discountDecision(input);
+  if (decision !== 'ALLOWED') return decision;
+  if (input.complimentary && input.settings.complimentaryNeedsApproval) {
+    return canApprovePos(input.role) ? 'ALLOWED' : 'NEEDS_APPROVAL';
+  }
+  return decision;
+}
+
+/** A void needs a manager when any line already went to the kitchen and the settings say so. */
+export function checkVoidNeedsApproval(input: {
+  settings: Pick<PosSettingsInput, 'voidAfterKotNeedsApproval'>;
+  lineStatuses: readonly PosLineStatus[];
+  role: Role;
+}): boolean {
+  return voidNeedsApproval({
+    settings: input.settings,
+    sentToKitchen: input.lineStatuses.includes('SENT'),
+    role: input.role,
+  });
+}
+
+export interface PosPaymentInput {
+  tender: PosTender;
+  /** What this tender pays towards the bill, SAR. */
+  amount: string;
+  /** Cash only: what the customer handed over. Left out means the exact amount. */
+  tendered?: string;
+}
+
+export type PaymentCoverResult =
+  | {
+      ok: true;
+      /** What the payments add up to: the cash payable for cash alone, else the total. */
+      due: string;
+      /** Round-off applied: only when the whole bill is paid in cash. */
+      roundOff: string;
+      /** Cash given back. */
+      change: string;
+    }
+  | { ok: false; error: string };
+
+/**
+ * Whether payments settle a bill exactly. Round-off applies only when the whole bill is paid in
+ * cash. Each way of paying appears once. Cash may be handed over in excess and the rest is
+ * change; a card or a room charge is the exact amount.
+ */
+export function paymentCover(input: {
+  total: string;
+  cashPayable: string;
+  payments: readonly PosPaymentInput[];
+}): PaymentCoverResult {
+  const total = toHalalas(input.total);
+  const cashPayable = toHalalas(input.cashPayable);
+  if (total === null || cashPayable === null) {
+    return { ok: false, error: 'The total is not valid.' };
+  }
+  if (input.payments.length === 0) {
+    return total === 0n
+      ? { ok: true, due: '0.00', roundOff: '0.00', change: '0.00' }
+      : { ok: false, error: 'Add how the customer pays.' };
+  }
+  const seen = new Set<PosTender>();
+  let paid = 0n;
+  let change = 0n;
+  for (const payment of input.payments) {
+    if (seen.has(payment.tender)) return { ok: false, error: 'Use each way of paying once.' };
+    seen.add(payment.tender);
+    const amount = toHalalas(payment.amount);
+    if (amount === null || amount <= 0n) {
+      return { ok: false, error: 'Each payment must be an amount above zero.' };
+    }
+    if (payment.tendered !== undefined && payment.tendered !== '') {
+      if (payment.tender !== 'CASH') {
+        return { ok: false, error: 'Only cash can be handed over in excess.' };
+      }
+      const handed = toHalalas(payment.tendered);
+      if (handed === null || handed < amount) {
+        return { ok: false, error: 'The cash received is less than the cash amount.' };
+      }
+      change = handed - amount;
+    }
+    paid += amount;
+  }
+  const cashOnly = input.payments.length === 1 && input.payments[0]!.tender === 'CASH';
+  const due = cashOnly ? cashPayable : total;
+  if (paid < due) return { ok: false, error: `SAR ${money(due - paid)} is still to pay.` };
+  if (paid > due) {
+    return { ok: false, error: `The payments are SAR ${money(paid - due)} more than the bill.` };
+  }
+  return { ok: true, due: money(due), roundOff: money(due - total), change: money(change) };
+}
+
+/** Change for cash handed over, or null when it is not enough or not an amount. */
+export function cashChange(tendered: string, due: string): string | null {
+  const handed = toHalalas(tendered);
+  const owed = toHalalas(due);
+  if (handed === null || owed === null || handed < owed) return null;
+  return money(handed - owed);
+}
+
+const TENDER_ACCOUNT: Record<PosTender, string> = {
+  CASH: LEDGER_ACCOUNTS.CASH.code,
+  CARD: LEDGER_ACCOUNTS.CARD_CLEARING.code,
+  ROOM_CHARGE: LEDGER_ACCOUNTS.RECEIVABLE.code,
+};
+
+/**
+ * The journal entry for a paid bill: each payment is a debit to where the money sits (cash,
+ * card clearing, or what a room guest owes), the sale net of VAT and the VAT are credits, and
+ * any cash round-off goes to its own account.
+ */
+export function posCheckPosting(input: {
+  taxable: string;
+  vat: string;
+  roundOff: string;
+  payments: ReadonlyArray<{ tender: PosTender; amount: string }>;
+}): JournalPosting[] {
+  const lines: JournalPosting[] = input.payments.map((payment) => ({
+    account: TENDER_ACCOUNT[payment.tender],
+    side: 'DEBIT',
+    amount: payment.amount,
+  }));
+  lines.push({ account: LEDGER_ACCOUNTS.OUTLET_SALES.code, side: 'CREDIT', amount: input.taxable });
+  if (input.vat !== '0.00') {
+    lines.push({ account: LEDGER_ACCOUNTS.VAT_PAYABLE.code, side: 'CREDIT', amount: input.vat });
+  }
+  const roundOff = toSignedHalalas(input.roundOff) ?? 0n;
+  if (roundOff !== 0n) {
+    lines.push({
+      account: LEDGER_ACCOUNTS.ROUND_OFF.code,
+      side: roundOff > 0n ? 'CREDIT' : 'DEBIT',
+      amount: money(roundOff > 0n ? roundOff : -roundOff),
+    });
+  }
+  return lines;
+}
+
+/** A check number: the outlet code and a running number, such as MAIN-000123. */
+export function posCheckNumber(outletCode: string, sequence: number): string {
+  return `${outletCode}-${String(sequence).padStart(6, '0')}`;
+}
+
+/** Menu items that match what the cashier typed: an exact code first, then names and codes. */
+export function searchPosMenu<T extends Pick<PosMenuItemRecord, 'code' | 'name' | 'nameAr'>>(
+  items: readonly T[],
+  query: string,
+): T[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [...items];
+  const score = (item: T): number => {
+    const code = item.code.toLowerCase();
+    const name = item.name.toLowerCase();
+    if (code === needle) return 0;
+    if (code.startsWith(needle)) return 1;
+    if (name.startsWith(needle)) return 2;
+    if (name.split(/\s+/).some((word) => word.startsWith(needle))) return 3;
+    if (name.includes(needle) || (item.nameAr ?? '').includes(query.trim())) return 4;
+    return -1;
+  };
+  return items
+    .map((item, index) => ({ item, index, rank: score(item) }))
+    .filter((row) => row.rank >= 0)
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map((row) => row.item);
+}
+
+export type PosTableStatus = 'FREE' | 'OCCUPIED' | 'BILLED';
+
+export interface PosCheckSummary {
+  id: string;
+  number: string;
+  mode: PosCheckMode;
+  status: PosCheckStatus;
+  tableId: string | null;
+  tableName: string | null;
+  waiterName: string | null;
+  covers: number;
+  total: string;
+  itemCount: number;
+  pendingCount: number;
+  openedAt: string;
+}
+
+export interface PosFloorTable extends DiningTableRecord {
+  status: PosTableStatus;
+  check: PosCheckSummary | null;
+}
+
+export interface PosFloorRecord {
+  outletId: string;
+  tables: PosFloorTable[];
+  /** Every open or billed check at the outlet, direct sales included, oldest first. */
+  openChecks: PosCheckSummary[];
+}
+
+export interface PosCheckLineRecord {
+  id: string;
+  menuItemId: string;
+  code: string;
+  name: string;
+  nameAr: string | null;
+  category: string;
+  unitPrice: string;
+  quantity: number;
+  note: string | null;
+  status: PosLineStatus;
+  kotNumber: number | null;
+  stationName: string | null;
+  voidReason: string | null;
+  /** Before discount and VAT; zero for a voided line. */
+  net: string;
+  discount: string;
+  total: string;
+  cost: string | null;
+}
+
+export interface PosDiscountRecord {
+  id: string;
+  scope: DiscountScope;
+  kind: DiscountKind;
+  value: string;
+  category: string | null;
+  lineId: string | null;
+  reason: string;
+  appliedByName: string;
+  approvedByName: string | null;
+}
+
+export interface PosKotRecord {
+  id: string;
+  number: number;
+  stationName: string | null;
+  createdAt: string;
+  createdByName: string;
+  lines: Array<{ name: string; nameAr: string | null; quantity: number; note: string | null }>;
+}
+
+export interface PosPaymentRecord {
+  id: string;
+  tender: PosTender;
+  amount: string;
+  tendered: string | null;
+  change: string | null;
+  cardLast4: string | null;
+  roomName: string | null;
+  guestName: string | null;
+  reference: string | null;
+}
+
+export interface PosCheckRecord extends PosCheckSummary {
+  outletId: string;
+  outletName: string;
+  outletNameAr: string | null;
+  waiterId: string | null;
+  sessionName: string | null;
+  openedByName: string;
+  billedAt: string | null;
+  settledAt: string | null;
+  settledByName: string | null;
+  voidReason: string | null;
+  lines: PosCheckLineRecord[];
+  discounts: PosDiscountRecord[];
+  kots: PosKotRecord[];
+  payments: PosPaymentRecord[];
+  totals: PosTotals;
+  seller: {
+    name: string;
+    nameAr: string;
+    vatNumber: string;
+    vatRatePercent: string;
+    footer: string;
+  };
+}
+
+/** What the send, bill and settle actions answer: the check and any tickets just created. */
+export interface PosCheckWithTickets {
+  check: PosCheckRecord;
+  kots: PosKotRecord[];
+}
+
+export interface PosOpenStayRecord {
+  stayId: string;
+  roomName: string;
+  floorName: string;
+  guests: number;
+  checkedInAt: string;
+}
+
+/** A manager standing at the till types their own email and password. */
+export interface PosApprovalInput {
+  email: string;
+  password: string;
 }

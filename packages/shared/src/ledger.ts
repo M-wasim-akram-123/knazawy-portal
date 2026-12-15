@@ -1,10 +1,15 @@
 import { formatDisplayDate, todayInRiyadh } from './dates';
 import { subtractMoney, sumMoney } from './rates';
 
-/** The two accounts this platform posts. It is not a full chart of accounts. */
+/** The accounts this platform posts. It is not a full chart of accounts. */
 export const LEDGER_ACCOUNTS = {
+  CASH: { code: '1010', name: 'Cash' },
+  CARD_CLEARING: { code: '1020', name: 'Card clearing' },
   RECEIVABLE: { code: '1100', name: 'Accounts receivable' },
+  VAT_PAYABLE: { code: '2200', name: 'VAT payable' },
   SALES: { code: '4000', name: 'Meal sales' },
+  OUTLET_SALES: { code: '4100', name: 'Outlet sales' },
+  ROUND_OFF: { code: '4190', name: 'Cash round-off' },
 } as const;
 
 export const JOURNAL_SIDES = ['DEBIT', 'CREDIT'] as const;

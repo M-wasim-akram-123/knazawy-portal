@@ -16,7 +16,7 @@ import type {
   StockIssueRecord,
   StockOnHandRecord,
 } from '@knazawy/shared';
-import { FormDialog, KaramLoader } from '@knazawy/ui-shell';
+import { FormDialog, KaramLoader, Pagination, usePage } from '@knazawy/ui-shell';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -24,6 +24,9 @@ import { explainApiError } from '../../lib/explain';
 import { fill, useCommon, useCopy, useLabel } from '../../lib/i18n';
 import { api, readSessionUser } from '../../lib/session';
 import { Field } from '../master/Field';
+
+import { ListSearch, choicesFrom, useListSearch } from './ListTools';
+import { StockLinesTable, linesSummary } from './StockLines';
 
 interface DraftLine {
   key: string;
@@ -52,6 +55,7 @@ export function IssuesScreen() {
   const [saving, setSaving] = useState(false);
   const [ready, setReady] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     const session = readSessionUser();
@@ -81,6 +85,18 @@ export function IssuesScreen() {
     return totals;
   }, [stock]);
 
+  const filters = useListSearch(issues, issueText, issueLocation);
+  const page = usePage(filters.shown, 15);
+  const locationChoices = useMemo(
+    () =>
+      choicesFrom(
+        issues,
+        (row) => row.locationId,
+        (row) => row.locationName,
+      ),
+    [issues],
+  );
+
   if (!ready) return <KaramLoader label={t.loading} fullPage />;
   if (!user) {
     return (
@@ -91,13 +107,14 @@ export function IssuesScreen() {
   }
 
   const canIssue = can(user.role, 'stock', 'C');
+  const opened = issues.find((row) => row.id === openId) ?? null;
   const itemById = new Map(items.map((item) => [item.id, item]));
 
   return (
     <section className="kz-stack">
       <div className="kz-page-head kz-page-action-head">
         <div>
-          <h1>{common.issueStock}</h1>
+          <h1>{common.menuIssueStock}</h1>
           <p>{t.intro}</p>
         </div>
         {canIssue ? (
@@ -295,43 +312,121 @@ export function IssuesScreen() {
               )}
             </FormDialog>
             {saved ? <p role="status">{saved}</p> : null}
-            <div className="kz-panel kz-table-wrap">
+            <div className="kz-panel kz-table-wrap kz-stack">
               <h2>{t.issues}</h2>
-              {issues.length === 0 ? <p className="kz-empty">{t.noIssues}</p> : null}
-              <table className="kz-table">
-                <thead>
-                  <tr>
-                    <th>{t.number}</th>
-                    <th>{t.location}</th>
-                    <th>{t.date}</th>
-                    <th>{t.reason}</th>
-                    <th>{t.lines}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {issues.map((issue) => (
-                    <tr key={issue.id}>
-                      <td>{issue.number}</td>
-                      <td>{issue.locationName}</td>
-                      <td>{formatDisplayDate(issue.issuedOn)}</td>
-                      <td>{label(STOCK_ISSUE_REASON_LABELS[issue.reason])}</td>
-                      <td>
-                        {issue.lines
-                          .map((line) =>
-                            fill(t.lineSummary, {
-                              item: line.itemName,
-                              quantity: line.quantityBase,
-                              unit: label(BASE_UNIT_LABELS[line.baseUnit]),
-                              cost: line.cost,
-                            }),
-                          )
-                          .join('; ')}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {issues.length === 0 ? (
+                <p className="kz-empty">{t.noIssues}</p>
+              ) : (
+                <>
+                  <ListSearch
+                    filters={filters}
+                    copy={t}
+                    choiceLabel={t.location}
+                    choiceAll={t.allLocations}
+                    choices={locationChoices}
+                    onChange={() => page.setPage(1)}
+                  />
+                  {filters.shown.length === 0 ? (
+                    <p className="kz-empty">{t.noMatches}</p>
+                  ) : (
+                    <table className="kz-table">
+                      <thead>
+                        <tr>
+                          <th>{t.number}</th>
+                          <th>{t.date}</th>
+                          <th>{t.location}</th>
+                          <th>{t.reason}</th>
+                          <th>{t.lines}</th>
+                          <th className="kz-row-action">{t.action}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {page.rows.map((issue) => (
+                          <tr
+                            key={issue.id}
+                            className="kz-row-clickable"
+                            onClick={() => setOpenId(issue.id)}
+                          >
+                            <td className="kz-col-number">
+                              <strong>{issue.number}</strong>
+                            </td>
+                            <td className="kz-nowrap">{formatDisplayDate(issue.issuedOn)}</td>
+                            <td className="kz-col-place">{issue.locationName}</td>
+                            <td className="kz-nowrap">
+                              <span
+                                className="kz-status"
+                                data-tone={issue.reason === 'KITCHEN_USE' ? 'draft' : 'problem'}
+                              >
+                                {label(STOCK_ISSUE_REASON_LABELS[issue.reason])}
+                              </span>
+                            </td>
+                            <td className="kz-nowrap">{linesSummary(issue.lines, t)}</td>
+                            <td className="kz-row-action">
+                              <button
+                                type="button"
+                                className="kz-button-quiet"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setOpenId(issue.id);
+                                }}
+                              >
+                                {t.open}
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                  <Pagination
+                    page={page.page}
+                    pageCount={page.pageCount}
+                    total={page.total}
+                    from={page.from}
+                    to={page.to}
+                    onPage={page.setPage}
+                    labels={common}
+                  />
+                </>
+              )}
             </div>
+            <FormDialog
+              buttonLabel={opened?.number ?? ''}
+              title={opened ? fill(t.issueTitle, { number: opened.number }) : ''}
+              showTrigger={false}
+              isOpen={opened !== null}
+              onOpenChange={(isOpen) => {
+                if (!isOpen) setOpenId(null);
+              }}
+            >
+              {() =>
+                opened ? (
+                  <div className="kz-stack">
+                    <dl className="kz-facts">
+                      <div>
+                        <dt>{t.location}</dt>
+                        <dd>{opened.locationName}</dd>
+                      </div>
+                      <div>
+                        <dt>{t.date}</dt>
+                        <dd>{formatDisplayDate(opened.issuedOn)}</dd>
+                      </div>
+                      <div>
+                        <dt>{t.reason}</dt>
+                        <dd>{label(STOCK_ISSUE_REASON_LABELS[opened.reason])}</dd>
+                      </div>
+                      {opened.note ? (
+                        <div>
+                          <dt>{t.note}</dt>
+                          <dd>{opened.note}</dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                    <StockLinesTable lines={opened.lines} copy={t} />
+                  </div>
+                ) : null
+              }
+            </FormDialog>
           </div>
         </>
       ) : null}
@@ -345,4 +440,17 @@ export function IssuesScreen() {
 
 function blankLine(itemId = ''): DraftLine {
   return { key: `${Date.now()}-${Math.random()}`, itemId, quantity: '' };
+}
+
+function issueText(row: StockIssueRecord): string {
+  return [
+    row.number,
+    row.locationName,
+    row.note ?? '',
+    ...row.lines.map((line) => line.itemName),
+  ].join(' ');
+}
+
+function issueLocation(row: StockIssueRecord): string {
+  return row.locationId;
 }

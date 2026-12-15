@@ -102,7 +102,7 @@ export function RoomsScreen() {
     <section className="kz-stack">
       <div className="kz-page-head kz-page-action-head">
         <div>
-          <h1>{common.rooms}</h1>
+          <h1>{common.menuRooms}</h1>
           {board ? (
             <p>
               {fill(t.branchLabel, { name: board.branchName })} ·{' '}
@@ -113,7 +113,7 @@ export function RoomsScreen() {
         {showBoard ? (
           <button
             type="button"
-            className="kz-button kz-button-secondary"
+            className="kz-button kz-button-outline"
             disabled={loading}
             onClick={() => void load()}
           >
