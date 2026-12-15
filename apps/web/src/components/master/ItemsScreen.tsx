@@ -2,7 +2,7 @@
 
 import { ApiError } from '@knazawy/api-client';
 import type { SessionUser } from '@knazawy/auth-client';
-import { messages } from '@knazawy/i18n';
+import { itemsCopy } from '@knazawy/i18n';
 import {
   BASE_UNIT_LABELS,
   BASE_UNITS,
@@ -11,15 +11,19 @@ import {
   can,
 } from '@knazawy/shared';
 import type { ItemRecord, SupplierRecord } from '@knazawy/shared';
-import { FormDialog } from '@knazawy/ui-shell';
+import { FormDialog, KaramLoader } from '@knazawy/ui-shell';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
+import { fill, useCommon, useCopy, useLabel } from '../../lib/i18n';
 import { api, clearSession, readSessionUser } from '../../lib/session';
 
 import { Field } from './Field';
+import { masterApi } from './master-api';
+import { MasterList } from './MasterList';
+import { DASH, orDash } from './SetupParts';
 
-const empty: {
+interface ItemDraft {
   code: string;
   name: string;
   category: string;
@@ -30,7 +34,9 @@ const empty: {
   shelfLifeDays: string;
   storageType: (typeof STORAGE_TYPES)[number];
   supplierIds: string[];
-} = {
+}
+
+const empty: ItemDraft = {
   code: '',
   name: '',
   category: '',
@@ -43,18 +49,34 @@ const empty: {
   supplierIds: [],
 };
 
+function toDraft(item: ItemRecord): ItemDraft {
+  return {
+    code: item.code,
+    name: item.name,
+    category: item.category,
+    baseUnit: item.baseUnit,
+    purchaseUnit: item.purchaseUnit,
+    conversionToBase: item.conversionToBase,
+    reorderLevel: item.reorderLevel,
+    shelfLifeDays: String(item.shelfLifeDays),
+    storageType: item.storageType,
+    supplierIds: item.supplierIds,
+  };
+}
+
 export function ItemsScreen() {
+  const t = useCopy(itemsCopy);
+  const common = useCommon();
+  const label = useLabel();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [items, setItems] = useState<ItemRecord[]>([]);
   const [suppliers, setSuppliers] = useState<SupplierRecord[]>([]);
-  const [form, setForm] = useState(empty);
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
-  const [dialogOpen, setDialogOpen] = useState(false);
 
   async function reload(): Promise<void> {
     const [nextItems, nextSuppliers] = await Promise.all([
-      api.listItems(),
+      masterApi.listItems(),
       api.listSuppliers().catch(() => [] as SupplierRecord[]),
     ]);
     setItems(nextItems);
@@ -66,241 +88,286 @@ export function ItemsScreen() {
     setUser(session);
     setReady(true);
     if (!session) return;
-    void reload().catch((caught: unknown) => setError(explain(caught, setUser)));
+    void reload().catch((caught: unknown) => setError(explain(caught, setUser, t)));
   }, []);
 
-  if (!ready) return <p>Loading items</p>;
+  if (!ready) return <KaramLoader label={t.loading} fullPage />;
   if (!user) {
+    const [beforeLink, afterLink] = t.signInToSee.split('{signIn}');
     return (
       <p>
-        <Link href="/login">{messages.en.common.signIn}</Link> to see items.
+        {beforeLink}
+        <Link href="/login">{common.signIn}</Link>
+        {afterLink}
       </p>
     );
   }
 
   const canCreate = can(user.role, 'stock', 'C');
-  const canArchive = can(user.role, 'stock', 'U');
+  const canChange = can(user.role, 'stock', 'U');
+  const unit = (item: ItemRecord) => label(BASE_UNIT_LABELS[item.baseUnit]);
+
+  async function setActive(item: ItemRecord, active: boolean) {
+    try {
+      await masterApi.updateItem(item.id, { active });
+      await reload();
+    } catch (caught: unknown) {
+      throw new Error(explain(caught, setUser, t));
+    }
+  }
 
   return (
-    <section className="kz-stack">
+    <section className="kz-stack kz-setup-scope">
       <div className="kz-page-head kz-page-action-head">
         <div>
-          <h1>{messages.en.common.items}</h1>
-          <p>Codes, units, and where each item is kept.</p>
+          <h1>{common.menuItems}</h1>
+          <p>{t.intro}</p>
         </div>
         {canCreate ? (
-          <FormDialog
-            buttonLabel="New item"
-            title="New item"
-            onOpenChange={setDialogOpen}
-            onOpen={() => setError('')}
-          >
+          <FormDialog buttonLabel={t.newItem} title={t.newItem}>
             {({ close }) => (
-              <form
-                className="kz-form kz-form-grid"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  setError('');
-                  void api
-                    .createItem({
-                      ...form,
-                      shelfLifeDays: Number(form.shelfLifeDays),
-                    })
-                    .then(async () => {
-                      await reload();
-                      setForm(empty);
-                      close();
-                    })
-                    .catch((caught: unknown) => setError(explain(caught, setUser)));
+              <ItemForm
+                initial={empty}
+                suppliers={suppliers}
+                submitLabel={t.saveItem}
+                onSubmit={async (draft) => {
+                  try {
+                    await api.createItem({ ...draft, shelfLifeDays: Number(draft.shelfLifeDays) });
+                    await reload();
+                    close();
+                    return '';
+                  } catch (caught: unknown) {
+                    return explain(caught, setUser, t);
+                  }
                 }}
-              >
-                <Field label="Code">
-                  <input
-                    value={form.code}
-                    onChange={(event) => setForm({ ...form, code: event.target.value })}
-                    required
-                  />
-                </Field>
-                <Field label="Name">
-                  <input
-                    value={form.name}
-                    onChange={(event) => setForm({ ...form, name: event.target.value })}
-                    required
-                  />
-                </Field>
-                <Field label="Category">
-                  <input
-                    value={form.category}
-                    onChange={(event) => setForm({ ...form, category: event.target.value })}
-                    required
-                  />
-                </Field>
-                <Field label="Base unit">
-                  <select
-                    value={form.baseUnit}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        baseUnit: event.target.value as (typeof BASE_UNITS)[number],
-                      })
-                    }
-                  >
-                    {BASE_UNITS.map((unit) => (
-                      <option key={unit} value={unit}>
-                        {BASE_UNIT_LABELS[unit]}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Purchase unit" hint="For example bag, bori, or crate.">
-                  <input
-                    value={form.purchaseUnit}
-                    onChange={(event) => setForm({ ...form, purchaseUnit: event.target.value })}
-                    required
-                  />
-                </Field>
-                <Field
-                  label="Base units in one purchase unit"
-                  hint="A 25 kg bag is 25 when the base unit is kg."
-                >
-                  <input
-                    inputMode="decimal"
-                    value={form.conversionToBase}
-                    onChange={(event) => setForm({ ...form, conversionToBase: event.target.value })}
-                    required
-                  />
-                </Field>
-                <Field label="Reorder level" hint="In the base unit.">
-                  <input
-                    inputMode="decimal"
-                    value={form.reorderLevel}
-                    onChange={(event) => setForm({ ...form, reorderLevel: event.target.value })}
-                    required
-                  />
-                </Field>
-                <Field label="Shelf life (days)">
-                  <input
-                    inputMode="numeric"
-                    value={form.shelfLifeDays}
-                    onChange={(event) => setForm({ ...form, shelfLifeDays: event.target.value })}
-                    required
-                  />
-                </Field>
-                <Field label="Storage">
-                  <select
-                    value={form.storageType}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        storageType: event.target.value as (typeof STORAGE_TYPES)[number],
-                      })
-                    }
-                  >
-                    {STORAGE_TYPES.map((storage) => (
-                      <option key={storage} value={storage}>
-                        {STORAGE_TYPE_LABELS[storage]}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                {suppliers.length > 0 ? (
-                  <fieldset className="kz-field kz-span-2">
-                    <legend>Suppliers</legend>
-                    {suppliers.map((supplier) => (
-                      <label key={supplier.id} className="kz-check">
-                        <input
-                          type="checkbox"
-                          checked={form.supplierIds.includes(supplier.id)}
-                          onChange={(event) => {
-                            const supplierIds = event.target.checked
-                              ? [...form.supplierIds, supplier.id]
-                              : form.supplierIds.filter((id) => id !== supplier.id);
-                            setForm({ ...form, supplierIds });
-                          }}
-                        />
-                        {supplier.name}
-                      </label>
-                    ))}
-                  </fieldset>
-                ) : null}
-                {error ? (
-                  <p className="kz-error kz-span-2" role="alert">
-                    {error}
-                  </p>
-                ) : null}
-                <button className="kz-button kz-span-2" type="submit">
-                  Save item
-                </button>
-              </form>
+              />
             )}
           </FormDialog>
         ) : null}
       </div>
-      {error && !dialogOpen ? (
+      {error ? (
         <p className="kz-error" role="alert">
           {error}
         </p>
       ) : null}
-      <div className="kz-workspace kz-workspace-single">
-        <div className="kz-panel kz-table-wrap">
-          {items.length === 0 ? <p className="kz-empty">No items yet.</p> : null}
-          <table className="kz-table">
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>Name</th>
-                <th>Category</th>
-                <th>Unit</th>
-                <th>Storage</th>
-                <th>Reorder</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr key={item.id}>
-                  <td>{item.code}</td>
-                  <td>{item.name}</td>
-                  <td>{item.category}</td>
-                  <td>
-                    {item.conversionToBase} {BASE_UNIT_LABELS[item.baseUnit]} / {item.purchaseUnit}
-                  </td>
-                  <td>{STORAGE_TYPE_LABELS[item.storageType]}</td>
-                  <td>
-                    {item.reorderLevel} {BASE_UNIT_LABELS[item.baseUnit]}
-                  </td>
-                  <td>
-                    {canArchive ? (
-                      <button
-                        type="button"
-                        className="kz-button-quiet"
-                        onClick={() => {
-                          setError('');
-                          void api
-                            .archiveItem(item.id)
-                            .then(() => reload())
-                            .catch((caught: unknown) => setError(explain(caught, setUser)));
-                        }}
-                      >
-                        {messages.en.common.archive}
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <MasterList
+        rows={items}
+        copy={t}
+        emptyText={t.noItems}
+        canEdit={canChange}
+        canArchive={canChange}
+        rowName={(item) => item.name}
+        searchText={(item) => `${item.code} ${item.name} ${item.category}`}
+        columns={[
+          { label: t.code, cell: (item) => <strong>{item.code}</strong> },
+          { label: t.name, cell: (item) => item.name },
+          { label: t.category, cell: (item) => orDash(item.category) },
+          {
+            label: t.unit,
+            cell: (item) => `${item.conversionToBase} ${unit(item)} / ${item.purchaseUnit}`,
+          },
+          { label: t.storage, cell: (item) => label(STORAGE_TYPE_LABELS[item.storageType]) },
+          {
+            label: t.reorder,
+            cell: (item) =>
+              Number(item.reorderLevel) > 0 ? `${item.reorderLevel} ${unit(item)}` : DASH,
+          },
+        ]}
+        onArchive={(item) => setActive(item, false)}
+        onRestore={(item) => setActive(item, true)}
+        renderEdit={(item, done) => (
+          <ItemForm
+            key={item.id}
+            initial={toDraft(item)}
+            suppliers={suppliers}
+            submitLabel={t.saveChanges}
+            onSubmit={async (draft) => {
+              try {
+                const { supplierIds, ...fields } = draft;
+                const sameSuppliers =
+                  supplierIds.length === item.supplierIds.length &&
+                  supplierIds.every((id) => item.supplierIds.includes(id));
+                await masterApi.updateItem(item.id, {
+                  ...fields,
+                  shelfLifeDays: Number(draft.shelfLifeDays),
+                  // Unchanged links are left alone. An archived supplier cannot be linked
+                  // again, so only open ones are sent.
+                  ...(sameSuppliers
+                    ? {}
+                    : {
+                        supplierIds: supplierIds.filter((id) =>
+                          suppliers.some((supplier) => supplier.id === id),
+                        ),
+                      }),
+                });
+                await reload();
+                done(fill(t.updated, { name: draft.name }));
+                return '';
+              } catch (caught: unknown) {
+                return explain(caught, setUser, t);
+              }
+            }}
+          />
+        )}
+      />
     </section>
   );
 }
 
-function explain(error: unknown, setUser: (user: SessionUser | null) => void): string {
+/** The item fields, for a new item and for an edit. `onSubmit` returns an error, or ''. */
+function ItemForm({
+  initial,
+  suppliers,
+  submitLabel,
+  onSubmit,
+}: {
+  initial: ItemDraft;
+  suppliers: SupplierRecord[];
+  submitLabel: string;
+  onSubmit: (draft: ItemDraft) => Promise<string>;
+}) {
+  const t = useCopy(itemsCopy);
+  const label = useLabel();
+  const [form, setForm] = useState(initial);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <form
+      className="kz-form kz-form-grid"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setBusy(true);
+        setError('');
+        void onSubmit(form)
+          .then((problem) => {
+            setError(problem);
+            if (!problem) setForm(initial);
+          })
+          .finally(() => setBusy(false));
+      }}
+    >
+      <Field label={t.code}>
+        <input
+          value={form.code}
+          onChange={(event) => setForm({ ...form, code: event.target.value })}
+          required
+        />
+      </Field>
+      <Field label={t.name}>
+        <input
+          value={form.name}
+          onChange={(event) => setForm({ ...form, name: event.target.value })}
+          required
+        />
+      </Field>
+      <Field label={t.category}>
+        <input
+          value={form.category}
+          onChange={(event) => setForm({ ...form, category: event.target.value })}
+          required
+        />
+      </Field>
+      <Field label={t.baseUnit}>
+        <select
+          value={form.baseUnit}
+          onChange={(event) =>
+            setForm({ ...form, baseUnit: event.target.value as (typeof BASE_UNITS)[number] })
+          }
+        >
+          {BASE_UNITS.map((option) => (
+            <option key={option} value={option}>
+              {label(BASE_UNIT_LABELS[option])}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={t.purchaseUnit} hint={t.purchaseUnitHint}>
+        <input
+          value={form.purchaseUnit}
+          onChange={(event) => setForm({ ...form, purchaseUnit: event.target.value })}
+          required
+        />
+      </Field>
+      <Field label={t.conversion} hint={t.conversionHint}>
+        <input
+          inputMode="decimal"
+          value={form.conversionToBase}
+          onChange={(event) => setForm({ ...form, conversionToBase: event.target.value })}
+          required
+        />
+      </Field>
+      <Field label={t.reorderLevel} hint={t.reorderLevelHint}>
+        <input
+          inputMode="decimal"
+          value={form.reorderLevel}
+          onChange={(event) => setForm({ ...form, reorderLevel: event.target.value })}
+          required
+        />
+      </Field>
+      <Field label={t.shelfLife}>
+        <input
+          inputMode="numeric"
+          value={form.shelfLifeDays}
+          onChange={(event) => setForm({ ...form, shelfLifeDays: event.target.value })}
+          required
+        />
+      </Field>
+      <Field label={t.storage}>
+        <select
+          value={form.storageType}
+          onChange={(event) =>
+            setForm({ ...form, storageType: event.target.value as (typeof STORAGE_TYPES)[number] })
+          }
+        >
+          {STORAGE_TYPES.map((storage) => (
+            <option key={storage} value={storage}>
+              {label(STORAGE_TYPE_LABELS[storage])}
+            </option>
+          ))}
+        </select>
+      </Field>
+      {suppliers.length > 0 ? (
+        <fieldset className="kz-field kz-span-2 kz-check-grid">
+          <legend>{t.suppliers}</legend>
+          {suppliers.map((supplier) => (
+            <label key={supplier.id} className="kz-check">
+              <input
+                type="checkbox"
+                checked={form.supplierIds.includes(supplier.id)}
+                onChange={(event) => {
+                  const supplierIds = event.target.checked
+                    ? [...form.supplierIds, supplier.id]
+                    : form.supplierIds.filter((id) => id !== supplier.id);
+                  setForm({ ...form, supplierIds });
+                }}
+              />
+              {supplier.name}
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+      {error ? (
+        <p className="kz-error kz-span-2" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <button className="kz-button kz-span-2" type="submit" disabled={busy}>
+        {busy ? t.saving : submitLabel}
+      </button>
+    </form>
+  );
+}
+
+function explain(
+  error: unknown,
+  setUser: (user: SessionUser | null) => void,
+  t: { signInToContinue: string; somethingWentWrong: string },
+): string {
   if (error instanceof ApiError && error.status === 401) {
     clearSession();
     setUser(null);
-    return 'Sign in to continue.';
+    return t.signInToContinue;
   }
-  return error instanceof Error ? error.message : 'Something went wrong.';
+  return error instanceof Error ? error.message : t.somethingWentWrong;
 }

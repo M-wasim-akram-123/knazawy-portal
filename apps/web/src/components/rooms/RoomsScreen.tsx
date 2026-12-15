@@ -1,432 +1,175 @@
 'use client';
 
 import type { SessionUser } from '@knazawy/auth-client';
-import { messages } from '@knazawy/i18n';
+import { roomBoardCopy } from '@knazawy/i18n';
 import {
-  can,
-  type HotelRoomRecord,
-  type RoomFloorRecord,
-  type RoomTypeRecord,
+  addDays,
+  canViewRoomBoard,
+  DEFAULT_BOARD_DAYS,
+  formatRiyadhDateTime,
+  type RoomBoardRecord,
 } from '@knazawy/shared';
-import { FormDialog } from '@knazawy/ui-shell';
+import { KaramLoader } from '@knazawy/ui-shell';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { explainApiError } from '../../lib/explain';
+import { fill, useCommon, useCopy } from '../../lib/i18n';
 import { api, readSessionUser } from '../../lib/session';
-import { Field } from '../master/Field';
+
+import './room-board.css';
+import { RoomBoardOverview } from './RoomBoardOverview';
+import { RoomCalendar } from './RoomCalendar';
+import { RoomDetail } from './RoomDetail';
+import { RoomSetupPanel } from './RoomSetupPanel';
+
+type Tab = 'overview' | 'calendar' | 'setup';
+
+/** How often the board looks for changes while it is open. */
+const REFRESH_MS = 60_000;
 
 export function RoomsScreen() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [ready, setReady] = useState(false);
-  const [floors, setFloors] = useState<RoomFloorRecord[]>([]);
-  const [types, setTypes] = useState<RoomTypeRecord[]>([]);
-  const [rooms, setRooms] = useState<HotelRoomRecord[]>([]);
-  const [floorName, setFloorName] = useState('');
-  const [floorOrder, setFloorOrder] = useState('0');
-  const [typeName, setTypeName] = useState('');
-  const [chargeName, setChargeName] = useState<Record<string, string>>({});
-  const [chargeAmount, setChargeAmount] = useState<Record<string, string>>({});
-  const [roomFloorId, setRoomFloorId] = useState('');
-  const [roomTypeId, setRoomTypeId] = useState('');
-  const [roomName, setRoomName] = useState('');
+  const [tab, setTab] = useState<Tab>('overview');
+  const [board, setBoard] = useState<RoomBoardRecord | null>(null);
+  const [from, setFrom] = useState<string | undefined>(undefined);
+  const [days, setDays] = useState<number>(DEFAULT_BOARD_DAYS);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const t = useCopy(roomBoardCopy);
+  const common = useCommon();
 
-  async function reload(): Promise<void> {
-    const [nextFloors, nextTypes, nextRooms] = await Promise.all([
-      api.listRoomFloors(),
-      api.listRoomTypes(),
-      api.listHotelRooms(),
-    ]);
-    setFloors(nextFloors);
-    setTypes(nextTypes);
-    setRooms(nextRooms);
-  }
+  const showBoard = user ? canViewRoomBoard(user.role) : false;
+
+  const load = useCallback(async (): Promise<void> => {
+    setLoading(true);
+    try {
+      setBoard(await api.roomBoard({ from, days }));
+      setError('');
+    } catch (caught: unknown) {
+      setError(explainApiError(caught, setUser));
+    } finally {
+      setLoading(false);
+    }
+  }, [from, days]);
 
   useEffect(() => {
     const session = readSessionUser();
     setUser(session);
     setReady(true);
-    if (!session) return;
-    void reload().catch((caught: unknown) => setError(explainApiError(caught, setUser)));
+    if (session && !canViewRoomBoard(session.role)) setTab('setup');
   }, []);
 
-  if (!ready) return <p>Loading</p>;
+  useEffect(() => {
+    if (!showBoard) return;
+    void load();
+    const timer = window.setInterval(() => void load(), REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [showBoard, load]);
+
+  if (!ready) return <KaramLoader label={t.loading} fullPage />;
   if (!user) {
     return (
       <p>
-        <Link href="/login">{messages.en.common.signIn}</Link> to set up rooms.
+        <Link href="/login">{common.signIn}</Link>
       </p>
     );
   }
 
-  const canWrite = can(user.role, 'rooms', 'C');
-  const canChange = can(user.role, 'rooms', 'U');
-  const openFloors = floors.filter((floor) => floor.active);
-  const openTypes = types.filter((roomType) => roomType.active);
+  const selectedRoom = board
+    ? (board.floors.flatMap((floor) => floor.rooms).find((room) => room.id === selectedId) ?? null)
+    : null;
 
-  async function run(action: () => Promise<void>, message: string): Promise<boolean> {
-    setBusy(true);
-    setError('');
-    setSaved('');
-    try {
-      await action();
-      await reload();
-      setSaved(message);
-      return true;
-    } catch (caught: unknown) {
-      setError(explainApiError(caught, setUser));
-      return false;
-    } finally {
-      setBusy(false);
-    }
+  function shift(delta: number): void {
+    const base = from ?? board?.from ?? board?.today;
+    if (!base) return;
+    setFrom(addDays(base, delta));
   }
+
+  const tabs: Array<{ id: Tab; label: string }> = [
+    ...(showBoard
+      ? ([
+          { id: 'overview', label: t.tabOverview },
+          { id: 'calendar', label: t.tabCalendar },
+        ] as Array<{ id: Tab; label: string }>)
+      : []),
+    { id: 'setup', label: t.tabSetup },
+  ];
 
   return (
     <section className="kz-stack">
       <div className="kz-page-head kz-page-action-head">
         <div>
-          <h1>{messages.en.common.rooms}</h1>
-          <p>
-            Name the floors, the rooms on each floor, the room types, and every charge that makes up
-            a night&apos;s price. Nothing here is fixed.
-          </p>
-          <p lang="ur" dir="rtl">
-            {messages.ur.common.rooms}
-          </p>
+          <h1>{common.menuRooms}</h1>
+          {board ? (
+            <p>
+              {fill(t.branchLabel, { name: board.branchName })} ·{' '}
+              {fill(t.updatedAt, { time: formatRiyadhDateTime(new Date(board.now)) })}
+            </p>
+          ) : null}
         </div>
-        {canWrite ? (
+        {showBoard ? (
           <button
-            className="kz-button kz-form-dialog-trigger"
             type="button"
-            aria-haspopup="dialog"
-            onClick={() => {
-              setError('');
-              setSaved('');
-              setDialogOpen(true);
-            }}
+            className="kz-button kz-button-outline"
+            disabled={loading}
+            onClick={() => void load()}
           >
-            Add floor
+            {t.refresh}
           </button>
         ) : null}
       </div>
-      {canWrite ? (
-        <FormDialog
-          buttonLabel="Add floor"
-          title="Add floor"
-          showTrigger={false}
-          isOpen={dialogOpen}
-          onOpenChange={setDialogOpen}
-        >
-          {({ close }) => (
-            <form
-              className="kz-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void run(async () => {
-                  await api.createRoomFloor({
-                    name: floorName.trim(),
-                    sortOrder: Number(floorOrder) || 0,
-                  });
-                  setFloorName('');
-                }, 'Floor added.').then((succeeded) => {
-                  if (succeeded) close();
-                });
-              }}
-            >
-              <Field label="Floor name" hint="Any name you use, such as Ground or 2.">
-                <input
-                  value={floorName}
-                  maxLength={80}
-                  onChange={(event) => setFloorName(event.target.value)}
-                  required
-                />
-              </Field>
-              <Field label="Order" hint="Lower numbers are listed first.">
-                <input
-                  type="number"
-                  min={0}
-                  max={999}
-                  value={floorOrder}
-                  onChange={(event) => setFloorOrder(event.target.value)}
-                />
-              </Field>
-              {error ? (
-                <p className="kz-error" role="alert">
-                  {error}
-                </p>
-              ) : null}
-              <button type="submit" className="kz-button" disabled={busy}>
-                Add floor
-              </button>
-            </form>
-          )}
-        </FormDialog>
-      ) : null}
+
+      <div className="kz-rb-tabs" role="tablist">
+        {tabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            className={tab === item.id ? 'kz-rb-tab-on' : ''}
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       {error ? (
         <p className="kz-error" role="alert">
           {error}
         </p>
       ) : null}
-      {saved ? <p>{saved}</p> : null}
-      <div className="kz-workspace kz-workspace-single">
-        <div className="kz-panel kz-stack">
-          <h2>Floors</h2>
-          {floors.length === 0 ? <p className="kz-empty">No floors yet.</p> : null}
-          <ul className="kz-stack">
-            {floors.map((floor) => (
-              <li key={floor.id}>
-                {floor.name}
-                {floor.active ? '' : ' (archived)'}
-                <span className="kz-help"> · order {floor.sortOrder}</span>
-                {canChange && floor.active ? (
-                  <button
-                    type="button"
-                    className="kz-button-quiet"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(
-                        () =>
-                          api.updateRoomFloor(floor.id, { active: false }).then(() => undefined),
-                        `${floor.name} is archived.`,
-                      )
-                    }
-                  >
-                    Archive
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="kz-panel kz-stack">
-          <h2>Room types and charges</h2>
-          <p className="kz-help">
-            A night&apos;s price is the active charges added together. Add a charge for the room,
-            for breakfast, or for anything else you bill per night.
-          </p>
-          {canWrite ? (
-            <form
-              className="kz-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void run(async () => {
-                  await api.createRoomType({ name: typeName.trim() });
-                  setTypeName('');
-                }, 'Room type added.');
-              }}
-            >
-              <Field label="Room type">
-                <input
-                  value={typeName}
-                  maxLength={80}
-                  onChange={(event) => setTypeName(event.target.value)}
-                  required
-                />
-              </Field>
-              <button type="submit" className="kz-button" disabled={busy}>
-                Add room type
-              </button>
-            </form>
-          ) : null}
-          {types.length === 0 ? <p className="kz-empty">No room types yet.</p> : null}
-          {types.map((roomType) => (
-            <article key={roomType.id} className="kz-stack">
-              <h3>
-                {roomType.name}
-                {roomType.active ? '' : ' (archived)'}
-              </h3>
-              <p>Per night {roomType.nightlyTotal} PKR</p>
-              <ul>
-                {roomType.charges.map((charge) => (
-                  <li key={charge.id}>
-                    {charge.name}: {charge.amountPerNight} PKR
-                    {charge.active ? '' : ' (archived)'}
-                    {canChange && charge.active ? (
-                      <button
-                        type="button"
-                        className="kz-button-quiet"
-                        disabled={busy}
-                        onClick={() =>
-                          void run(
-                            () =>
-                              api
-                                .updateRoomCharge(roomType.id, charge.id, { active: false })
-                                .then(() => undefined),
-                            `${charge.name} is archived.`,
-                          )
-                        }
-                      >
-                        Archive
-                      </button>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-              {canWrite && roomType.active ? (
-                <form
-                  className="kz-form-grid"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void run(async () => {
-                      await api.addRoomCharge(roomType.id, {
-                        name: (chargeName[roomType.id] ?? '').trim(),
-                        amountPerNight: (chargeAmount[roomType.id] ?? '').trim(),
-                      });
-                      setChargeName((current) => ({ ...current, [roomType.id]: '' }));
-                      setChargeAmount((current) => ({ ...current, [roomType.id]: '' }));
-                    }, 'Charge added.');
-                  }}
-                >
-                  <Field label="Charge name">
-                    <input
-                      value={chargeName[roomType.id] ?? ''}
-                      maxLength={80}
-                      onChange={(event) =>
-                        setChargeName((current) => ({
-                          ...current,
-                          [roomType.id]: event.target.value,
-                        }))
-                      }
-                      required
-                    />
-                  </Field>
-                  <Field label="Per night (PKR)">
-                    <input
-                      value={chargeAmount[roomType.id] ?? ''}
-                      inputMode="decimal"
-                      onChange={(event) =>
-                        setChargeAmount((current) => ({
-                          ...current,
-                          [roomType.id]: event.target.value,
-                        }))
-                      }
-                      required
-                    />
-                  </Field>
-                  <button type="submit" className="kz-button" disabled={busy}>
-                    Add charge
-                  </button>
-                </form>
-              ) : null}
-              {canChange && roomType.active ? (
-                <button
-                  type="button"
-                  className="kz-button-quiet"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(
-                      () =>
-                        api.updateRoomType(roomType.id, { active: false }).then(() => undefined),
-                      `${roomType.name} is archived.`,
-                    )
-                  }
-                >
-                  Archive type
-                </button>
-              ) : null}
-            </article>
-          ))}
-        </div>
-      </div>
-      <form
-        className="kz-panel kz-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void run(async () => {
-            await api.createHotelRoom({
-              floorId: roomFloorId,
-              roomTypeId: roomTypeId,
-              name: roomName.trim(),
-            });
-            setRoomName('');
-          }, 'Room added.');
-        }}
-      >
-        <h2>Rooms by floor</h2>
-        {canWrite ? (
-          <div className="kz-form-grid">
-            <Field label="Floor">
-              <select
-                value={roomFloorId}
-                onChange={(event) => setRoomFloorId(event.target.value)}
-                required
-              >
-                <option value="">Choose a floor</option>
-                {openFloors.map((floor) => (
-                  <option key={floor.id} value={floor.id}>
-                    {floor.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Room type">
-              <select
-                value={roomTypeId}
-                onChange={(event) => setRoomTypeId(event.target.value)}
-                required
-              >
-                <option value="">Choose a type</option>
-                {openTypes.map((roomType) => (
-                  <option key={roomType.id} value={roomType.id}>
-                    {roomType.name} · {roomType.nightlyTotal} PKR
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Room name" hint="Unique on this floor, such as 101.">
-              <input
-                value={roomName}
-                maxLength={80}
-                onChange={(event) => setRoomName(event.target.value)}
-                required
-              />
-            </Field>
-          </div>
-        ) : null}
-        {canWrite ? (
-          <button type="submit" className="kz-button" disabled={busy}>
-            Add room
-          </button>
-        ) : null}
-        {rooms.length === 0 ? <p className="kz-empty">No rooms yet.</p> : null}
-        {floors.map((floor) => {
-          const onFloor = rooms.filter((room) => room.floorId === floor.id);
-          if (onFloor.length === 0) return null;
-          return (
-            <div key={floor.id}>
-              <h3>{floor.name}</h3>
-              <ul>
-                {onFloor.map((room) => (
-                  <li key={room.id}>
-                    {room.name} · {room.roomTypeName}
-                    {room.active ? '' : ' (archived)'}
-                    {canChange && room.active ? (
-                      <button
-                        type="button"
-                        className="kz-button-quiet"
-                        disabled={busy}
-                        onClick={() =>
-                          void run(
-                            () =>
-                              api.updateHotelRoom(room.id, { active: false }).then(() => undefined),
-                            `${room.name} is archived.`,
-                          )
-                        }
-                      >
-                        Archive
-                      </button>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </form>
+
+      {tab !== 'setup' && !board && !error ? <KaramLoader label={t.loading} /> : null}
+
+      {tab === 'overview' && board ? (
+        <RoomBoardOverview board={board} t={t} selectedId={selectedId} onSelect={setSelectedId} />
+      ) : null}
+      {tab === 'calendar' && board ? (
+        <RoomCalendar
+          board={board}
+          t={t}
+          days={days}
+          onDays={setDays}
+          onShift={shift}
+          onToday={() => setFrom(undefined)}
+          onSelect={setSelectedId}
+        />
+      ) : null}
+      {tab === 'setup' ? (
+        <RoomSetupPanel
+          user={user}
+          onUserChange={setUser}
+          onChanged={() => (showBoard ? void load() : undefined)}
+        />
+      ) : null}
+
+      {selectedRoom && tab !== 'setup' ? (
+        <RoomDetail room={selectedRoom} t={t} onClose={() => setSelectedId(null)} />
+      ) : null}
     </section>
   );
 }

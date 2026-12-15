@@ -2,7 +2,7 @@ import {
   isKaramRole,
   isMoney,
   rateCardsOverlap,
-  todayInKarachi,
+  todayInRiyadh,
   type Actor,
   type AirlineOption,
   type RateCardRecord,
@@ -14,6 +14,7 @@ import { AuditService } from '../audit/audit.service';
 import { assertCan } from '../auth/permissions';
 import { formatIsoDate, parseIsoDate } from '../common/date';
 import { nextDocumentNumber } from '../common/document-number';
+import { lockOrganisation } from '../common/row-lock';
 import { PrismaService } from '../prisma/prisma.service';
 
 import type { EndRateCardDto, RateCardDto } from './rate-cards.dto';
@@ -171,6 +172,12 @@ export class RateCardsService {
     const period = periodOf(existing);
 
     await this.prisma.$transaction(async (tx) => {
+      // Approvals for one airline run one at a time, so two overlapping cards cannot both pass.
+      await lockOrganisation(tx, existing.organisationId);
+      const current = await tx.rateCard.findUnique({ where: { id }, select: { status: true } });
+      if (current?.status !== 'DRAFT') {
+        throw new BadRequestException('This rate card is already approved.');
+      }
       const others = await tx.rateCard.findMany({
         where: { organisationId: existing.organisationId, status: 'APPROVED', id: { not: id } },
         select: { number: true, validFrom: true, validTo: true },
@@ -206,7 +213,7 @@ export class RateCardsService {
     }
     const validTo = parseIsoDate(input.validTo);
     const lastDay = formatIsoDate(validTo);
-    if (lastDay < todayInKarachi()) {
+    if (lastDay < todayInRiyadh()) {
       throw new BadRequestException('Pick an end date from today on. Past days keep their prices.');
     }
     if (lastDay < formatIsoDate(existing.validFrom)) {
@@ -281,7 +288,7 @@ function linesFrom(lines: RateCardDto['lines']): LineInput[] {
     seen.add(line.recipeId);
     const unitPrice = line.unitPrice.trim();
     if (!isMoney(unitPrice) || Number(unitPrice) <= 0) {
-      throw new BadRequestException('Enter each price in PKR, such as 650 or 650.50.');
+      throw new BadRequestException('Enter each price in SAR, such as 650 or 650.50.');
     }
     return { recipeId: line.recipeId, unitPrice, minimumQuantity: line.minimumQuantity };
   });

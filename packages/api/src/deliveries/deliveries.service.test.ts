@@ -55,6 +55,8 @@ function deliveryRow(overrides: Record<string, unknown> = {}) {
 }
 
 function serviceFor(tx: Record<string, unknown>): DeliveriesService {
+  // Row locks (SELECT ... FOR UPDATE) are a database concern; the mock just records them.
+  tx.$executeRaw ??= jest.fn().mockResolvedValue(1);
   const prisma = {
     ...tx,
     $transaction: (run: (client: object) => Promise<unknown>) => run(tx),
@@ -64,10 +66,10 @@ function serviceFor(tx: Record<string, unknown>): DeliveriesService {
 }
 
 describe('DeliveriesService', () => {
-  it('refuses the kitchen lead', async () => {
+  it('refuses the head chef', async () => {
     const service = serviceFor({});
     await expect(
-      service.start({ ...operations, role: 'KITCHEN_LEAD' }, { requestId: 'rq-1' }),
+      service.start({ ...operations, role: 'HEAD_CHEF' }, { requestId: 'rq-1' }),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 

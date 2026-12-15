@@ -1,4 +1,4 @@
-import { todayInKarachi } from '@knazawy/shared';
+import { todayInRiyadh } from '@knazawy/shared';
 import {
   BaseUnit,
   LocationType,
@@ -245,12 +245,25 @@ async function main(): Promise<void> {
       activeRecipes.push(recipe);
     }
 
-    const activeLocationCount = await prisma.stockLocation.count({
+    const branch = await prisma.branch.findFirst({
       where: { organisationId: karam.id, active: true },
+      orderBy: { code: 'asc' },
+    });
+    if (!branch) {
+      throw new Error('Run pnpm seed:local first. Karam needs an open branch.');
+    }
+
+    const activeLocationCount = await prisma.stockLocation.count({
+      where: { organisationId: karam.id, branchId: branch.id, active: true },
     });
     if (activeLocationCount === 0) {
       await prisma.stockLocation.create({
-        data: { organisationId: karam.id, name: 'Demo Store', type: LocationType.STORE },
+        data: {
+          organisationId: karam.id,
+          branchId: branch.id,
+          name: 'Demo Store',
+          type: LocationType.STORE,
+        },
       });
     }
 
@@ -262,7 +275,7 @@ async function main(): Promise<void> {
       },
       orderBy: { code: 'asc' },
     });
-    const today = dateFromIso(todayInKarachi());
+    const today = dateFromIso(todayInRiyadh());
 
     for (const airline of airlineRows) {
       const currentCard = await prisma.rateCard.findFirst({
@@ -302,7 +315,7 @@ async function main(): Promise<void> {
             lines: {
               create: menuRecipes.map((recipe) => ({
                 recipeId: recipe.id,
-                unitPrice: recipe.kind === RecipeKind.MEAL ? '1500.00' : '500.00',
+                unitPrice: recipe.kind === RecipeKind.MEAL ? '35.00' : '12.00',
                 minimumQuantity: 0,
               })),
             },
@@ -350,7 +363,7 @@ async function main(): Promise<void> {
       console.info(`  ${airline.name}: ${airlineLoginEmails.get(airline.id)}`);
     }
     console.info(
-      'Demo rate cards use PKR 1,500 per meal and PKR 500 per snack where no current approved card existed.',
+      'Demo rate cards use SAR 35 per meal and SAR 12 per snack where no current approved card existed.',
     );
     console.info('No stock quantities were fabricated.');
   } finally {

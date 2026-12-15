@@ -24,6 +24,7 @@ import { Prisma } from '@prisma/client';
 
 import { AuditService } from '../audit/audit.service';
 import { assertCan } from '../auth/permissions';
+import { requireBranch } from '../common/branch';
 import { formatIsoDate } from '../common/date';
 import { nextDocumentNumber } from '../common/document-number';
 import { rethrowUnique } from '../common/prisma-error';
@@ -73,7 +74,9 @@ export class RoomInvoicesService {
   async list(actor: Actor): Promise<RoomInvoiceRecord[]> {
     assertCan(actor, 'invoices', 'R', 'view invoices');
     const rows = await this.prisma.roomInvoice.findMany({
-      where: isKaramRole(actor.role) ? {} : { organisationId: actor.organisationId },
+      where: isKaramRole(actor.role)
+        ? { roomRequest: { branchId: requireBranch(actor) } }
+        : { organisationId: actor.organisationId },
       include: invoiceInclude,
       orderBy: { issuedAt: 'desc' },
     });
@@ -84,7 +87,11 @@ export class RoomInvoicesService {
   async billable(actor: Actor): Promise<RoomBillableRecord[]> {
     this.assertCanRaise(actor);
     const rows = await this.prisma.roomRequest.findMany({
-      where: { status: 'ACCEPTED', roomInvoices: { none: { openRequestId: { not: null } } } },
+      where: {
+        status: 'ACCEPTED',
+        branchId: requireBranch(actor),
+        roomInvoices: { none: { openRequestId: { not: null } } },
+      },
       include: stayInclude,
       orderBy: { checkIn: 'asc' },
     });
@@ -167,7 +174,7 @@ export class RoomInvoicesService {
         organisationId: request.organisationId,
         role: 'AIRLINE_FINANCE',
         title: `${number} was issued`,
-        body: `${request.number} is billed at ${priced.total} PKR.`,
+        body: `${request.number} is billed at ${priced.total} SAR.`,
         entity: 'RoomInvoice',
         entityId: invoice.id,
         exceptUserId: actor.id,
@@ -242,7 +249,7 @@ export class RoomInvoicesService {
         organisationId: source.organisationId,
         role: 'AIRLINE_FINANCE',
         title: `${number} credits ${source.number}`,
-        body: `${reason} The credit is ${total} PKR.`,
+        body: `${reason} The credit is ${total} SAR.`,
         entity: 'RoomInvoice',
         entityId: creditNote.id,
         exceptUserId: actor.id,

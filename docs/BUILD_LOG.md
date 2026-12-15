@@ -2,6 +2,60 @@
 
 Newest entry at the top.
 
+## 2026-11-30 — Riyadh time, and restaurant sales set-up with every control on one Settings tab
+
+The platform now runs on Asia/Riyadh (UTC+3) instead of Asia/Karachi. Today's date, every date and time on screen, the airline 24-hour cut-off, room check-out times, and the room board all use Riyadh. The helpers were renamed (`todayInRiyadh`, `formatRiyadhDateTime`, `riyadhDay`, `riyadhClock`). Times already stored are instants, so nothing was converted. A check-out time typed as 12:00 means noon in Riyadh from now on.
+
+On-spot sales (Phase 3) has its first step: the set-up the till will be built on. A new **Restaurant sales → Sales settings** screen holds every control the till obeys, on one **Controls** tab: VAT rate (15%), whether menu prices include VAT (off), the discount a cashier may give alone (10%), the highest discount anyone may give, whether voiding an item already sent to the kitchen needs a manager, whether a free bill needs a manager, cash round-off, and the seller name, VAT number and footer printed on receipts. Only the administrator can change them. The server checks every value, so a cashier limit above the highest discount, a bad VAT number, or a VAT rate over 100 is refused whatever the screen sends. Each save records who made it.
+
+The same screen has tabs for **Outlets** (each draws its stock from a kitchen location), **Tables** (by area, with seats), **Meal sessions** (Riyadh times, may run past midnight), **Kitchen stations** (where kitchen tickets print), **Menu** (each item is an approved recipe with a code, category, price before VAT, and station), **Waiters** (a list the cashier picks from; waiters do not sign in), and **Reasons** for discounts, voids, free bills, and reversals. Nothing is deleted: rows are archived and restored.
+
+Two new staff roles: **Cashier** takes orders and payments, within the discount limit. **Outlet manager** does the same and approves bigger discounts, voids after the kitchen ticket, and free bills. Both can read the set-up; neither can change it. The bill maths lives in `@knazawy/shared` (`posTotals`): item, then category, then bill discounts, each shared over its lines to the halala; VAT on the discounted total, shared back over the lines; cash round-off shown on its own line. `discountDecision` and `voidNeedsApproval` apply the settings. Sample logins `cashier@karam.local` and `outlet@karam.local` come from `pnpm seed:local`; `pnpm --filter @knazawy/api seed:pos` fills an outlet, 14 tables, 3 sessions, 3 stations, 6 waiters, 11 reasons, and a menu from the approved recipes.
+
+The till itself (open checks, kitchen tickets, bills, settlement, receipts) is the next step.
+
+## 2026-11-25 — Room board: see every room, who is in it, and when it is free
+
+The Rooms screen for Karam staff now has three tabs. **Overview** shows tiles for rooms, occupied, free now, booked ahead, due out today, and rooms still to check in today, with an occupancy ring, the free guest places against the total, the men, women, and children in rooms right now, free rooms by type, and a floor plan where every room is a square coloured free, booked ahead, occupied, due out today, or overdue. Selecting a room opens a side panel with the airline, stay number, guests, when they moved in, the check-out time, when the room is free, and what is booked after. **Calendar** shows 7, 14, or 30 days with a row per room and a bar for every stay, every room set aside ahead, and recent stays that ended. A bar starts at the arrival time and ends at the check-out time, so a room that turns over the same day shows two bars that meet. A strip at the top counts the free rooms of each type each day. **Set up** is the old screen, now with how many guests each room sleeps.
+
+Each room has a capacity, from 1 to 20, children included. Check-in now records how many men, women, and children are in each room and the check-out time for that room (noon unless another time is agreed). A room cannot take more guests than it sleeps, and it cannot be given to another stay while a guest holds it, including a guest who has stayed past the check-out time. Karam can also set rooms aside for an accepted stay at any time before it ends, and release them again. A room set aside shows as booked ahead on the board and cannot be taken by another stay for those nights. A room whose stay was set aside cannot be archived. The Hotel room requests screen asks for the guests and check-out time, shows the rooms set aside with a Release button, and lists the guests and due-out time for each room in use.
+
+The floor plan is drawn as a building, top floor first, with each floor showing how many of its rooms are free. Each room card shows its state, type, guest places as small people, the men, women, and children inside, the airline, the check-out time or when it is free, and how far through the stay it is. Search by room number or airline, filter by room type, or use the state buttons to light up only the rooms you need. **Set up** now opens with totals, shows floors as cards, room types as cards with the nightly price and what makes it up, and rooms grouped by floor with a − and + to change how many guests a room sleeps. Archived items stay hidden until "Show archived" is on, and can be restored. "Add several rooms" creates a numbered row of rooms in one step.
+
+Airlines still book only a number of rooms by type. They never see room names, guests, or the board. The maths for the board lives in `@knazawy/shared` with tests. `SEED_ONLY=rooms node packages/api/scripts/seed-scenarios.mjs` fills a demo database with guests in rooms and rooms set aside.
+
+## 2026-11-24 — Restock alert at the reorder level, and the administrator can accept orders
+
+Each item already has a reorder level on the Items screen. When stock in a branch falls from above that level to the level or below, the administrator and the head chef each get one notification in the app: "Rice is running low", with how much is left and the level. It fires when stock leaves the store through an issue, a production run, or an approved count. Another alert comes only after the item has been restocked above the level and falls again. A level of 0 means no alert. A branch's alert goes to people working in that branch, or to people with no branch. Only the in-app notification exists. WhatsApp or SMS is still open.
+
+When an order is opened, the stock check still warns "Not enough stock" and names the short ingredients, counting stock promised to other accepted orders. The button then reads "Accept anyway". Accepting is never blocked. The administrator can now accept or reject orders, as the operations manager can. Before, the administrator could only read and change them.
+
+## 2026-11-24 — Head chef and chef, finance sees money only, clearer menu, amounts in SAR
+
+The kitchen lead role is now the head chef, who adds, edits, and approves recipes. A new chef role only reads: orders to prepare, recipes, and the week ahead. A chef never sees stock, money, meal cost, or setup. Existing kitchen lead accounts became head chefs when the migration ran, and anyone still signed in under the old role is sent back to sign in. The finance officer no longer sees recipes or hotel rooms. Finance keeps prices, invoices, disputes, the ledger, meal cost, and approving purchases. Meal cost has its own permission so finance can read it without reading recipes. Anyone who may read recipes may read item names, because recipes list them.
+
+The left menu uses plain, longer names for each screen, in English, Urdu, and Arabic, and the groups say what they hold. The Branches screen now opens only for roles the API lets read branches.
+
+Amounts are labelled SAR instead of PKR everywhere on screen, in messages, and in notes. This changes the label only. No stored amount was converted, so a price of 1500 now reads 1500 SAR. The time zone stays Asia/Karachi and dates stay DD/MM/YYYY. Notes and notifications already saved still say PKR.
+
+## 2026-11-14 — Rooms and room requests belong to a branch
+
+Floors and the rooms on them belong to the branch the user is working in. Room types and the charges that make a night's price stay shared, so every branch offers the same kinds of room. An airline chooses a branch when it asks for rooms, and it only sees how many rooms that branch has, never the floor or the room name. Karam staff see and accept only the requests for the branch they are working in, and check guests into that branch's rooms. A room bill follows the request's branch. Existing floors and requests sit on MAIN.
+
+WhatsApp or SMS, and a direct link to an accounting package, are still open. Messages were left for later, and the accounting package is still unnamed (OQ-006). The ledger spreadsheet export remains the way entries leave the platform.
+
+## 2026-11-14 — Stock and purchases stay with the branch
+
+Locations and purchases belong to the branch the user is working in. Goods received, issues, counts, production, and the stock on hand use that branch's locations. A transfer can leave for a location in another branch, and only that branch can confirm it arrived. Items, suppliers, and recipes stay shared across Karam. Existing locations and purchases sit on the MAIN branch. A user with no branch is asked to choose one before any of this work.
+
+## 2026-11-14 — Karam branches, with airlines left whole
+
+Karam can have more than one branch. An administrator adds a branch with a short code and a name, and can close one while another stays open. The last open branch cannot be closed. Each Karam user works in one branch and can move to another open branch. The migration gives the existing Karam organisation one branch, named after it, and puts every Karam user on it. An airline is not split into branches, and an airline user has none. Stock, rooms, and requests still belong to the organisation. Putting them on a branch is the next cut.
+
+## 2026-11-14 — Forecast of meals and snacks for the next seven days
+
+Operations, the kitchen lead, and administrators see the expected meals and snacks for today and the next six days, per airline and item, with a total per item across airlines. The expected number for a day is the average of the same weekday over the last four weeks. Only accepted requests count, so drafts, submitted, rejected, and cancelled requests are left out. The page also shows what is already booked for each day. Nothing is stored: the forecast is worked out when the page loads. Airlines and finance cannot see it. Stock needs and billing forecasts are not built yet.
+
 ## 2026-11-14 — A room cannot leave while a guest is in it or accepted stays need it
 
 Archiving a room, or moving it to another room type, is refused in two cases. A guest is checked into the room, or the accepted stays of that type would be left short of rooms on any night from today on. The message says how many rooms the stays need. The check runs under the same lock as check-in and acceptance, so a stay cannot be accepted while the room is leaving. Reactivating a room is not limited. Before this, an archived room could leave accepted stays with no room behind them.

@@ -14,9 +14,12 @@ export const ROLES = [
   'HOTEL_COORDINATOR',
   'OPERATIONS_MANAGER',
   'STOREKEEPER',
-  'KITCHEN_LEAD',
+  'HEAD_CHEF',
+  'CHEF',
   'FINANCE_OFFICER',
   'ADMINISTRATOR',
+  'CASHIER',
+  'OUTLET_MANAGER',
 ] as const;
 
 export type Role = (typeof ROLES)[number];
@@ -28,14 +31,6 @@ export const USER_STATUSES = {
 } as const;
 
 export type UserStatus = (typeof USER_STATUSES)[keyof typeof USER_STATUSES];
-
-export const SERVICE_TYPES = {
-  MEAL: 'MEAL',
-  SNACK: 'SNACK',
-  HOTEL_ROOM: 'HOTEL_ROOM',
-} as const;
-
-export type ServiceType = (typeof SERVICE_TYPES)[keyof typeof SERVICE_TYPES];
 
 /** Order matches the operational lifecycle. Rejected and cancelled are terminal. */
 export const REQUEST_STATUSES = [
@@ -114,11 +109,16 @@ export const AREAS = [
   'purchases',
   'stock',
   'recipes',
+  'meal_cost',
   'distribution',
   'invoices',
   'disputes',
   'ledger',
+  'forecast',
+  'branches',
   'users',
+  'pos',
+  'pos_setup',
 ] as const;
 
 export type Area = (typeof AREAS)[number];

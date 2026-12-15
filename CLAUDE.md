@@ -24,7 +24,7 @@ PostgreSQL is the system of record (Prisma). The PRD requires a relational stock
 
 | App | Audience | Port | Phase |
 | --- | --- | --- | --- |
-| `apps/web` | Operations, store, kitchen, finance, administrator | 3000 | 1A then 1B |
+| `apps/web` | Operations, store, head chef, chef, finance, administrator | 3000 | 1A then 1B |
 | `apps/portal` | Airline requester, airline finance | 3002 | 1B, hotel in 2 |
 
 Native mobile apps are out of scope. Both surfaces are responsive. Store, kitchen, and drivers are mobile-first.
@@ -48,14 +48,15 @@ Native mobile apps are out of scope. Both surfaces are responsive. Store, kitche
 1. **1A Restaurant core** — items, suppliers, locations, purchasing, bill scan, stock, recipes, production, meal cost.
 2. **1B Airline portal and billing** — airline accounts, meal and snack requests, rate cards, distribution, invoices, ledger.
 3. **2 Hotel coordination** — hotel accounts, room requests, acceptance, hotel invoices.
-4. **3 Enhancements** — forecasting, WhatsApp or SMS, accounting-package integration, multi-branch.
+4. **3 On-spot sales** — outlet till for dine-in, direct sale and room charge: tables, kitchen tickets, discounts, bills, settlement, ZATCA simplified tax invoices, shift and day close. Built on the existing items, recipes, FIFO stock, rooms and ledger.
+5. **4 Enhancements** — forecasting, WhatsApp or SMS, accounting-package integration, multi-branch.
 
 Restaurant functionality ships first. Each phase needs a sign-off before the next one starts.
 
 ## Non-goals
 
 - A full general-ledger ERP. The platform posts entries and exports them.
-- Walk-in point of sale, table service, or consumer online ordering.
+- Consumer online ordering and delivery apps. (On-spot sales at Karam's own outlets is Phase 3.)
 - Payroll, HR, and rostering.
 - Native mobile apps.
 - Direct integration with airline reservation or departure-control systems.
@@ -67,7 +68,8 @@ Restaurant functionality ships first. Each phase needs a sign-off before the nex
 - Billed quantity is the delivered quantity, subject to a rate-card minimum.
 - A request uses the rate card valid on the service date.
 - Stock is valued FIFO. A receipt creates a cost layer; issues consume the oldest layer first.
-- Currency default is PKR. Time zone is Asia/Karachi. Dates are DD/MM/YYYY.
+- Currency default is SAR (Saudi riyal). Time zone is Asia/Riyadh. Dates are DD/MM/YYYY.
+- Staff roles see only their own work. Finance sees money screens only. The head chef adds, edits, and approves recipes; a chef reads them.
 - Labels use plain language ("Goods received", not "GRN").
 - English and Urdu are both first-class. Urdu strings live in `@knazawy/i18n` from the start.
 

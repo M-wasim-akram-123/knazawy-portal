@@ -36,6 +36,10 @@ export class RoomRequestDto {
   @MaxLength(10)
   checkOut!: string;
 
+  @IsString()
+  @MinLength(1)
+  branchId!: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(120)
@@ -54,8 +58,46 @@ export class RoomRequestDto {
   lines!: RoomRequestLineDto[];
 }
 
+export class CheckInRoomDto {
+  /** The room a guest moves into. */
+  @IsString()
+  @MinLength(1)
+  hotelRoomId!: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(20)
+  male!: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(20)
+  female!: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(20)
+  children!: number;
+
+  /** HH:MM in Riyadh. Noon when left out. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(5)
+  checkOutTime?: string;
+}
+
 export class CheckInRoomsDto {
-  /** Karam's room ids, one per room a guest moves into. */
+  /** One entry per room a guest moves into. */
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(99)
+  @ValidateNested({ each: true })
+  @Type(() => CheckInRoomDto)
+  rooms!: CheckInRoomDto[];
+}
+
+export class ReserveRoomsDto {
+  /** Karam's room ids to set aside for the stay. */
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(99)

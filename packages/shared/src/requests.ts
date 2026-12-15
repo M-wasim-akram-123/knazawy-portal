@@ -20,10 +20,10 @@ const NEXT_STATUS: Partial<Record<RequestStatus, Partial<Record<RequestAction, R
   ACCEPTED: { cancel: 'CANCELLED' },
 };
 
-/** Hours before delivery when the airline can no longer change or freely cancel. Asia/Karachi, no daylight saving. */
+/** Hours before delivery when the airline can no longer change or freely cancel. Asia/Riyadh, no daylight saving. */
 export const CUT_OFF_HOURS = 24;
 
-const KARACHI_OFFSET_MINUTES = 5 * 60;
+const RIYADH_OFFSET_MINUTES = 3 * 60;
 
 /** The delivery moment as an absolute time. Null when the date or time is not usable. */
 export function deliveryInstant(serviceDate: string, deliveryTime: string): Date | null {
@@ -36,7 +36,7 @@ export function deliveryInstant(serviceDate: string, deliveryTime: string): Date
       Number(date[2]) - 1,
       Number(date[3]),
       Number(time[1]),
-      Number(time[2]) - KARACHI_OFFSET_MINUTES,
+      Number(time[2]) - RIYADH_OFFSET_MINUTES,
     ),
   );
 }
@@ -93,11 +93,6 @@ export function nextRequestStatus(
 /** Only a draft can change its details or its menu items. */
 export function isRequestEditable(status: RequestStatus): boolean {
   return status === 'DRAFT';
-}
-
-/** Karam staff see a request once the airline has submitted it. */
-export function isRequestVisibleToKaram(status: RequestStatus): boolean {
-  return status !== 'DRAFT';
 }
 
 export interface PassengerSplit {

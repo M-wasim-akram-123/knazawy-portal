@@ -1,180 +1,293 @@
 'use client';
 
-import { messages } from '@knazawy/i18n';
-import type { Role } from '@knazawy/shared';
+import type { SessionUser } from '@knazawy/auth-client';
+import { staffHomeCopy } from '@knazawy/i18n';
+import {
+  REQUEST_STATUS_LABELS,
+  can,
+  canDecideRoomRequest,
+  formatDisplayDate,
+  statusTone,
+  todayInRiyadh,
+  type ServiceRequestRecord,
+} from '@knazawy/shared';
+import { KaramLoader } from '@knazawy/ui-shell';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-import { ApiStatus } from '../components/ApiStatus';
-import { readSessionUser } from '../lib/session';
-import { canAccessStaffPath } from '../lib/staff-access';
+import { fill, useChrome, useCommon, useCopy, useLabel } from '../lib/i18n';
+import { api, readSessionUser } from '../lib/session';
+import { stepsFor, workspaceName } from '../lib/workspaces';
 
-const heroActions = [
-  { href: '/requests', label: 'Open service requests', className: 'kz-button' },
-  { href: '/bills', label: messages.en.common.scanBill, className: 'kz-button kz-button-outline' },
-] as const;
+type TileLabel =
+  | 'tileOrdersWaiting'
+  | 'tileOrdersToday'
+  | 'tileRoomsWaiting'
+  | 'tileLowStock'
+  | 'tileToInvoice'
+  | 'tileOverdue'
+  | 'tileDisputes'
+  | 'tileRecipes'
+  | 'tileTillText';
 
-const quickActions = [
-  {
-    href: '/bills',
-    number: '01',
-    category: 'Procurement',
-    title: messages.en.common.scanBill,
-    description: 'Record a supplier bill and prepare received goods for stock.',
-  },
-  {
-    href: '/store',
-    number: '02',
-    category: 'Inventory',
-    title: messages.en.common.receiveGoods,
-    description: 'Receive a purchase and add its goods to the stock ledger.',
-  },
-  {
-    href: '/requests',
-    number: '03',
-    category: 'Airline service',
-    title: messages.en.common.requests,
-    description: 'Review meal and snack requests from airline partners.',
-  },
-  {
-    href: '/deliveries',
-    number: '04',
-    category: 'Distribution',
-    title: messages.en.common.deliveries,
-    description: 'Prepare deliveries and follow handoff to the airline.',
-  },
-] as const;
+interface Tile {
+  key: string;
+  label: TileLabel;
+  /** Null for a tile that is a shortcut, not a count. */
+  count: number | null;
+  href: string;
+  /** Work someone must do: shown amber when above zero. */
+  urgent: boolean;
+}
 
-const workAreas = [
-  {
-    href: '/purchases',
-    title: 'Purchasing & suppliers',
-    description: 'Manage purchases, supplier bills, and goods received.',
-  },
-  {
-    href: '/items',
-    title: 'Stock & locations',
-    description: 'Keep item records, stock locations, and movements in order.',
-  },
-  {
-    href: '/recipes',
-    title: 'Kitchen & costing',
-    description: 'Maintain recipes, production batches, and meal costs.',
-  },
-  {
-    href: '/invoices',
-    title: 'Finance',
-    description: 'Review invoices, disputes, and posted ledger entries.',
-  },
-] as const;
-
+/**
+ * The first screen after signing in: what is waiting for this person, as numbers they can open,
+ * then the next airline orders, then their daily steps. Each count is only fetched when the
+ * role may open the list it links to.
+ */
 export default function HomePage() {
-  const [role, setRole] = useState<Role | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [tiles, setTiles] = useState<Tile[] | null>(null);
+  const [comingUp, setComingUp] = useState<ServiceRequestRecord[]>([]);
+  const chrome = useChrome();
+  const common = useCommon();
+  const label = useLabel();
+  const t = useCopy(staffHomeCopy);
 
   useEffect(() => {
-    setRole(readSessionUser()?.role ?? null);
+    const session = readSessionUser();
+    setUser(session);
+    if (!session) return;
+    void loadTiles(session).then(({ tiles: next, upcoming }) => {
+      setTiles(next);
+      setComingUp(upcoming);
+    });
   }, []);
 
-  if (!role) return <p className="kz-booting">Loading</p>;
+  if (!user) return <KaramLoader label={chrome.loading} fullPage />;
+  const steps = stepsFor(user.role, chrome);
+  const today = todayInRiyadh();
+  const waiting = (tiles ?? []).filter((tile) => tile.urgent && (tile.count ?? 0) > 0);
 
   return (
     <div className="kz-dashboard">
-      <header className="kz-dashboard-hero">
-        <div className="kz-dashboard-hero-copy">
-          <p className="kz-eyebrow">Karam / Operations</p>
-          <h1>
-            Kitchen to cabin,
-            <br />
-            everything in sync.
-          </h1>
-          <p className="kz-dashboard-intro">
-            Keep the store, kitchen, service, and finance teams moving together.
-          </p>
-          <div className="kz-dashboard-actions">
-            {heroActions
-              .filter((action) => canAccessStaffPath(role, action.href))
-              .map((action) => (
-                <Link className={action.className} href={action.href} key={action.href}>
-                  {action.label}
-                </Link>
-              ))}
-          </div>
-        </div>
-        <div className="kz-dashboard-visual">
-          <svg className="kz-plate-art" viewBox="0 0 360 360" aria-hidden="true">
-            <circle cx="180" cy="180" r="151" fill="none" stroke="rgba(255,255,255,.16)" />
-            <circle cx="180" cy="180" r="126" fill="#f3e7d1" />
-            <circle cx="180" cy="180" r="111" fill="#fffaf0" />
-            <circle cx="180" cy="180" r="77" fill="#f3d9ae" />
-            <path
-              d="M124 197c25-44 66-59 111-43-13 42-49 72-93 72-12 0-22-9-18-29Z"
-              fill="#357451"
-            />
-            <path d="M132 218c29-32 58-49 96-63" fill="none" stroke="#d4e4ad" strokeWidth="5" />
-            <circle cx="151" cy="156" r="15" fill="#d85d37" />
-            <circle cx="210" cy="221" r="12" fill="#d85d37" />
-            <circle cx="207" cy="153" r="7" fill="#f1ae42" />
-            <circle cx="162" cy="233" r="6" fill="#f1ae42" />
-            <path d="M174 115c-5-27 4-42 22-49 8 18 2 34-22 49Z" fill="#5f8c50" />
-            <path d="M184 116c13-23 29-29 46-22-5 18-21 27-46 22Z" fill="#82a75c" />
-          </svg>
-          <div className="kz-dashboard-health">
-            <div>
-              <span>Live connection</span>
-              <ApiStatus />
-            </div>
-          </div>
-          <span className="kz-visual-caption">Fresh work. Clear handoffs.</span>
-        </div>
+      <header className="kz-home-head">
+        <p className="kz-eyebrow">Karam / {workspaceName(user.role, chrome)}</p>
+        <h1>{fill(t.greeting, { name: user.name.split(' ')[0] || user.name })}</h1>
+        <p>{fill(t.todayIs, { date: formatDisplayDate(today) })}</p>
       </header>
 
-      <section className="kz-dashboard-section" aria-labelledby="quick-actions-title">
+      <section className="kz-dashboard-section" aria-labelledby="attention-title">
         <div className="kz-section-heading">
-          <div>
-            <h2 id="quick-actions-title">Quick actions</h2>
-            <p>Pick up a common task and keep operations moving.</p>
-          </div>
+          <h2 id="attention-title">{t.attentionTitle}</h2>
         </div>
-        <div className="kz-quick-grid">
-          {quickActions
-            .filter((action) => canAccessStaffPath(role, action.href))
-            .map((action) => (
-              <Link className="kz-quick-card" href={action.href} key={action.href}>
+        {tiles === null ? (
+          <p className="kz-help">{t.loadingCounts}</p>
+        ) : (
+          <>
+            {waiting.length === 0 ? <p className="kz-home-clear">{t.allClear}</p> : null}
+            <div className="kz-home-tiles">
+              {tiles.map((tile) => (
+                <Link
+                  key={tile.key}
+                  href={tile.href}
+                  className="kz-home-tile"
+                  data-urgent={tile.urgent && (tile.count ?? 0) > 0 ? 'true' : undefined}
+                >
+                  <span
+                    className="kz-home-tile-count"
+                    data-shortcut={tile.count === null ? 'true' : undefined}
+                  >
+                    {tile.count ?? t.tileTill}
+                  </span>
+                  <span className="kz-home-tile-label">{t[tile.label]}</span>
+                  <span className="kz-home-tile-open">{t.open} ›</span>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+
+      {can(user.role, 'service_requests', 'R') ? (
+        <section className="kz-dashboard-section kz-panel" aria-labelledby="coming-up-title">
+          <h2 id="coming-up-title">{t.comingUpTitle}</h2>
+          {comingUp.length === 0 ? (
+            <p className="kz-empty">{t.comingUpEmpty}</p>
+          ) : (
+            <div className="kz-table-wrap">
+              <table className="kz-table">
+                <thead>
+                  <tr>
+                    <th>{t.colOrder}</th>
+                    <th>{t.colAirline}</th>
+                    <th>{t.colWhen}</th>
+                    <th>{t.colPortions}</th>
+                    <th>{t.colStatus}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {comingUp.map((row) => (
+                    <tr key={row.id}>
+                      <td>
+                        <Link href="/requests">
+                          <strong>{row.number}</strong>
+                        </Link>
+                      </td>
+                      <td>
+                        {row.airlineName}
+                        <span className="kz-help"> · {row.flightNumber}</span>
+                      </td>
+                      <td>
+                        {formatDisplayDate(row.serviceDate)}
+                        <span className="kz-help"> · {row.deliveryTime}</span>
+                      </td>
+                      <td>{row.lines.reduce((sum, line) => sum + line.quantity, 0)}</td>
+                      <td>
+                        <span className="kz-status" data-tone={statusTone(row.status)}>
+                          {label(REQUEST_STATUS_LABELS[row.status])}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {steps.length > 0 ? (
+        <section className="kz-dashboard-section" aria-labelledby="your-work-title">
+          <div className="kz-section-heading">
+            <div>
+              <h2 id="your-work-title">{common.yourWork}</h2>
+              <p>{t.stepsIntro}</p>
+            </div>
+          </div>
+          <div className="kz-quick-grid">
+            {steps.map((step, index) => (
+              <Link className="kz-quick-card" href={step.href} key={step.href}>
                 <span className="kz-quick-card-top">
-                  <span className="kz-quick-number">{action.number}</span>
-                  <span className="kz-quick-category">{action.category}</span>
+                  <span className="kz-quick-number">{String(index + 1).padStart(2, '0')}</span>
                 </span>
-                <span className="kz-quick-title">{action.title}</span>
-                <span className="kz-quick-description">{action.description}</span>
+                <span className="kz-quick-title">{step.title}</span>
+                <span className="kz-quick-description">{step.description}</span>
                 <span className="kz-quick-arrow" aria-hidden="true">
                   &gt;
                 </span>
               </Link>
             ))}
-        </div>
-      </section>
-
-      <section className="kz-dashboard-section" aria-labelledby="work-areas-title">
-        <div className="kz-section-heading">
-          <div>
-            <h2 id="work-areas-title">Work areas</h2>
-            <p>Go directly to the tools your team uses every day.</p>
           </div>
-        </div>
-        <div className="kz-work-area-grid">
-          {workAreas
-            .filter((area) => canAccessStaffPath(role, area.href))
-            .map((area) => (
-              <Link className="kz-work-area-card" href={area.href} key={area.href}>
-                <span className="kz-work-area-arrow" aria-hidden="true">
-                  &gt;
-                </span>
-                <h3>{area.title}</h3>
-                <p>{area.description}</p>
-              </Link>
-            ))}
-        </div>
-      </section>
+        </section>
+      ) : null}
     </div>
   );
+}
+
+/** Each count the role may see, fetched together. A list that fails to load shows no tile. */
+async function loadTiles(
+  user: SessionUser,
+): Promise<{ tiles: Tile[]; upcoming: ServiceRequestRecord[] }> {
+  const role = user.role;
+  const today = todayInRiyadh();
+  const safe = <T,>(load: () => Promise<T>): Promise<T | null> => load().catch(() => null);
+  const live = ['ACCEPTED', 'IN_PRODUCTION', 'DISPATCHED'];
+
+  const [requests, rooms, low, billable, invoices, disputes, recipes] = await Promise.all([
+    can(role, 'service_requests', 'R') ? safe(() => api.listRequests()) : null,
+    canDecideRoomRequest(role) ? safe(() => api.listRoomRequests()) : null,
+    can(role, 'stock', 'R') ? safe(() => api.listLowStock()) : null,
+    can(role, 'invoices', 'C') ? safe(() => api.listBillableRequests()) : null,
+    can(role, 'invoices', 'R') ? safe(() => api.listInvoices()) : null,
+    can(role, 'disputes', 'R') ? safe(() => api.listDisputes()) : null,
+    can(role, 'recipes', 'A') ? safe(() => api.listRecipes()) : null,
+  ]);
+
+  const tiles: Tile[] = [];
+  const add = (tile: Tile) => tiles.push(tile);
+  if (requests && can(role, 'service_requests', 'A')) {
+    add({
+      key: 'orders-waiting',
+      label: 'tileOrdersWaiting',
+      count: requests.filter((row) => row.status === 'SUBMITTED').length,
+      href: '/requests',
+      urgent: true,
+    });
+  }
+  if (requests) {
+    add({
+      key: 'orders-today',
+      label: 'tileOrdersToday',
+      count: requests.filter((row) => row.serviceDate === today && live.includes(row.status))
+        .length,
+      href: '/requests',
+      urgent: false,
+    });
+  }
+  if (rooms) {
+    add({
+      key: 'rooms-waiting',
+      label: 'tileRoomsWaiting',
+      count: rooms.filter((row) => row.status === 'SUBMITTED').length,
+      href: '/room-requests',
+      urgent: true,
+    });
+  }
+  if (low) {
+    add({ key: 'low', label: 'tileLowStock', count: low.length, href: '/store', urgent: true });
+  }
+  if (billable) {
+    add({
+      key: 'to-invoice',
+      label: 'tileToInvoice',
+      count: billable.length,
+      href: '/invoices',
+      urgent: true,
+    });
+  }
+  if (invoices) {
+    add({
+      key: 'overdue',
+      label: 'tileOverdue',
+      count: invoices.filter(
+        (row) =>
+          row.kind === 'INVOICE' &&
+          row.status === 'ISSUED' &&
+          row.dueOn !== null &&
+          row.dueOn < today,
+      ).length,
+      href: '/invoices',
+      urgent: true,
+    });
+  }
+  if (disputes) {
+    add({
+      key: 'disputes',
+      label: 'tileDisputes',
+      count: disputes.filter((row) => row.status === 'OPEN').length,
+      href: '/disputes',
+      urgent: true,
+    });
+  }
+  if (recipes) {
+    add({
+      key: 'recipes',
+      label: 'tileRecipes',
+      count: recipes.filter((row) => row.active && row.status === 'DRAFT').length,
+      href: '/recipes',
+      urgent: true,
+    });
+  }
+
+  const upcoming = (requests ?? [])
+    .filter((row) => row.serviceDate >= today && live.includes(row.status))
+    .sort((left, right) =>
+      `${left.serviceDate} ${left.deliveryTime}`.localeCompare(
+        `${right.serviceDate} ${right.deliveryTime}`,
+      ),
+    )
+    .slice(0, 6);
+
+  return { tiles, upcoming };
 }

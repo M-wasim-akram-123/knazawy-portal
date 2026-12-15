@@ -349,14 +349,14 @@ a {
 .kz-signin {
   min-height: 100vh;
   background:
-    radial-gradient(ellipse at 92% 0%, rgba(23, 107, 80, 0.045), transparent 34rem), var(--kz-paper);
+    radial-gradient(ellipse at 92% 0%, rgba(73, 66, 57, 0.045), transparent 34rem), var(--kz-paper);
 }
 
 .kz-topbar {
   min-height: 76px;
   padding: 10px clamp(18px, 3vw, 36px);
-  border-bottom-color: rgba(225, 232, 227, 0.9);
-  box-shadow: 0 2px 10px rgba(23, 35, 30, 0.025);
+  border-bottom-color: rgba(235, 231, 222, 0.9);
+  box-shadow: 0 2px 10px rgba(60, 54, 47, 0.025);
 }
 
 .kz-brand {
@@ -377,7 +377,7 @@ a {
   font-size: 19px;
   font-weight: 800;
   letter-spacing: -0.06em;
-  box-shadow: 0 5px 12px rgba(23, 107, 80, 0.18);
+  box-shadow: 0 5px 12px rgba(73, 66, 57, 0.18);
 }
 
 .kz-brand-copy {
@@ -419,7 +419,7 @@ a {
   height: 38px;
   flex: 0 0 38px;
   place-items: center;
-  border: 1px solid #d5e5dc;
+  border: 1px solid #e6e0d4;
   border-radius: 50%;
   background: #eaf3ed;
   color: var(--kz-brand-strong);
@@ -464,7 +464,7 @@ a {
 
 .kz-nav-label {
   padding: 0 11px 6px;
-  color: #89958e;
+  color: #959089;
   font-size: 10px;
   font-weight: 750;
   letter-spacing: 0.12em;
@@ -487,12 +487,12 @@ a {
 }
 
 .kz-side a:hover {
-  background: #f0f4f1;
+  background: #f5f3ef;
   color: var(--kz-ink);
 }
 
 .kz-side a[aria-current='page'] {
-  border-color: #deebe2;
+  border-color: #ebe7de;
   background: #eaf3ed;
   color: var(--kz-brand-strong);
   font-weight: 700;
@@ -541,9 +541,9 @@ a {
 }
 
 .kz-panel {
-  border-color: #e3e9e5;
+  border-color: #ece8e0;
   border-radius: 15px;
-  box-shadow: 0 8px 24px rgba(23, 35, 30, 0.045);
+  box-shadow: 0 8px 24px rgba(60, 54, 47, 0.045);
 }
 
 .kz-panel > h2 {
@@ -567,7 +567,7 @@ a {
 .kz-table select,
 .kz-table input {
   min-height: 44px;
-  border-color: #dce4de;
+  border-color: #e8e3d8;
   border-radius: 9px;
   font-size: 14px;
   transition:
@@ -579,16 +579,16 @@ a {
 .kz-field select:focus,
 .kz-table select:focus,
 .kz-table input:focus {
-  border-color: #6ea68a;
+  border-color: #988c7c;
   outline: 0;
-  box-shadow: 0 0 0 3px rgba(23, 107, 80, 0.1);
+  box-shadow: 0 0 0 3px rgba(73, 66, 57, 0.1);
 }
 
 .kz-table th {
   padding-top: 12px;
   padding-bottom: 12px;
   background: #f7f9f7;
-  color: #68776f;
+  color: #777068;
   font-size: 10px;
   letter-spacing: 0.09em;
 }
@@ -604,7 +604,7 @@ a {
 
 .kz-signin {
   background:
-    radial-gradient(ellipse at 15% 12%, rgba(23, 107, 80, 0.12), transparent 29rem),
+    radial-gradient(ellipse at 15% 12%, rgba(73, 66, 57, 0.12), transparent 29rem),
     radial-gradient(ellipse at 92% 88%, rgba(223, 177, 108, 0.12), transparent 28rem),
     var(--kz-paper);
 }
@@ -620,9 +620,9 @@ a {
 
 .kz-signin-card {
   padding: clamp(26px, 4vw, 40px);
-  border-color: rgba(225, 232, 227, 0.95);
+  border-color: rgba(235, 231, 222, 0.95);
   border-radius: 20px;
-  box-shadow: 0 24px 70px rgba(23, 35, 30, 0.1);
+  box-shadow: 0 24px 70px rgba(60, 54, 47, 0.1);
 }
 
 .kz-signin-card .kz-page-head {
@@ -650,9 +650,9 @@ a {
   display: block;
   min-height: 150px;
   padding: 22px;
-  border-color: #e1e8e3;
+  border-color: #ebe7de;
   border-radius: 15px;
-  box-shadow: 0 8px 24px rgba(23, 35, 30, 0.045);
+  box-shadow: 0 8px 24px rgba(60, 54, 47, 0.045);
   transition:
     border-color 150ms ease,
     box-shadow 150ms ease,
@@ -661,8 +661,8 @@ a {
 
 .kz-home-card:hover {
   transform: translateY(-2px);
-  border-color: #b8d2c2;
-  box-shadow: 0 12px 26px rgba(23, 35, 30, 0.08);
+  border-color: #ccc6be;
+  box-shadow: 0 12px 26px rgba(60, 54, 47, 0.08);
 }
 
 .kz-home-card h2 {
@@ -686,7 +686,7 @@ a {
   height: 7px;
   flex: 0 0 7px;
   border-radius: 50%;
-  background: #a0aaa4;
+  background: #aaa6a0;
   content: '';
 }
 
@@ -773,7 +773,7 @@ a {
 
 .kz-auth-form .kz-page-head {
   padding-bottom: 20px;
-  border-bottom: 1px solid rgba(103, 91, 133, 0.12);
+  border-bottom: 1px solid rgba(125, 114, 99, 0.12);
 }
 
 .kz-auth-visual {
@@ -810,12 +810,13 @@ a {
 
 .kz-app {
   background:
-    radial-gradient(ellipse at 92% 0%, rgba(202, 78, 42, 0.045), transparent 34rem), var(--kz-paper);
+    radial-gradient(ellipse at 92% 0%, rgba(189, 144, 55, 0.045), transparent 34rem),
+    var(--kz-paper);
 }
 
 .kz-brand-mark {
-  background: linear-gradient(140deg, #dd6337, #ad3f22);
-  box-shadow: 0 7px 16px rgba(202, 78, 42, 0.24);
+  background: linear-gradient(140deg, #ca9f4a, #a07a2f);
+  box-shadow: 0 7px 16px rgba(189, 144, 55, 0.24);
 }
 
 .kz-side {
@@ -824,11 +825,11 @@ a {
 }
 
 .kz-nav-label {
-  color: #a4b0a7;
+  color: #b0aba4;
 }
 
 .kz-side a {
-  color: #d3dad4;
+  color: #e1dbcc;
 }
 
 .kz-side a:hover {
@@ -844,7 +845,7 @@ a {
 
 .kz-side-footer {
   border-top-color: rgba(255, 255, 255, 0.12);
-  color: #c0cac2;
+  color: #cac6c0;
 }
 
 .kz-footer-dot {
@@ -862,7 +863,7 @@ a {
 .kz-table select:focus,
 .kz-table input:focus {
   border-color: var(--kz-brand);
-  box-shadow: 0 0 0 3px rgba(202, 78, 42, 0.12);
+  box-shadow: 0 0 0 3px rgba(189, 144, 55, 0.12);
 }
 
 .kz-home-card {
@@ -879,7 +880,7 @@ a {
 
 .kz-signin {
   background:
-    radial-gradient(ellipse at 12% 18%, rgba(202, 78, 42, 0.16), transparent 27rem),
+    radial-gradient(ellipse at 12% 18%, rgba(189, 144, 55, 0.16), transparent 27rem),
     radial-gradient(ellipse at 92% 82%, rgba(240, 173, 66, 0.18), transparent 25rem),
     var(--kz-paper);
 }
@@ -905,8 +906,8 @@ a {
   overflow: hidden;
   padding: clamp(28px, 4vw, 48px);
   background:
-    radial-gradient(ellipse at 85% 84%, rgba(213, 94, 49, 0.45), transparent 21rem),
-    linear-gradient(150deg, #202c26, #263d31 68%, #473124);
+    radial-gradient(ellipse at 85% 84%, rgba(199, 154, 63, 0.45), transparent 21rem),
+    linear-gradient(150deg, #3c362f, #453f37 68%, #473124);
   color: #fffaf1;
 }
 
@@ -957,7 +958,7 @@ a {
   place-items: center;
   border: 1px solid rgba(255, 255, 255, 0.38);
   border-radius: 50%;
-  background: linear-gradient(145deg, #e46638, #ae3e23);
+  background: linear-gradient(145deg, #cca350, #a27c2f);
   color: #fffaf1;
   font-size: 50px;
   font-weight: 800;
@@ -993,7 +994,7 @@ a {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #c7cec4;
+  color: #cecac4;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1111,8 +1112,8 @@ a {
   padding: clamp(26px, 5vw, 52px);
   border-radius: 20px;
   background:
-    radial-gradient(ellipse at 82% 55%, rgba(208, 86, 45, 0.4), transparent 22rem),
-    linear-gradient(118deg, #202c26 0%, #243d31 58%, #352d24 100%);
+    radial-gradient(ellipse at 82% 55%, rgba(196, 150, 57, 0.4), transparent 22rem),
+    linear-gradient(118deg, #3c362f 0%, #443e36 58%, #352d24 100%);
   box-shadow: 0 20px 46px rgba(43, 40, 30, 0.16);
   color: #fffaf1;
 }
@@ -1150,7 +1151,7 @@ a {
 .kz-partner-hero-copy > p:not(.kz-eyebrow) {
   max-width: 54ch;
   margin: 12px 0 0;
-  color: #d0d5cc;
+  color: #dcd5c5;
   font-size: 14px;
   line-height: 1.65;
 }
@@ -1201,7 +1202,7 @@ a {
 }
 
 .kz-partner-stamp small {
-  color: #d0d5cc;
+  color: #dcd5c5;
   font-size: 10px;
 }
 
@@ -1217,7 +1218,7 @@ a {
   bottom: -52px;
   width: 110px;
   height: 110px;
-  border: 1px solid rgba(202, 78, 42, 0.16);
+  border: 1px solid rgba(189, 144, 55, 0.16);
   border-radius: 50%;
   content: '';
   transition: transform 160ms ease;
@@ -1264,8 +1265,8 @@ a {
   padding: 10px clamp(18px, 3vw, 38px);
   border-bottom: 1px solid rgba(240, 173, 66, 0.28);
   background:
-    radial-gradient(ellipse at 68% 0%, rgba(202, 78, 42, 0.13), transparent 25rem), #202c26;
-  box-shadow: 0 8px 24px rgba(20, 26, 22, 0.18);
+    radial-gradient(ellipse at 68% 0%, rgba(189, 144, 55, 0.13), transparent 25rem), #3c362f;
+  box-shadow: 0 8px 24px rgba(60, 54, 47, 0.18);
 }
 
 .kz-brand {
@@ -1295,7 +1296,7 @@ a {
 }
 
 .kz-brand-copy > span {
-  color: #c5cec5;
+  color: #cecac5;
   font-size: 10px;
   line-height: 1.25;
 }
@@ -1334,7 +1335,7 @@ a {
 }
 
 .kz-top-user p span {
-  color: #c5cec5;
+  color: #cecac5;
   font-size: 11px;
 }
 
@@ -1449,17 +1450,17 @@ a {
 .kz-panel input:focus,
 .kz-panel select:focus,
 .kz-panel textarea:focus {
-  border-color: #ca4e2a;
+  border-color: #bd9037;
   outline: 0;
   background: #fff;
-  box-shadow: 0 0 0 3px rgba(202, 78, 42, 0.12);
+  box-shadow: 0 0 0 3px rgba(189, 144, 55, 0.12);
 }
 
 .kz-field input[type='checkbox'],
 .kz-field input[type='radio'],
 .kz-panel input[type='checkbox'],
 .kz-panel input[type='radio'] {
-  accent-color: #ca4e2a;
+  accent-color: #bd9037;
 }
 
 .kz-panel fieldset {
@@ -1505,19 +1506,19 @@ a {
 
 .kz-app .kz-button-quiet:hover {
   transform: translateY(-1px);
-  border-color: #d7a888;
+  border-color: #d7bd88;
   background: #fff0dd;
-  color: #853b22;
+  color: #816326;
 }
 
 .kz-app .kz-button {
   min-height: 40px;
   border-radius: 9px;
-  box-shadow: 0 4px 10px rgba(149, 53, 29, 0.12);
+  box-shadow: 0 4px 10px rgba(138, 105, 40, 0.12);
 }
 
 .kz-app .kz-button:hover {
-  box-shadow: 0 7px 16px rgba(149, 53, 29, 0.2);
+  box-shadow: 0 7px 16px rgba(138, 105, 40, 0.2);
 }
 
 .kz-button:disabled,
@@ -1555,7 +1556,7 @@ a {
 .kz-table td {
   padding: 13px 14px;
   border-bottom-color: #f0e9df;
-  color: #463c33;
+  color: #50443a;
   line-height: 1.45;
 }
 
@@ -1568,7 +1569,7 @@ a {
 }
 
 .kz-table a {
-  color: #a63e22;
+  color: #9b762d;
 }
 
 .kz-table .kz-button,
@@ -1620,7 +1621,7 @@ a {
   border: 1px solid #edc9bd;
   border-radius: 10px;
   background: #fff0eb;
-  color: #922f18;
+  color: #846526;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -1635,7 +1636,7 @@ a {
 }
 
 .kz-table-wrap:focus-within {
-  outline: 2px solid rgba(202, 78, 42, 0.25);
+  outline: 2px solid rgba(189, 144, 55, 0.25);
   outline-offset: 2px;
 }
 
@@ -1752,7 +1753,7 @@ a {
   place-items: center;
   padding: 0 5px;
   border-radius: 999px;
-  background: #e5673a;
+  background: #cda452;
   color: #fff;
   font-size: 9px;
   font-weight: 850;
@@ -1770,7 +1771,7 @@ a {
   border: 1px solid #e8ddce;
   border-radius: 16px;
   background: #fffdf9;
-  box-shadow: 0 22px 58px rgba(20, 26, 22, 0.28);
+  box-shadow: 0 22px 58px rgba(60, 54, 47, 0.28);
   color: #30271f;
 }
 
@@ -1807,7 +1808,7 @@ a {
   border: 0;
   border-radius: 7px;
   background: #fff1df;
-  color: #8d3b20;
+  color: #866627;
   cursor: pointer;
   font: inherit;
   font-size: 10px;
@@ -1864,7 +1865,7 @@ a {
   height: 8px;
   margin-top: 4px;
   border-radius: 50%;
-  background: #d65b34;
+  background: #c89b42;
 }
 
 .kz-notification-item.is-read .kz-notification-dot {
@@ -1891,7 +1892,7 @@ a {
 .kz-notification-footer {
   display: block;
   padding: 13px 16px;
-  color: #a63e22;
+  color: #9b762d;
   font-size: 11px;
   font-weight: 750;
   text-align: center;
@@ -2048,8 +2049,8 @@ a {
   border-radius: 18px;
   background:
     radial-gradient(ellipse at 86% 16%, rgba(240, 173, 66, 0.18), transparent 16rem),
-    linear-gradient(112deg, #202c26 0%, #2d4938 64%, #3b392b 100%);
-  box-shadow: 0 16px 34px rgba(32, 44, 38, 0.16);
+    linear-gradient(112deg, #3c362f 0%, #4d463d 64%, #3b392b 100%);
+  box-shadow: 0 16px 34px rgba(60, 54, 47, 0.16);
 }
 
 .kz-content .kz-page-head::before {
@@ -2060,7 +2061,7 @@ a {
   z-index: -1;
   width: 4px;
   border-radius: 0 4px 4px 0;
-  background: linear-gradient(180deg, #f0ad42, #e46638);
+  background: linear-gradient(180deg, #f0ad42, #cca350);
   content: '';
 }
 
@@ -2090,7 +2091,7 @@ a {
 .kz-content .kz-page-head p:not([dir='rtl']) {
   position: relative;
   margin-top: 6px;
-  color: #d3ddd2;
+  color: #e1dbce;
   font-size: 13px;
 }
 
@@ -2117,7 +2118,7 @@ a {
 
 .kz-content .kz-panel {
   border: 1px solid #e7ded2;
-  border-left: 4px solid #d65b34;
+  border-left: 4px solid #c89b42;
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(255, 250, 242, 0.98)), #fffdf9;
   box-shadow:
@@ -2138,7 +2139,7 @@ a {
   height: 18px;
   flex: 0 0 5px;
   border-radius: 4px;
-  background: linear-gradient(180deg, #f0ad42, #d65b34);
+  background: linear-gradient(180deg, #f0ad42, #c89b42);
   content: '';
 }
 
@@ -2151,11 +2152,11 @@ a {
 }
 
 .kz-content .kz-panel:nth-of-type(3n) {
-  border-left-color: #52734c;
+  border-left-color: #6b6154;
 }
 
 .kz-content .kz-panel:nth-of-type(3n) > h2::before {
-  background: linear-gradient(180deg, #86a273, #52734c);
+  background: linear-gradient(180deg, #988c7d, #6b6154);
 }
 
 .kz-content .kz-table-wrap {
@@ -2164,7 +2165,7 @@ a {
 
 .kz-content .kz-table th {
   border-bottom: 2px solid #e6a644;
-  background: linear-gradient(100deg, #293a30, #3a5140);
+  background: linear-gradient(100deg, #453f37, #4e473d);
   color: #f8d28a;
 }
 
@@ -2185,8 +2186,8 @@ a {
 }
 
 .kz-content .kz-error {
-  border-left: 4px solid #cf4a2d;
-  box-shadow: 0 8px 18px rgba(146, 47, 24, 0.08);
+  border-left: 4px solid #c39539;
+  box-shadow: 0 8px 18px rgba(132, 101, 38, 0.08);
 }
 
 @media (max-width: 700px) {
@@ -2229,7 +2230,7 @@ a {
   height: 64px;
   flex: 0 0 64px;
   object-fit: contain;
-  filter: brightness(0) invert(1) drop-shadow(0 5px 12px rgba(0, 0, 0, 0.22));
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.22));
 }
 
 @media (max-width: 800px) {
@@ -2255,35 +2256,35 @@ a {
 .kz-topbar {
   border-bottom-color: rgba(217, 174, 74, 0.24);
   background:
-    radial-gradient(ellipse at 68% 0%, rgba(213, 90, 52, 0.08), transparent 25rem),
-    linear-gradient(110deg, #1a1433, #211b34 76%, #2b2540);
+    radial-gradient(ellipse at 68% 0%, rgba(200, 155, 65, 0.08), transparent 25rem),
+    linear-gradient(110deg, #3c362f, #3c362f 76%, #474037);
 }
 
 .kz-side {
-  background: #1a1433;
+  background: #3c362f;
 }
 
 .kz-nav-label {
-  color: #b7b0c7;
+  color: #c4bdb3;
 }
 
 .kz-side a:hover {
-  background: rgba(188, 180, 201, 0.09);
+  background: rgba(198, 192, 183, 0.09);
 }
 
 .kz-side a[aria-current='page'] {
-  background: rgba(99, 92, 128, 0.26);
+  background: rgba(123, 112, 97, 0.26);
   box-shadow: inset 3px 0 var(--kz-brand);
   color: #fffaf1;
 }
 
 .kz-side-footer {
-  color: #aaa2b8;
+  color: #b7aea3;
 }
 
 .kz-footer-dot {
   background: var(--kz-brand);
-  box-shadow: 0 0 0 4px rgba(213, 90, 52, 0.12);
+  box-shadow: 0 0 0 4px rgba(200, 155, 65, 0.12);
 }
 
 .kz-header-context span,
@@ -2293,14 +2294,14 @@ a {
 
 .kz-user-avatar {
   border-color: rgba(217, 174, 74, 0.32);
-  background: #443b55;
+  background: #51493f;
   color: #e5d7b3;
 }
 
 .kz-notification-trigger:hover,
 .kz-notification-trigger[aria-expanded='true'] {
   border-color: rgba(217, 174, 74, 0.52);
-  background: rgba(99, 92, 128, 0.22);
+  background: rgba(123, 112, 97, 0.22);
 }
 
 .kz-notification-count {
@@ -2310,8 +2311,8 @@ a {
 
 .kz-notification-mark-all,
 .kz-notification-read {
-  background: #efedf3;
-  color: #514762;
+  background: #f4f1ec;
+  color: #5f564a;
 }
 
 .kz-notification-dot {
@@ -2319,24 +2320,24 @@ a {
 }
 
 .kz-notification-footer {
-  color: #514762;
+  color: #5f564a;
 }
 
 .kz-notification-footer:hover {
-  background: #f3f0f5;
+  background: #f6f4ef;
 }
 
 .kz-dashboard-hero,
 .kz-partner-hero {
   background:
-    radial-gradient(ellipse at 82% 55%, rgba(213, 90, 52, 0.16), transparent 22rem),
-    linear-gradient(118deg, #1a1433 0%, #28223f 70%, #3c3454 145%);
+    radial-gradient(ellipse at 82% 55%, rgba(200, 155, 65, 0.16), transparent 22rem),
+    linear-gradient(118deg, #3c362f 0%, #443e36 70%, #4c453c 145%);
 }
 
 .kz-auth-aside {
   background:
-    radial-gradient(ellipse at 85% 84%, rgba(213, 90, 52, 0.16), transparent 21rem),
-    linear-gradient(150deg, #1a1433, #28223f 72%, #3c3454);
+    radial-gradient(ellipse at 85% 84%, rgba(200, 155, 65, 0.16), transparent 21rem),
+    linear-gradient(150deg, #3c362f, #443e36 72%, #4c453c);
 }
 
 .kz-auth-chip {
@@ -2346,19 +2347,19 @@ a {
 
 .kz-content .kz-page-head {
   background:
-    radial-gradient(ellipse at 86% 16%, rgba(213, 90, 52, 0.12), transparent 16rem),
-    linear-gradient(112deg, #1a1433 0%, #28223f 72%, #3c3454 150%);
+    radial-gradient(ellipse at 86% 16%, rgba(200, 155, 65, 0.12), transparent 16rem),
+    linear-gradient(112deg, #3c362f 0%, #443e36 72%, #4c453c 150%);
 }
 
 .kz-content .kz-page-head::before {
-  background: linear-gradient(180deg, #d9ae4a, #c36a47);
+  background: linear-gradient(180deg, #d9ae4a, #c39a47);
 }
 
 .kz-content .kz-page-head::after {
-  border-color: rgba(188, 180, 201, 0.18);
+  border-color: rgba(198, 192, 183, 0.18);
   box-shadow:
-    0 0 0 22px rgba(188, 180, 201, 0.035),
-    0 0 0 46px rgba(188, 180, 201, 0.025);
+    0 0 0 22px rgba(198, 192, 183, 0.035),
+    0 0 0 46px rgba(198, 192, 183, 0.025);
 }
 
 .kz-content .kz-page-head p[dir='rtl'],
@@ -2374,7 +2375,7 @@ a {
 
 .kz-content .kz-panel {
   border-color: #e6dfd2;
-  border-left-color: #c36a47;
+  border-left-color: #c39a47;
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.97), rgba(250, 248, 242, 0.98)), #fffdf9;
 }
@@ -2384,24 +2385,24 @@ a {
 }
 
 .kz-content .kz-panel:nth-of-type(3n + 2) > h2::before {
-  background: linear-gradient(180deg, #d9ae4a, #c36a47);
+  background: linear-gradient(180deg, #d9ae4a, #c39a47);
 }
 
 .kz-content .kz-panel:nth-of-type(3n) {
-  border-left-color: #675b85;
+  border-left-color: #7d7263;
 }
 
 .kz-content .kz-panel:nth-of-type(3n) > h2::before {
-  background: linear-gradient(180deg, #9085a8, #675b85);
+  background: linear-gradient(180deg, #a3988a, #7d7263);
 }
 
 .kz-content .kz-panel > h2::before {
-  background: linear-gradient(180deg, #d9ae4a, #c36a47);
+  background: linear-gradient(180deg, #d9ae4a, #c39a47);
 }
 
 .kz-content .kz-table th {
   border-bottom-color: #b79752;
-  background: linear-gradient(100deg, #1a1433, #39334d);
+  background: linear-gradient(100deg, #3c362f, #484138);
   color: #e6d6ad;
 }
 
@@ -2417,8 +2418,8 @@ a {
   border-color: #d7c59f;
   background:
     radial-gradient(circle at 12% 50%, rgba(217, 174, 74, 0.1), transparent 7rem),
-    linear-gradient(105deg, #faf5ed, #fffdf7 58%, #f2eff4);
-  color: #635c80;
+    linear-gradient(105deg, #faf5ed, #fffdf7 58%, #f5f3ee);
+  color: #7b7061;
 }
 
 .kz-field input:focus,
@@ -2428,29 +2429,29 @@ a {
 .kz-panel select:focus,
 .kz-panel textarea:focus {
   border-color: var(--kz-brand);
-  box-shadow: 0 0 0 3px rgba(213, 90, 52, 0.12);
+  box-shadow: 0 0 0 3px rgba(200, 155, 65, 0.12);
 }
 
 .kz-field input[type='checkbox'],
 .kz-field input[type='radio'],
 .kz-panel input[type='checkbox'],
 .kz-panel input[type='radio'] {
-  accent-color: #675b85;
+  accent-color: #7d7263;
 }
 
 .kz-app .kz-button {
-  color: #1a1433;
-  box-shadow: 0 4px 10px rgba(26, 20, 51, 0.12);
+  color: #3c362f;
+  box-shadow: 0 4px 10px rgba(60, 54, 47, 0.12);
 }
 
 .kz-app .kz-button:hover {
-  box-shadow: 0 7px 16px rgba(26, 20, 51, 0.16);
+  box-shadow: 0 7px 16px rgba(60, 54, 47, 0.16);
 }
 
 .kz-app .kz-button-quiet:hover {
-  border-color: #d2cbd9;
-  background: #f0edf3;
-  color: #514762;
+  border-color: #ddd6c7;
+  background: #f4f1ec;
+  color: #5f564a;
 }
 
 .kz-content {
@@ -2490,7 +2491,7 @@ a {
 }
 
 .kz-content .kz-panel:nth-of-type(3n) > h2::before {
-  background: linear-gradient(180deg, #9085a8, #675b85);
+  background: linear-gradient(180deg, #a3988a, #7d7263);
 }
 
 .kz-content .kz-page-head,
@@ -2573,8 +2574,8 @@ a {
 .kz-quick-card:hover,
 .kz-work-area-card:hover,
 .kz-home-card:hover {
-  border-color: rgba(103, 91, 133, 0.35);
-  box-shadow: 0 20px 42px rgba(26, 20, 51, 0.12);
+  border-color: rgba(125, 114, 99, 0.35);
+  box-shadow: 0 20px 42px rgba(60, 54, 47, 0.12);
   transform: translateY(-2px);
 }
 
@@ -3143,20 +3144,20 @@ a {
 
 .kz-signin {
   background:
-    radial-gradient(ellipse at 12% 18%, rgba(23, 63, 57, 0.1), transparent 27rem),
+    radial-gradient(ellipse at 12% 18%, rgba(62, 57, 49, 0.1), transparent 27rem),
     radial-gradient(ellipse at 92% 82%, rgba(196, 164, 95, 0.12), transparent 25rem),
     var(--kz-paper);
 }
 
 .kz-app {
   background:
-    radial-gradient(ellipse at 92% 0%, rgba(35, 91, 78, 0.07), transparent 34rem), var(--kz-paper);
+    radial-gradient(ellipse at 92% 0%, rgba(78, 70, 60, 0.07), transparent 34rem), var(--kz-paper);
 }
 
 .kz-app .kz-topbar {
   border-bottom-color: rgba(196, 164, 95, 0.32);
-  background: linear-gradient(110deg, #143a35, #1f4a42);
-  box-shadow: 0 10px 24px rgba(20, 48, 43, 0.16);
+  background: linear-gradient(110deg, #3c362f, #494239);
+  box-shadow: 0 10px 24px rgba(60, 54, 47, 0.16);
   color: #fbf8ef;
 }
 
@@ -3169,7 +3170,7 @@ a {
 .kz-app .kz-brand-copy > span,
 .kz-app .kz-header-context span,
 .kz-app .kz-top-user span:not(.kz-user-avatar) {
-  color: #c8d4cb;
+  color: #dad3c2;
 }
 
 .kz-app .kz-user-avatar {
@@ -3184,11 +3185,11 @@ a {
 }
 
 .kz-app .kz-nav-label {
-  color: #a9beb1;
+  color: #bdb5aa;
 }
 
 .kz-app .kz-side a {
-  color: #e5ece5;
+  color: #eeebe3;
 }
 
 .kz-app .kz-side a:hover {
@@ -3199,12 +3200,12 @@ a {
 .kz-app .kz-side a[aria-current='page'] {
   border-color: transparent;
   background: var(--kz-accent);
-  color: #26332d;
+  color: #403a32;
 }
 
 .kz-app .kz-side-footer {
   border-top-color: rgba(255, 255, 255, 0.14);
-  color: #c2d0c6;
+  color: #cfcac3;
 }
 
 .kz-app .kz-panel,
@@ -3221,7 +3222,7 @@ a {
 
 .kz-app .kz-field span,
 .kz-app .kz-field legend {
-  color: #344840;
+  color: #4d463d;
 }
 
 .kz-app .kz-field input,
@@ -3240,7 +3241,7 @@ a {
 .kz-app .kz-table input:focus,
 .kz-app .kz-table select:focus {
   border-color: var(--kz-brand-strong);
-  box-shadow: 0 0 0 3px rgba(146, 88, 63, 0.13);
+  box-shadow: 0 0 0 3px rgba(146, 118, 63, 0.13);
 }
 
 .kz-app .kz-table th {
@@ -3258,16 +3259,19 @@ a {
 }
 
 .kz-app .kz-button:hover {
-  background: #b87955;
+  background: #b89755;
 }
 
-.kz-app .kz-button-quiet {
+/* Light-on-dark quiet buttons belong to the dark header and sidebar only. */
+.kz-app .kz-topbar .kz-button-quiet,
+.kz-app .kz-side .kz-button-quiet {
   border-color: rgba(255, 255, 255, 0.22);
   background: rgba(255, 255, 255, 0.06);
   color: #f6f3e9;
 }
 
-.kz-app .kz-button-quiet:hover {
+.kz-app .kz-topbar .kz-button-quiet:hover,
+.kz-app .kz-side .kz-button-quiet:hover {
   border-color: rgba(196, 164, 95, 0.6);
   background: rgba(196, 164, 95, 0.12);
   color: #fffdf6;
@@ -3281,8 +3285,8 @@ a {
 
 .kz-app .kz-dashboard-hero {
   background:
-    radial-gradient(ellipse at 78% 45%, rgba(194, 138, 101, 0.24), transparent 24rem),
-    linear-gradient(118deg, #143a35 0%, #205046 58%, #435044 100%);
+    radial-gradient(ellipse at 78% 45%, rgba(194, 163, 101, 0.24), transparent 24rem),
+    linear-gradient(118deg, #3c362f 0%, #4d463c 58%, #504a43 100%);
 }
 
 .kz-app .kz-dashboard-hero .kz-eyebrow {
@@ -3291,8 +3295,8 @@ a {
 
 .kz-signin .kz-auth-aside {
   background:
-    radial-gradient(ellipse at 85% 84%, rgba(194, 138, 101, 0.24), transparent 21rem),
-    linear-gradient(150deg, #143a35, #205046 68%, #435044);
+    radial-gradient(ellipse at 85% 84%, rgba(194, 163, 101, 0.24), transparent 21rem),
+    linear-gradient(150deg, #3c362f, #4d463c 68%, #504a43);
 }
 
 .kz-signin .kz-auth-chip,
@@ -3320,20 +3324,20 @@ a {
 }
 
 .kz-signin .kz-button:hover {
-  background: #b87955;
+  background: #b89755;
 }
 
 .kz-app .kz-partner-hero {
   background:
-    radial-gradient(ellipse at 82% 55%, rgba(194, 138, 101, 0.18), transparent 22rem),
-    linear-gradient(118deg, #173f39 0%, #205046 70%, #435044 145%);
+    radial-gradient(ellipse at 82% 55%, rgba(194, 163, 101, 0.18), transparent 22rem),
+    linear-gradient(118deg, #3e3931 0%, #4d463c 70%, #504a43 145%);
 }
 
 .kz-app .kz-content .kz-page-head {
   border-color: rgba(196, 164, 95, 0.28);
   background:
     radial-gradient(ellipse at 86% 16%, rgba(196, 164, 95, 0.16), transparent 16rem),
-    linear-gradient(112deg, #173f39 0%, #205046 72%, #435044 150%);
+    linear-gradient(112deg, #3e3931 0%, #4d463c 72%, #504a43 150%);
 }
 
 .kz-app .kz-content .kz-page-head::before,
@@ -3346,7 +3350,7 @@ a {
 }
 
 .kz-app .kz-content .kz-page-head p:not([dir='rtl']) {
-  color: #d3ddd2;
+  color: #e1dbce;
 }
 
 .kz-app .kz-content .kz-page-head p[dir='rtl'],
@@ -3377,7 +3381,7 @@ a {
 }
 
 .kz-app .kz-content .kz-panel:nth-of-type(3n) {
-  border-left-color: #829078;
+  border-left-color: #908678;
 }
 
 .kz-app .kz-content .kz-panel > h2 {
@@ -3389,12 +3393,12 @@ a {
 }
 
 .kz-app .kz-content .kz-panel:nth-of-type(3n) > h2::before {
-  background: linear-gradient(180deg, #9ba98b, #687a61);
+  background: linear-gradient(180deg, #9ba98b, #7a6f61);
 }
 
 .kz-app .kz-content .kz-table th {
   border-bottom-color: var(--kz-accent);
-  background: linear-gradient(100deg, #173f39, #2d5349);
+  background: linear-gradient(100deg, #3e3931, #484138);
   color: #f0dfae;
 }
 
@@ -3403,14 +3407,14 @@ a {
 }
 
 .kz-app .kz-content .kz-table tbody tr:hover td {
-  background: #e9eee7;
+  background: #f0ede5;
 }
 
 .kz-app .kz-content .kz-empty {
   border-color: #d5c7a6;
   background:
     radial-gradient(circle at 12% 50%, rgba(196, 164, 95, 0.12), transparent 7rem),
-    linear-gradient(105deg, #f1ecdf, #fffcf6 58%, #e8eee8);
+    linear-gradient(105deg, #f1ecdf, #fffcf6 58%, #f0ede6);
   color: #586860;
 }
 
@@ -3457,8 +3461,8 @@ a {
   padding: 8px 10px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
-  background: #243b33;
-  box-shadow: 0 8px 20px rgba(20, 38, 32, 0.2);
+  background: #433d35;
+  box-shadow: 0 8px 20px rgba(60, 54, 47, 0.2);
   color: #fffaf1;
   content: attr(data-hint);
   font-size: 12px;
@@ -3503,4 +3507,253 @@ a {
   .kz-page-action-head {
     gap: 10px;
   }
+}
+
+/* Pop-up close button: white on the green header band, filled white on hover. */
+.kz-app .kz-form-dialog-close,
+.kz-form-dialog .kz-form-dialog-close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  flex: 0 0 38px;
+  padding: 0;
+  line-height: 0;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.kz-app .kz-form-dialog-close:hover,
+.kz-form-dialog .kz-form-dialog-close:hover {
+  transform: none;
+  border-color: #fff;
+  background: #fff;
+  color: var(--kz-deep);
+}
+
+.kz-form-dialog .kz-form-dialog-close svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  stroke-width: 2.2;
+}
+
+/* ---- Notification panel under the bell: a clean card with dark, readable text. It sits inside
+   the dark header, so every colour is set here rather than inherited from the header. ---- */
+.kz-app .kz-notification-menu .kz-notification-popover {
+  width: min(400px, calc(100vw - 24px));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--kz-line);
+  border-radius: 16px;
+  background: var(--kz-card);
+  color: var(--kz-ink);
+  text-align: start;
+  box-shadow: 0 22px 60px rgba(60, 54, 47, 0.28);
+}
+
+.kz-app .kz-notification-menu .kz-notification-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--kz-line);
+  background: var(--kz-paper);
+}
+
+.kz-app .kz-notification-menu .kz-notification-heading > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kz-app .kz-notification-menu .kz-notification-heading strong {
+  color: var(--kz-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.kz-app .kz-notification-menu .kz-notification-heading span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(194, 163, 101, 0.16);
+  color: var(--kz-brand-strong);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.kz-app .kz-notification-menu .kz-notification-mark-all,
+.kz-app .kz-notification-menu .kz-notification-read {
+  min-height: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--kz-deep);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.kz-app .kz-notification-menu .kz-notification-mark-all:hover:not(:disabled),
+.kz-app .kz-notification-menu .kz-notification-read:hover:not(:disabled) {
+  background: rgba(62, 57, 49, 0.08);
+  color: var(--kz-deep);
+  transform: none;
+}
+
+.kz-app .kz-notification-menu .kz-notification-mark-all:disabled,
+.kz-app .kz-notification-menu .kz-notification-read:disabled {
+  color: var(--kz-ink-soft);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.kz-app .kz-notification-menu .kz-notification-item {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--kz-line);
+  background: rgba(194, 163, 101, 0.07);
+  text-align: start;
+}
+
+.kz-app .kz-notification-menu .kz-notification-item.is-read {
+  background: var(--kz-card);
+}
+
+.kz-app .kz-notification-menu .kz-notification-item > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.kz-app .kz-notification-menu .kz-notification-item > div > strong {
+  color: var(--kz-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.kz-app .kz-notification-menu .kz-notification-item.is-read > div > strong {
+  color: var(--kz-ink-soft);
+  font-weight: 600;
+}
+
+.kz-app .kz-notification-menu .kz-notification-item p {
+  margin: 0;
+  color: var(--kz-ink-soft);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.kz-app .kz-notification-menu .kz-notification-item time {
+  margin-top: 2px;
+  color: var(--kz-ink-soft);
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.kz-app .kz-notification-menu .kz-notification-dot {
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--kz-brand);
+  box-shadow: 0 0 0 3px rgba(194, 163, 101, 0.2);
+}
+
+.kz-app .kz-notification-menu .kz-notification-item.is-read .kz-notification-dot {
+  background: transparent;
+  box-shadow: none;
+}
+
+.kz-app .kz-notification-menu .kz-notification-empty {
+  margin: 0;
+  padding: 28px 16px;
+  color: var(--kz-ink-soft);
+  text-align: center;
+}
+
+.kz-app .kz-notification-menu .kz-notification-popover > .kz-error {
+  margin: 0;
+  padding: 12px 16px;
+}
+
+.kz-app .kz-notification-menu .kz-notification-footer {
+  display: block;
+  padding: 12px 16px;
+  background: var(--kz-paper);
+  color: var(--kz-deep);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.kz-app .kz-notification-menu .kz-notification-footer:hover {
+  background: rgba(62, 57, 49, 0.06);
+  color: var(--kz-deep);
+}
+
+/* The header colours its spans light; inside the panel they must stay dark. */
+.kz-app .kz-top-user .kz-notification-popover span:not(.kz-notification-dot) {
+  color: inherit;
+}
+
+.kz-app .kz-top-user .kz-notification-heading span {
+  color: var(--kz-brand-strong);
+}
+
+.kz-app .kz-top-user .kz-notification-popover strong {
+  color: var(--kz-ink);
+}
+
+.kz-app .kz-top-user .kz-notification-item.is-read strong {
+  color: var(--kz-ink-soft);
+}
+
+/* The logo, large, where the illustration used to be. */
+.kz-auth-visual.kz-auth-visual-logo {
+  display: grid;
+  place-items: center;
+}
+
+.kz-auth-visual.kz-auth-visual-logo img {
+  width: min(320px, 70%);
+  height: auto;
+  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.35));
+}
+
+.kz-auth-logo {
+  object-fit: contain;
+}
+
+.kz-auth-visual.kz-auth-visual-features {
+  display: grid;
+  place-items: center;
+  padding: 8px 0;
+}
+
+/* A quiet gold lattice behind the sign-in panel, from the logo's calligraphy palette. */
+.kz-auth-aside {
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(216, 184, 120, 0.16), transparent 42%),
+    radial-gradient(circle at 88% 78%, rgba(216, 184, 120, 0.12), transparent 40%),
+    repeating-linear-gradient(45deg, rgba(216, 184, 120, 0.05) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(-45deg, rgba(216, 184, 120, 0.05) 0 1px, transparent 1px 22px),
+    linear-gradient(150deg, #3d3831 0%, #4a433a 55%, #5c5143 100%) !important;
 }

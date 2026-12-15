@@ -1,11 +1,32 @@
-import type { Actor, FreeRoomRecord, RoomOfferRecord, RoomRequestRecord } from '@knazawy/shared';
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import type {
+  Actor,
+  FreeRoomRecord,
+  RoomAvailabilityRecord,
+  RoomOfferRecord,
+  RoomRequestRecord,
+} from '@knazawy/shared';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser } from '../auth/current-user';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
-import { CheckInRoomsDto, RejectRoomRequestDto, RoomRequestDto } from './room-requests.dto';
+import {
+  CheckInRoomsDto,
+  RejectRoomRequestDto,
+  ReserveRoomsDto,
+  RoomRequestDto,
+} from './room-requests.dto';
 import { RoomRequestsService } from './room-requests.service';
 
 @ApiTags('Room requests')
@@ -21,8 +42,11 @@ export class RoomRequestsController {
   }
 
   @Get('offers')
-  offers(@CurrentUser() actor: Actor): Promise<RoomOfferRecord[]> {
-    return this.requests.offers(actor);
+  offers(
+    @CurrentUser() actor: Actor,
+    @Query('branchId') branchId: string,
+  ): Promise<RoomOfferRecord[]> {
+    return this.requests.offers(actor, branchId ?? '');
   }
 
   @Post()
@@ -63,9 +87,35 @@ export class RoomRequestsController {
     return this.requests.reject(actor, id, body);
   }
 
+  @Get(':id/availability')
+  availability(
+    @CurrentUser() actor: Actor,
+    @Param('id') id: string,
+  ): Promise<RoomAvailabilityRecord> {
+    return this.requests.availability(actor, id);
+  }
+
   @Get(':id/free-rooms')
   freeRooms(@CurrentUser() actor: Actor, @Param('id') id: string): Promise<FreeRoomRecord[]> {
     return this.requests.freeRooms(actor, id);
+  }
+
+  @Post(':id/reservations')
+  reserve(
+    @CurrentUser() actor: Actor,
+    @Param('id') id: string,
+    @Body() body: ReserveRoomsDto,
+  ): Promise<RoomRequestRecord> {
+    return this.requests.reserve(actor, id, body);
+  }
+
+  @Delete(':id/reservations/:reservationId')
+  release(
+    @CurrentUser() actor: Actor,
+    @Param('id') id: string,
+    @Param('reservationId') reservationId: string,
+  ): Promise<RoomRequestRecord> {
+    return this.requests.release(actor, id, reservationId);
   }
 
   @Post(':id/check-in')

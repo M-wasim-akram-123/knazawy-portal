@@ -1,7 +1,7 @@
 import { isAirlineRole } from './airlines';
 import { moneyMatches, supplierBillOwed } from './bills';
 import { costDifference, costOnePortion } from './costing';
-import { formatDisplayDate, formatKarachiDateTime, todayInKarachi } from './dates';
+import { formatDisplayDate, formatRiyadhDateTime, todayInRiyadh } from './dates';
 import {
   canDecideDispute,
   canDisputeInvoice,
@@ -14,6 +14,7 @@ import {
   dispatchQuantityError,
   requestStatusAfterDelivery,
 } from './distribution';
+import type { Role } from './enums';
 import {
   amountDue,
   canIssueInvoice,
@@ -22,6 +23,7 @@ import {
   priceInvoiceLines,
   requestStatusAfterInvoice,
 } from './invoices';
+import { csvCell } from './ledger';
 import { creditNotePosting, invoicePosting, journalBalanceError, journalCsv } from './ledger';
 import {
   billedQuantity,
@@ -30,7 +32,7 @@ import {
   rateCardCovers,
   rateCardsOverlap,
 } from './rates';
-import { can, canReadOrganisation } from './rbac';
+import { can, canReadOrganisation, isKaramRole } from './rbac';
 import { recipeIngredientQuantity, recipeStockYield } from './recipes';
 import {
   amendmentError,
@@ -42,6 +44,7 @@ import {
   passengerTotal,
 } from './requests';
 import { canRaiseRoomInvoice, roomBillError, roomCreditError } from './room-billing';
+import { roomAvailabilityLine } from './rooms';
 import {
   canDecideRoomRequest,
   canRequestRooms,
@@ -66,6 +69,7 @@ import {
 } from './rooms';
 import { purchaseStatusTone, statusTone } from './status';
 import { countStatusTone } from './stock';
+import { roleFitsOrganisation } from './users';
 
 describe('permissions', () => {
   it('lets the storekeeper create a purchase and blocks the airline requester', () => {
@@ -78,14 +82,14 @@ describe('permissions', () => {
     expect(can('ADMINISTRATOR', 'stock', 'A')).toBe(true);
     expect(can('ADMINISTRATOR', 'recipes', 'C')).toBe(true);
     expect(can('ADMINISTRATOR', 'recipes', 'A')).toBe(true);
-    expect(can('KITCHEN_LEAD', 'recipes', 'C')).toBe(true);
-    expect(can('KITCHEN_LEAD', 'recipes', 'A')).toBe(false);
+    expect(can('HEAD_CHEF', 'recipes', 'C')).toBe(true);
+    expect(can('HEAD_CHEF', 'recipes', 'A')).toBe(true);
     expect(can('STOREKEEPER', 'recipes', 'R')).toBe(false);
     expect(can('OPERATIONS_MANAGER', 'stock', 'A')).toBe(true);
     expect(can('STOREKEEPER', 'stock', 'A')).toBe(false);
-    expect(can('KITCHEN_LEAD', 'purchases', 'R')).toBe(false);
-    expect(can('KITCHEN_LEAD', 'stock', 'R')).toBe(true);
-    expect(can('FINANCE_OFFICER', 'recipes', 'R')).toBe(true);
+    expect(can('HEAD_CHEF', 'purchases', 'R')).toBe(false);
+    expect(can('HEAD_CHEF', 'stock', 'R')).toBe(true);
+    expect(can('FINANCE_OFFICER', 'recipes', 'R')).toBe(false);
     expect(can('FINANCE_OFFICER', 'recipes', 'C')).toBe(false);
     expect(can('ADMINISTRATOR', 'users', 'C')).toBe(true);
     expect(can('OPERATIONS_MANAGER', 'users', 'R')).toBe(false);
@@ -109,7 +113,7 @@ describe('permissions', () => {
 describe('purchasing dates and status', () => {
   it('shows dates as DD/MM/YYYY and colours a received purchase as done', () => {
     expect(formatDisplayDate('2026-11-13')).toBe('13/11/2026');
-    expect(todayInKarachi(new Date('2026-11-13T20:30:00.000Z'))).toBe('2026-11-14');
+    expect(todayInRiyadh(new Date('2026-11-13T22:30:00.000Z'))).toBe('2026-11-14');
     expect(purchaseStatusTone('RECEIVED')).toBe('done');
     expect(purchaseStatusTone('SENT')).toBe('progress');
     expect(purchaseStatusTone('CANCELLED')).toBe('problem');
@@ -290,7 +294,7 @@ describe('ledger', () => {
         airlineId: 'air-1',
         airlineName: 'Sample Air',
         memo: 'Invoice IN-00001',
-        postedAt: '2026-11-14T07:00:00.000Z',
+        postedAt: '2026-11-14T09:00:00.000Z',
         total: '13000.00',
         lines: invoicePosting('13000.00').map((line) => ({
           ...line,
@@ -408,19 +412,78 @@ describe('service requests', () => {
     expect(can('AIRLINE_FINANCE', 'service_requests', 'R')).toBe(false);
     expect(can('OPERATIONS_MANAGER', 'service_requests', 'A')).toBe(true);
     expect(can('OPERATIONS_MANAGER', 'service_requests', 'C')).toBe(false);
-    expect(can('ADMINISTRATOR', 'service_requests', 'A')).toBe(false);
-    expect(can('KITCHEN_LEAD', 'service_requests', 'R')).toBe(true);
-    expect(can('KITCHEN_LEAD', 'service_requests', 'A')).toBe(false);
+    expect(can('ADMINISTRATOR', 'service_requests', 'A')).toBe(true);
+    expect(can('ADMINISTRATOR', 'service_requests', 'C')).toBe(false);
+    expect(can('HEAD_CHEF', 'service_requests', 'R')).toBe(true);
+    expect(can('HEAD_CHEF', 'service_requests', 'A')).toBe(false);
+  });
+});
+
+describe('kitchen and finance roles', () => {
+  it('lets the head chef add, change, and approve recipes', () => {
+    expect(can('HEAD_CHEF', 'recipes', 'C')).toBe(true);
+    expect(can('HEAD_CHEF', 'recipes', 'R')).toBe(true);
+    expect(can('HEAD_CHEF', 'recipes', 'U')).toBe(true);
+    expect(can('HEAD_CHEF', 'recipes', 'A')).toBe(true);
+  });
+
+  it('lets a chef see recipes, orders, and the week ahead, and change nothing', () => {
+    expect(can('CHEF', 'recipes', 'R')).toBe(true);
+    expect(can('CHEF', 'service_requests', 'R')).toBe(true);
+    expect(can('CHEF', 'forecast', 'R')).toBe(true);
+    for (const access of ['C', 'U', 'A'] as const) {
+      expect(can('CHEF', 'recipes', access)).toBe(false);
+    }
+    expect(can('CHEF', 'service_requests', 'U')).toBe(false);
+  });
+
+  it('keeps a chef away from stock, money, and meal cost', () => {
+    expect(can('CHEF', 'stock', 'R')).toBe(false);
+    expect(can('CHEF', 'purchases', 'R')).toBe(false);
+    expect(can('CHEF', 'invoices', 'R')).toBe(false);
+    expect(can('CHEF', 'ledger', 'R')).toBe(false);
+    expect(can('CHEF', 'meal_cost', 'R')).toBe(false);
+    expect(can('CHEF', 'users', 'R')).toBe(false);
+  });
+
+  it('shows finance only the money side of the business', () => {
+    for (const area of ['service_rates', 'invoices', 'disputes', 'ledger', 'meal_cost'] as const) {
+      expect(can('FINANCE_OFFICER', area, 'R')).toBe(true);
+    }
+    expect(can('FINANCE_OFFICER', 'purchases', 'A')).toBe(true);
+    for (const area of [
+      'recipes',
+      'rooms',
+      'stock',
+      'service_requests',
+      'distribution',
+      'forecast',
+      'users',
+    ] as const) {
+      expect(can('FINANCE_OFFICER', area, 'R')).toBe(false);
+    }
+  });
+
+  it('treats the head chef and chef as Karam staff, never as an airline', () => {
+    expect(isKaramRole('HEAD_CHEF')).toBe(true);
+    expect(isKaramRole('CHEF')).toBe(true);
+    expect(roleFitsOrganisation('HEAD_CHEF', true)).toBe(true);
+    expect(roleFitsOrganisation('CHEF', true)).toBe(true);
+    expect(roleFitsOrganisation('CHEF', false)).toBe(false);
+  });
+
+  it('does not throw for a role that no longer exists', () => {
+    expect(can('KITCHEN_LEAD' as unknown as Role, 'recipes', 'R')).toBe(false);
   });
 });
 
 describe('cut-off and amendments', () => {
-  it('closes the airline window 24 hours before delivery in Karachi', () => {
+  it('closes the airline window 24 hours before delivery in Riyadh', () => {
     const cutOff = cutOffInstant('2026-12-15', '11:30');
-    expect(cutOff?.toISOString()).toBe('2026-12-14T06:30:00.000Z');
-    expect(formatKarachiDateTime(cutOff ?? new Date(0))).toBe('14/12/2026 11:30');
-    expect(isPastCutOff('2026-12-15', '11:30', new Date('2026-12-14T06:29:00.000Z'))).toBe(false);
-    expect(isPastCutOff('2026-12-15', '11:30', new Date('2026-12-14T06:30:00.000Z'))).toBe(true);
+    expect(cutOff?.toISOString()).toBe('2026-12-14T08:30:00.000Z');
+    expect(formatRiyadhDateTime(cutOff ?? new Date(0))).toBe('14/12/2026 11:30');
+    expect(isPastCutOff('2026-12-15', '11:30', new Date('2026-12-14T08:29:00.000Z'))).toBe(false);
+    expect(isPastCutOff('2026-12-15', '11:30', new Date('2026-12-14T08:30:00.000Z'))).toBe(true);
   });
 
   it('lets an airline change a sent request only before the cut-off', () => {
@@ -496,7 +559,7 @@ describe('room requests', () => {
     expect(nightlyChargeTotal([])).toBe('0.00');
     expect(nightlyChargeTotal([{ amountPerNight: 'free', active: true }])).toBeNull();
     expect(chargeAmountError('8000.50')).toBeNull();
-    expect(chargeAmountError('eight thousand')).toMatch(/PKR/);
+    expect(chargeAmountError('eight thousand')).toMatch(/SAR/);
     expect(setupNameError('  ', 'floor')).toBe('Enter a floor.');
     expect(setupNameError('Ground', 'floor')).toBeNull();
   });
@@ -506,7 +569,7 @@ describe('room requests', () => {
     expect(can('ADMINISTRATOR', 'rooms', 'U')).toBe(true);
     expect(can('OPERATIONS_MANAGER', 'rooms', 'R')).toBe(true);
     expect(can('OPERATIONS_MANAGER', 'rooms', 'C')).toBe(false);
-    expect(can('FINANCE_OFFICER', 'rooms', 'R')).toBe(true);
+    expect(can('FINANCE_OFFICER', 'rooms', 'R')).toBe(false);
     expect(can('AIRLINE_REQUESTER', 'rooms', 'R')).toBe(false);
   });
 
@@ -542,7 +605,7 @@ describe('room requests', () => {
     expect(roomsToCheckIn(2, 1)).toBe(1);
     expect(roomsToCheckIn(1, 3)).toBe(0);
     expect(canManageRoomStays('OPERATIONS_MANAGER')).toBe(true);
-    expect(canManageRoomStays('ADMINISTRATOR')).toBe(false);
+    expect(canManageRoomStays('ADMINISTRATOR')).toBe(true);
     expect(canManageRoomStays('AIRLINE_REQUESTER')).toBe(false);
   });
 
@@ -612,5 +675,52 @@ describe('statusTone', () => {
     expect(statusTone('IN_PRODUCTION')).toBe('progress');
     expect(statusTone('INVOICED')).toBe('done');
     expect(statusTone('CANCELLED')).toBe('problem');
+  });
+});
+
+describe('ledger CSV export', () => {
+  it('neutralises cells a spreadsheet would run as a formula', () => {
+    expect(csvCell('=HYPERLINK("http://evil","x")')).toBe(`"'=HYPERLINK(""http://evil"",""x"")"`);
+    expect(csvCell('+1+1')).toBe("'+1+1");
+    expect(csvCell('@SUM(A1)')).toBe("'@SUM(A1)");
+    expect(csvCell('-cmd')).toBe("'-cmd");
+  });
+
+  it('leaves amounts and ordinary text alone', () => {
+    expect(csvCell('-12.50')).toBe('-12.50');
+    expect(csvCell('1500.00')).toBe('1500.00');
+    expect(csvCell('Demo Airline 01')).toBe('Demo Airline 01');
+  });
+});
+
+describe('room availability', () => {
+  it('takes overlapping bookings off the active rooms and says how many are short', () => {
+    expect(
+      roomAvailabilityLine({
+        roomTypeId: 't',
+        roomTypeName: 'Single',
+        asked: 5,
+        rooms: 6,
+        booked: 3,
+      }),
+    ).toMatchObject({ free: 3, short: 2 });
+    expect(
+      roomAvailabilityLine({
+        roomTypeId: 't',
+        roomTypeName: 'Single',
+        asked: 2,
+        rooms: 6,
+        booked: 9,
+      }),
+    ).toMatchObject({ free: 0, short: 2 });
+    expect(
+      roomAvailabilityLine({
+        roomTypeId: 't',
+        roomTypeName: 'Single',
+        asked: 2,
+        rooms: 6,
+        booked: 1,
+      }),
+    ).toMatchObject({ free: 5, short: 0 });
   });
 });

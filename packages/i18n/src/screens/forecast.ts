@@ -1,0 +1,70 @@
+import { defineCopy } from '../copy';
+
+export const forecastCopy = defineCopy({
+  en: {
+    loading: 'Loading forecast',
+    signInToSee: 'to see the forecast.',
+    restricted: 'The forecast is for operations, the kitchen, and administrators.',
+    intro:
+      'Expected meals and snacks for today and the next six days, per airline and item. Each day uses the same weekday over the last four weeks. Booked is what airlines have already asked for and Karam has accepted.',
+    noData: 'No accepted requests in the last four weeks or the next seven days.',
+    byAirlineAndItem: 'By airline and item',
+    totalByItem: 'Total by item, all airlines',
+    airline: 'Airline',
+    item: 'Item',
+    kind: 'Kind',
+    booked: '{count} booked',
+    legendLabel: 'How to read a day',
+    legendBooked: 'Booked',
+    legendForecast: 'Forecast',
+    legendBlank: 'Blank: nothing booked or expected',
+    today: 'Today',
+    weekTotal: '7 days',
+    notEnoughHistory:
+      'Not enough past orders yet to forecast. The grey figures fill in once airlines have ordered on the same weekday in the last four weeks; until then only booked orders show.',
+  },
+  ur: {
+    loading: 'پیش گوئی لوڈ ہو رہی ہے',
+    signInToSee: 'تاکہ پیش گوئی دیکھ سکیں۔',
+    restricted: 'پیش گوئی آپریشنز، کچن اور ایڈمنسٹریٹرز کے لیے ہے۔',
+    intro:
+      'آج اور اگلے چھ دنوں کے متوقع کھانے اور اسنیکس، ہر ایئر لائن اور آئٹم کے حساب سے۔ ہر دن کا اندازہ پچھلے چار ہفتوں کے اسی دن سے لگایا جاتا ہے۔ بک شدہ سے مراد وہ ہے جو ایئر لائنز مانگ چکی ہیں اور کرم نے قبول کر لیا ہے۔',
+    noData: 'پچھلے چار ہفتوں یا اگلے سات دنوں میں کوئی قبول شدہ درخواست نہیں۔',
+    byAirlineAndItem: 'ایئر لائن اور آئٹم کے حساب سے',
+    totalByItem: 'آئٹم کے حساب سے کل، تمام ایئر لائنز',
+    airline: 'ایئر لائن',
+    item: 'آئٹم',
+    kind: 'قسم',
+    booked: '{count} بک شدہ',
+    legendLabel: 'دن کو کیسے پڑھیں',
+    legendBooked: 'بک شدہ',
+    legendForecast: 'پیش گوئی',
+    legendBlank: 'خالی: نہ کچھ بک ہے نہ متوقع',
+    today: 'آج',
+    weekTotal: '7 دن',
+    notEnoughHistory:
+      'پیش گوئی کے لیے ابھی پرانے آرڈر کافی نہیں۔ جب ایئر لائنز پچھلے چار ہفتوں میں اسی دن آرڈر کر چکی ہوں گی تو سرمئی اعداد بھر جائیں گے؛ تب تک صرف بک شدہ آرڈر دکھائے جاتے ہیں۔',
+  },
+  ar: {
+    loading: 'جارٍ تحميل التوقعات',
+    signInToSee: 'لعرض التوقعات.',
+    restricted: 'التوقعات مخصصة لقسم العمليات والمطبخ والمسؤولين.',
+    intro:
+      'الوجبات والوجبات الخفيفة المتوقعة لليوم والأيام الستة التالية، لكل شركة طيران وصنف. يُحسب كل يوم من اليوم نفسه من الأسبوع خلال الأسابيع الأربعة الماضية. المحجوز هو ما طلبته شركات الطيران وقبله كرم.',
+    noData: 'لا توجد طلبات مقبولة في الأسابيع الأربعة الماضية أو الأيام السبعة القادمة.',
+    byAirlineAndItem: 'حسب شركة الطيران والصنف',
+    totalByItem: 'الإجمالي حسب الصنف، جميع شركات الطيران',
+    airline: 'شركة الطيران',
+    item: 'الصنف',
+    kind: 'النوع',
+    booked: '{count} محجوز',
+    legendLabel: 'كيف تقرأ اليوم',
+    legendBooked: 'محجوز',
+    legendForecast: 'متوقع',
+    legendBlank: 'فارغ: لا حجز ولا توقع',
+    today: 'اليوم',
+    weekTotal: '7 أيام',
+    notEnoughHistory:
+      'لا توجد طلبات سابقة كافية للتوقع بعد. تظهر الأرقام الرمادية بعد أن تطلب شركات الطيران في اليوم نفسه من الأسبوع خلال الأسابيع الأربعة الماضية؛ وحتى ذلك الحين تظهر الطلبات المحجوزة فقط.',
+  },
+});

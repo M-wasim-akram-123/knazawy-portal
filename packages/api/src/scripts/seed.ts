@@ -5,8 +5,12 @@ import bcrypt from 'bcryptjs';
 const SAMPLE_STAFF = [
   { email: 'ops@karam.local', name: 'Operations Manager', role: UserRole.OPERATIONS_MANAGER },
   { email: 'store@karam.local', name: 'Storekeeper', role: UserRole.STOREKEEPER },
-  { email: 'kitchen@karam.local', name: 'Kitchen Lead', role: UserRole.KITCHEN_LEAD },
+  { email: 'kitchen@karam.local', name: 'Head Chef', role: UserRole.HEAD_CHEF },
+  { email: 'chef@karam.local', name: 'Chef', role: UserRole.CHEF },
   { email: 'finance@karam.local', name: 'Finance Officer', role: UserRole.FINANCE_OFFICER },
+  { email: 'cashier@karam.local', name: 'Ayesha Cashier', role: UserRole.CASHIER },
+  { email: 'cashier2@karam.local', name: 'Bilal Cashier', role: UserRole.CASHIER },
+  { email: 'outlet@karam.local', name: 'Outlet Manager', role: UserRole.OUTLET_MANAGER },
 ] as const;
 
 function ensureDatabaseUrl(): void {
@@ -39,6 +43,12 @@ async function main(): Promise<void> {
       },
     });
 
+    const branch = await prisma.branch.upsert({
+      where: { organisationId_code: { organisationId: organisation.id, code: 'MAIN' } },
+      update: { name: 'Karam Restaurant', active: true },
+      create: { organisationId: organisation.id, code: 'MAIN', name: 'Karam Restaurant' },
+    });
+
     await prisma.user.upsert({
       where: { email },
       update: {
@@ -46,6 +56,7 @@ async function main(): Promise<void> {
         role: UserRole.ADMINISTRATOR,
         status: UserStatus.ACTIVE,
         organisationId: organisation.id,
+        branchId: branch.id,
       },
       create: {
         organisationId: organisation.id,
@@ -54,6 +65,7 @@ async function main(): Promise<void> {
         role: UserRole.ADMINISTRATOR,
         status: UserStatus.ACTIVE,
         passwordHash,
+        branchId: branch.id,
       },
     });
 
@@ -64,10 +76,12 @@ async function main(): Promise<void> {
       await prisma.user.upsert({
         where: { email: staff.email },
         update: {
+          name: staff.name,
           passwordHash: staffHash,
           role: staff.role,
           status: UserStatus.ACTIVE,
           organisationId: organisation.id,
+          branchId: branch.id,
         },
         create: {
           organisationId: organisation.id,
@@ -76,6 +90,7 @@ async function main(): Promise<void> {
           role: staff.role,
           status: UserStatus.ACTIVE,
           passwordHash: staffHash,
+          branchId: branch.id,
         },
       });
     }

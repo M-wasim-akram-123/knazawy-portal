@@ -2,25 +2,28 @@
 
 import type { RateCardInput } from '@knazawy/api-client';
 import type { SessionUser } from '@knazawy/auth-client';
-import { messages } from '@knazawy/i18n';
+import { ratesCopy } from '@knazawy/i18n';
 import {
   RATE_CARD_STATUS_LABELS,
   RECIPE_KIND_LABELS,
   can,
   formatDisplayDate,
   rateCardStatusTone,
-  todayInKarachi,
+  todayInRiyadh,
   type AirlineOption,
   type RateCardRecord,
   type RecipeRecord,
 } from '@knazawy/shared';
-import { FormDialog } from '@knazawy/ui-shell';
+import { FormDialog, KaramLoader, Pagination, StatusTabs, usePage } from '@knazawy/ui-shell';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { explainApiError } from '../../lib/explain';
+import { fill, useCommon, useCopy, useLabel } from '../../lib/i18n';
 import { api, readSessionUser } from '../../lib/session';
 import { Field } from '../master/Field';
+
+import { AirlineTermsPanel } from './AirlineTermsPanel';
 
 interface PriceRow {
   unitPrice: string;
@@ -28,6 +31,9 @@ interface PriceRow {
 }
 
 export function RateCardsScreen() {
+  const t = useCopy(ratesCopy);
+  const common = useCommon();
+  const label = useLabel();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [ready, setReady] = useState(false);
   const [airlines, setAirlines] = useState<AirlineOption[]>([]);
@@ -36,15 +42,25 @@ export function RateCardsScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [airlineId, setAirlineId] = useState('');
-  const [validFrom, setValidFrom] = useState(todayInKarachi());
+  const [validFrom, setValidFrom] = useState(todayInRiyadh());
   const [validTo, setValidTo] = useState('');
   const [note, setNote] = useState('');
   const [prices, setPrices] = useState<Record<string, PriceRow>>({});
-  const [endOn, setEndOn] = useState(todayInKarachi());
+  const [endOn, setEndOn] = useState(todayInRiyadh());
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [view, setView] = useState<'cards' | 'terms'>('cards');
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const shownCards = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return term
+      ? cards.filter((card) => `${card.number} ${card.airlineName}`.toLowerCase().includes(term))
+      : cards;
+  }, [cards, search]);
+  const page = usePage(shownCards, 10);
 
   useEffect(() => {
     const session = readSessionUser();
@@ -62,16 +78,16 @@ export function RateCardsScreen() {
       .catch((caught: unknown) => setError(explainApiError(caught, setUser)));
   }, []);
 
-  if (!ready) return <p>Loading rate cards</p>;
+  if (!ready) return <KaramLoader label={t.loading} fullPage />;
   if (!user) {
     return (
       <p>
-        <Link href="/login">{messages.en.common.signIn}</Link> to see rate cards.
+        <Link href="/login">{common.signIn}</Link> {t.signInToSee}
       </p>
     );
   }
   if (!can(user.role, 'service_rates', 'R')) {
-    return <p>Rate cards are kept by finance.</p>;
+    return <p>{t.financeOnly}</p>;
   }
 
   const canCreate = can(user.role, 'service_rates', 'C');
@@ -82,7 +98,7 @@ export function RateCardsScreen() {
 
   function resetForm() {
     setEditingId(null);
-    setValidFrom(todayInKarachi());
+    setValidFrom(todayInRiyadh());
     setValidTo('');
     setNote('');
     setPrices({});
@@ -164,15 +180,8 @@ export function RateCardsScreen() {
     <section className="kz-stack">
       <div className="kz-page-head kz-page-action-head">
         <div>
-          <h1>{messages.en.common.rateCards}</h1>
-          <p>
-            The price an airline pays for each meal and snack, for a range of dates. A request uses
-            the card that covers its service date. The airline pays for at least the minimum
-            portions.
-          </p>
-          <p lang="ur" dir="rtl">
-            {messages.ur.common.rateCards}
-          </p>
+          <h1>{common.menuRateCards}</h1>
+          <p>{t.intro}</p>
         </div>
         {canCreate ? (
           <button
@@ -186,15 +195,15 @@ export function RateCardsScreen() {
               setDialogOpen(true);
             }}
           >
-            New rate card
+            {t.newRateCard}
           </button>
         ) : null}
       </div>
       <div className="kz-workspace kz-workspace-single">
         {showForm ? (
           <FormDialog
-            buttonLabel="New rate card"
-            title={editingId ? 'Edit draft' : 'New rate card'}
+            buttonLabel={t.newRateCard}
+            title={editingId ? t.editDraft : t.newRateCard}
             showTrigger={false}
             isOpen={dialogOpen}
             onOpenChange={setDialogOpen}
@@ -208,7 +217,7 @@ export function RateCardsScreen() {
                   void run(
                     () =>
                       editingId ? api.updateRateCard(editingId, input) : api.createRateCard(input),
-                    (card) => `${card.number} is saved as a draft.`,
+                    (card) => fill(t.savedAsDraft, { number: card.number }),
                   ).then((card) => {
                     if (card) {
                       resetForm();
@@ -217,7 +226,7 @@ export function RateCardsScreen() {
                   });
                 }}
               >
-                <Field label="Airline">
+                <Field label={t.airline}>
                   <select
                     value={airlineId}
                     onChange={(event) => setAirlineId(event.target.value)}
@@ -230,7 +239,7 @@ export function RateCardsScreen() {
                     ))}
                   </select>
                 </Field>
-                <Field label="Applies from" hint="Shown as DD/MM/YYYY.">
+                <Field label={t.appliesFrom} hint={t.appliesFromHint}>
                   <input
                     type="date"
                     value={validFrom}
@@ -238,18 +247,18 @@ export function RateCardsScreen() {
                     required
                   />
                 </Field>
-                <Field label="Applies until" hint="Leave empty if it has no end date yet.">
+                <Field label={t.appliesUntil} hint={t.appliesUntilHint}>
                   <input
                     type="date"
                     value={validTo}
                     onChange={(event) => setValidTo(event.target.value)}
                   />
                 </Field>
-                <Field label="Note">
+                <Field label={t.note}>
                   <input
                     value={note}
                     maxLength={300}
-                    placeholder="Optional"
+                    placeholder={t.optional}
                     onChange={(event) => setNote(event.target.value)}
                   />
                 </Field>
@@ -257,9 +266,9 @@ export function RateCardsScreen() {
                   <table className="kz-table">
                     <thead>
                       <tr>
-                        <th>Item</th>
-                        <th>Price (PKR)</th>
-                        <th>Minimum portions</th>
+                        <th>{t.item}</th>
+                        <th>{t.pricePkr}</th>
+                        <th>{t.minimumPortions}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -267,12 +276,15 @@ export function RateCardsScreen() {
                         <tr key={recipe.id}>
                           <td>
                             {recipe.name}
-                            <span className="kz-help"> · {RECIPE_KIND_LABELS[recipe.kind]}</span>
+                            <span className="kz-help">
+                              {' '}
+                              · {label(RECIPE_KIND_LABELS[recipe.kind])}
+                            </span>
                           </td>
                           <td>
                             <input
                               inputMode="decimal"
-                              aria-label={`Price of ${recipe.name}`}
+                              aria-label={fill(t.priceOf, { name: recipe.name })}
                               value={prices[recipe.id]?.unitPrice ?? ''}
                               onChange={(event) =>
                                 setPrice(recipe.id, { unitPrice: event.target.value })
@@ -285,7 +297,7 @@ export function RateCardsScreen() {
                               min={0}
                               step={1}
                               inputMode="numeric"
-                              aria-label={`Minimum portions of ${recipe.name}`}
+                              aria-label={fill(t.minimumOf, { name: recipe.name })}
                               value={prices[recipe.id]?.minimumQuantity ?? ''}
                               onChange={(event) =>
                                 setPrice(recipe.id, { minimumQuantity: event.target.value })
@@ -297,8 +309,8 @@ export function RateCardsScreen() {
                     </tbody>
                   </table>
                 </div>
-                {recipes.length === 0 ? <p>Approve a recipe before you price it.</p> : null}
-                <p className="kz-help">Items left without a price are not on this card.</p>
+                {recipes.length === 0 ? <p>{t.approveRecipeFirst}</p> : null}
+                <p className="kz-help">{t.unpricedNotOnCard}</p>
                 {error ? (
                   <p className="kz-error" role="alert">
                     {error}
@@ -310,7 +322,7 @@ export function RateCardsScreen() {
                     type="submit"
                     disabled={busy || airlines.length === 0 || recipes.length === 0}
                   >
-                    {busy ? 'Saving' : 'Save draft'}
+                    {busy ? t.saving : t.saveDraft}
                   </button>
                   {editingId ? (
                     <button
@@ -321,164 +333,236 @@ export function RateCardsScreen() {
                         setDialogOpen(false);
                       }}
                     >
-                      Stop editing
+                      {t.stopEditing}
                     </button>
                   ) : null}
                 </div>
-                {airlines.length === 0 ? <p>Open an airline account first.</p> : null}
+                {airlines.length === 0 ? <p>{t.openAirlineFirst}</p> : null}
               </form>
             )}
           </FormDialog>
         ) : null}
         <div className="kz-stack">
-          <div className="kz-panel kz-table-wrap">
-            <h2>Cards</h2>
-            {cards.length === 0 ? <p className="kz-empty">No rate cards yet.</p> : null}
-            {cards.length > 0 ? (
-              <table className="kz-table">
-                <thead>
-                  <tr>
-                    <th>Number</th>
-                    <th>Airline</th>
-                    <th>Applies</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {cards.map((card) => (
-                    <tr key={card.id}>
-                      <td>
-                        <a
-                          href={`#${card.id}`}
-                          aria-current={card.id === selectedId ? 'true' : undefined}
-                          onClick={(event) => {
-                            event.preventDefault();
-                            setSelectedId(card.id);
-                          }}
-                        >
-                          {card.number}
-                        </a>
-                      </td>
-                      <td>{card.airlineName}</td>
-                      <td>{periodLabel(card)}</td>
-                      <td>
-                        <span className="kz-status" data-tone={rateCardStatusTone(card.status)}>
-                          {RATE_CARD_STATUS_LABELS[card.status]}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : null}
-          </div>
-          {selected ? (
-            <div className="kz-panel kz-stack">
-              <h2>
-                {selected.number} · {selected.airlineName}
-              </h2>
-              <p>
-                <span className="kz-status" data-tone={rateCardStatusTone(selected.status)}>
-                  {RATE_CARD_STATUS_LABELS[selected.status]}
-                </span>
-                {' · '}
-                {periodLabel(selected)}
-                {selected.approvedByName ? ` · approved by ${selected.approvedByName}` : ''}
-              </p>
-              {selected.note ? <p>{selected.note}</p> : null}
-              <div className="kz-table-wrap">
+          <StatusTabs
+            tabs={[
+              { key: 'cards', label: t.cards, count: cards.length },
+              {
+                key: 'terms',
+                label: t.paymentTermsTab,
+                count: new Set(cards.map((card) => card.airlineId)).size,
+              },
+            ]}
+            active={view}
+            label={t.cards}
+            onChange={(key) => setView(key as 'cards' | 'terms')}
+          />
+          {view === 'cards' ? (
+            <div className="kz-panel kz-table-wrap kz-stack">
+              <label className="kz-field">
+                <span className="kz-field-label">{t.search}</span>
+                <input
+                  type="search"
+                  value={search}
+                  placeholder={t.searchPlaceholder}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    page.setPage(1);
+                  }}
+                />
+              </label>
+              {cards.length === 0 ? <p className="kz-empty">{t.noCards}</p> : null}
+              {page.rows.length > 0 ? (
                 <table className="kz-table">
                   <thead>
                     <tr>
-                      <th>Item</th>
-                      <th>Price</th>
-                      <th>Minimum portions</th>
+                      <th>{t.number}</th>
+                      <th>{t.airline}</th>
+                      <th>{t.applies}</th>
+                      <th>{t.status}</th>
+                      <th className="kz-row-action">{t.action}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {selected.lines.map((line) => (
-                      <tr key={line.recipeId}>
-                        <td>{line.recipeName}</td>
-                        <td>{line.unitPrice} PKR</td>
-                        <td>{line.minimumQuantity}</td>
-                      </tr>
-                    ))}
+                    {page.rows.map((card) => {
+                      const waiting = card.status === 'DRAFT' && canDecide;
+                      return (
+                        <tr
+                          key={card.id}
+                          className="kz-row-clickable"
+                          onClick={() => {
+                            setSelectedId(card.id);
+                            setError('');
+                            setSaved('');
+                            setDetailOpen(true);
+                          }}
+                        >
+                          <td>
+                            <strong>{card.number}</strong>
+                          </td>
+                          <td>{card.airlineName}</td>
+                          <td>{periodLabel(card, t)}</td>
+                          <td>
+                            <span className="kz-status" data-tone={rateCardStatusTone(card.status)}>
+                              {label(RATE_CARD_STATUS_LABELS[card.status])}
+                            </span>
+                          </td>
+                          <td className="kz-row-action">
+                            <button
+                              type="button"
+                              className={waiting ? 'kz-button' : 'kz-button-quiet'}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setSelectedId(card.id);
+                                setError('');
+                                setSaved('');
+                                setDetailOpen(true);
+                              }}
+                            >
+                              {waiting ? t.reviewApprove : t.open}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
-              </div>
-              {selected.status === 'DRAFT' ? (
-                <div className="kz-actions">
-                  {canEdit ? (
-                    <button
-                      type="button"
-                      className="kz-button-quiet"
-                      onClick={() => {
-                        openDraft(selected);
-                        setDialogOpen(true);
-                      }}
-                    >
-                      Edit draft
-                    </button>
-                  ) : null}
-                  {canDecide ? (
-                    <button
-                      type="button"
-                      className="kz-button"
-                      disabled={busy}
-                      onClick={() =>
-                        void run(
-                          () => api.approveRateCard(selected.id),
-                          (card) => `${card.number} is approved.`,
-                        )
-                      }
-                    >
-                      Approve
-                    </button>
-                  ) : null}
-                </div>
               ) : null}
-              {selected.status === 'APPROVED' && canDecide ? (
-                <div className="kz-actions">
-                  <Field label="Last day it applies" hint="Days already past keep their prices.">
-                    <input
-                      type="date"
-                      value={endOn}
-                      min={todayInKarachi()}
-                      onChange={(event) => setEndOn(event.target.value)}
-                    />
-                  </Field>
-                  <button
-                    type="button"
-                    className="kz-button-quiet"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(
-                        () => api.endRateCard(selected.id, endOn),
-                        (card) => `${card.number} now ends on ${formatDisplayDate(endOn)}.`,
-                      )
-                    }
-                  >
-                    End card
-                  </button>
-                </div>
-              ) : null}
+              <Pagination
+                page={page.page}
+                pageCount={page.pageCount}
+                total={page.total}
+                from={page.from}
+                to={page.to}
+                onPage={page.setPage}
+                labels={common}
+              />
+              {saved && !detailOpen ? <p role="status">{saved}</p> : null}
             </div>
-          ) : null}
-          {error ? (
-            <p className="kz-error" role="alert">
-              {error}
-            </p>
-          ) : null}
-          {saved ? <p>{saved}</p> : null}
+          ) : (
+            <AirlineTermsPanel role={user.role} setUser={setUser} />
+          )}
+          <FormDialog
+            buttonLabel={selected?.number ?? ''}
+            title={selected ? `${selected.number} · ${selected.airlineName}` : ''}
+            showTrigger={false}
+            isOpen={detailOpen && selected !== null}
+            onOpenChange={setDetailOpen}
+          >
+            {() => (
+              <>
+                {selected ? (
+                  <div className="kz-order kz-stack">
+                    <p>
+                      <span className="kz-status" data-tone={rateCardStatusTone(selected.status)}>
+                        {label(RATE_CARD_STATUS_LABELS[selected.status])}
+                      </span>
+                      {' · '}
+                      {periodLabel(selected, t)}
+                      {selected.approvedByName
+                        ? ` · ${fill(t.approvedBy, { name: selected.approvedByName })}`
+                        : ''}
+                    </p>
+                    {selected.note ? <p>{selected.note}</p> : null}
+                    <div className="kz-table-wrap">
+                      <table className="kz-table">
+                        <thead>
+                          <tr>
+                            <th>{t.item}</th>
+                            <th>{t.price}</th>
+                            <th>{t.minimumPortions}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {selected.lines.map((line) => (
+                            <tr key={line.recipeId}>
+                              <td>{line.recipeName}</td>
+                              <td>{line.unitPrice} SAR</td>
+                              <td>{line.minimumQuantity}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {selected.status === 'DRAFT' ? (
+                      <div className="kz-actions">
+                        {canEdit ? (
+                          <button
+                            type="button"
+                            className="kz-button-quiet"
+                            onClick={() => {
+                              openDraft(selected);
+                              setDialogOpen(true);
+                            }}
+                          >
+                            {t.editDraft}
+                          </button>
+                        ) : null}
+                        {canDecide ? (
+                          <button
+                            type="button"
+                            className="kz-button"
+                            disabled={busy}
+                            onClick={() =>
+                              void run(
+                                () => api.approveRateCard(selected.id),
+                                (card) => fill(t.approved, { number: card.number }),
+                              )
+                            }
+                          >
+                            {t.approve}
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    {selected.status === 'APPROVED' && canDecide ? (
+                      <div className="kz-actions">
+                        <Field label={t.lastDay} hint={t.lastDayHint}>
+                          <input
+                            type="date"
+                            value={endOn}
+                            min={todayInRiyadh()}
+                            onChange={(event) => setEndOn(event.target.value)}
+                          />
+                        </Field>
+                        <button
+                          type="button"
+                          className="kz-button-quiet"
+                          disabled={busy}
+                          onClick={() =>
+                            void run(
+                              () => api.endRateCard(selected.id, endOn),
+                              (card) =>
+                                fill(t.endsOn, {
+                                  number: card.number,
+                                  date: formatDisplayDate(endOn),
+                                }),
+                            )
+                          }
+                        >
+                          {t.endCard}
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+                {error ? (
+                  <p className="kz-error" role="alert">
+                    {error}
+                  </p>
+                ) : null}
+                {saved ? <p className="kz-order-saved">{saved}</p> : null}
+              </>
+            )}
+          </FormDialog>
         </div>
       </div>
     </section>
   );
 }
 
-function periodLabel(card: RateCardRecord): string {
+function periodLabel(card: RateCardRecord, t: { periodRange: string; periodOpen: string }): string {
   const from = formatDisplayDate(card.validFrom);
   return card.validTo
-    ? `${from} to ${formatDisplayDate(card.validTo)}`
-    : `From ${from}, no end date`;
+    ? fill(t.periodRange, { from, to: formatDisplayDate(card.validTo) })
+    : fill(t.periodOpen, { from });
 }
