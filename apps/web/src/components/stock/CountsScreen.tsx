@@ -8,7 +8,7 @@ import {
   can,
   countStatusTone,
   formatDisplayDate,
-  todayInKarachi,
+  todayInRiyadh,
 } from '@knazawy/shared';
 import type {
   ItemRecord,
@@ -37,7 +37,7 @@ export function CountsScreen() {
   const [counts, setCounts] = useState<StockCountRecord[]>([]);
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [locationId, setLocationId] = useState('');
-  const [countedOn, setCountedOn] = useState(todayInKarachi());
+  const [countedOn, setCountedOn] = useState(todayInRiyadh());
   const [note, setNote] = useState('');
   const [counted, setCounted] = useState<Record<string, string>>({});
   const [extras, setExtras] = useState<string[]>([]);

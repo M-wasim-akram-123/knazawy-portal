@@ -7,7 +7,7 @@ import type { CSSProperties } from 'react';
  */
 export function KaramLoader({
   label,
-  logoSrc = '/karam-dome-mark.png',
+  logoSrc = '/logo-mark.png',
   size = 88,
   fullPage = false,
 }: {

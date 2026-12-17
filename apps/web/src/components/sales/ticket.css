@@ -1,0 +1,621 @@
+/* The open bill, drawn as an order ticket: header, dish rows, receipt footer. */
+
+.kz-ticket {
+  --tk-gold: #c9a35a;
+  --tk-gold-deep: #a9823c;
+  --tk-amber: #d98a1c;
+  --tk-blue: #3d7bd9;
+  --tk-red: #c8483b;
+  background: #fffdf8;
+}
+
+.kz-ticket svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
+
+.kz-ticket kbd {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(61, 56, 49, 0.08);
+  color: inherit;
+  font: 600 10px/1.4 var(--kz-font);
+  opacity: 0.75;
+}
+
+/* Header ------------------------------------------------------------------------------- */
+
+.kz-ticket-head {
+  display: grid;
+  gap: 10px;
+  padding: 16px 16px 14px;
+  border-bottom: 1px dashed #e4d9c3;
+  background: linear-gradient(180deg, #fbf4e5, #fffdf8);
+}
+
+.kz-ticket-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.kz-ticket-title h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--kz-ink);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kz-ticket-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #e3c785, var(--tk-gold));
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(169, 130, 60, 0.3);
+}
+
+.kz-ticket-icon svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2;
+}
+
+.kz-ticket-status {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e5f0ff;
+  color: #2c5fae;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.kz-ticket-status[data-status='BILLED'] {
+  background: #e3f4e8;
+  color: #2c7a45;
+}
+
+.kz-ticket-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kz-ticket-pills span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid #ebe1cd;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--kz-ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.kz-ticket-pills span:first-child {
+  border-color: transparent;
+  background: var(--kz-deep);
+  color: #f6ecd6;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Kitchen strip ------------------------------------------------------------------------ */
+
+.kz-ticket-kitchen {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 14px 0;
+  padding: 9px 12px;
+  border: 1px solid #f2d39d;
+  border-radius: 12px;
+  background: #fff6e4;
+  color: #8a5a12;
+  font: 600 13px/1.3 var(--kz-font);
+  text-align: start;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.kz-ticket-kitchen:hover:not(:disabled) {
+  background: #ffefcf;
+}
+
+.kz-ticket-kitchen span:nth-child(2) {
+  flex: 1 1 auto;
+}
+
+.kz-ticket-kitchen strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--tk-amber);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.kz-ticket-kitchen strong kbd {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.kz-ticket-kitchen-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tk-amber);
+  box-shadow: 0 0 0 0 rgba(217, 138, 28, 0.5);
+  animation: kz-ticket-pulse 1.6s ease infinite;
+}
+
+@keyframes kz-ticket-pulse {
+  70% {
+    box-shadow: 0 0 0 7px rgba(217, 138, 28, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(217, 138, 28, 0);
+  }
+}
+
+.kz-ticket-allsent {
+  margin: 10px 14px 0;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: #eef4ff;
+  color: #2c5fae;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Dish rows ---------------------------------------------------------------------------- */
+
+.kz-till-check .kz-ticket-lines {
+  flex: 1 1 auto;
+  min-height: 200px;
+  padding: 6px 14px 10px;
+}
+
+.kz-ticket-lines ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kz-ticket-empty {
+  margin: 28px 0;
+  color: var(--kz-ink-soft);
+  font-size: 13px;
+  text-align: center;
+}
+
+.kz-ticket-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 26px;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 2px;
+  border-bottom: 1px dashed #ece3d2;
+  animation: kz-ticket-in 0.25s ease;
+}
+
+.kz-ticket-line:last-child {
+  border-bottom: 0;
+}
+
+@keyframes kz-ticket-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.kz-ticket-qty {
+  display: inline-grid;
+  grid-template-columns: 26px 24px 26px;
+  align-items: center;
+  height: 30px;
+  border: 1px solid #e6dcc8;
+  border-radius: 999px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.kz-ticket-qty button {
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--kz-ink);
+  font: 700 15px/1 var(--kz-font);
+  cursor: pointer;
+}
+
+.kz-ticket-qty button:hover:not(:disabled) {
+  background: #f6eedd;
+}
+
+.kz-ticket-qty button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.kz-ticket-qty span {
+  color: var(--kz-ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-ticket-qty-fixed {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #f3efe7;
+  color: var(--kz-ink-soft);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-ticket-info {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.kz-ticket-info strong {
+  overflow: hidden;
+  color: var(--kz-ink);
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kz-ticket-info > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--tk-amber);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kz-ticket-info em {
+  overflow: hidden;
+  color: var(--kz-ink-soft);
+  font-style: normal;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.kz-ticket-info em::before {
+  content: '·';
+  margin-inline-end: 6px;
+}
+
+.kz-ticket-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.kz-ticket-line[data-status='SENT'] .kz-ticket-info > span {
+  color: var(--tk-blue);
+}
+
+.kz-ticket-line[data-status='VOIDED'] {
+  opacity: 0.55;
+}
+
+.kz-ticket-line[data-status='VOIDED'] .kz-ticket-info > span {
+  color: var(--tk-red);
+}
+
+.kz-ticket-line[data-status='VOIDED'] .kz-ticket-info strong {
+  text-decoration: line-through;
+}
+
+.kz-ticket-note {
+  color: var(--kz-ink-soft);
+  font-size: 11.5px;
+  font-style: italic;
+}
+
+.kz-ticket-amount {
+  display: grid;
+  justify-items: end;
+  color: var(--kz-ink);
+  font-size: 14.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.kz-ticket-amount small {
+  color: #2c7a45;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.kz-ticket-remove {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #b9ad97;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.kz-ticket-remove:hover:not(:disabled) {
+  background: #fdeceb;
+  color: var(--tk-red);
+}
+
+/* Footer ------------------------------------------------------------------------------- */
+
+.kz-ticket-foot {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border-top: 1px dashed #e4d9c3;
+  background: #fbf7ef;
+}
+
+.kz-ticket-sums {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.kz-ticket-sums > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.kz-ticket-sums dt {
+  color: var(--kz-ink-soft);
+}
+
+.kz-ticket-sums dt small {
+  font-size: 11.5px;
+  opacity: 0.8;
+}
+
+.kz-ticket-sums dd {
+  margin: 0;
+  color: var(--kz-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.kz-ticket-minus {
+  color: #2c7a45 !important;
+}
+
+.kz-ticket-discount-tag {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 10px;
+  border: 1px dashed #9fcfae;
+  border-radius: 999px;
+  background: #eef8f1;
+  color: #2c7a45;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.kz-ticket-discount-tag small {
+  color: var(--kz-ink-soft);
+  font-weight: 500;
+}
+
+.kz-ticket-discount-tag button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #2c7a45;
+  font: 700 13px/1 var(--kz-font);
+  cursor: pointer;
+}
+
+.kz-ticket-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.kz-ticket-tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid #e6dcc8;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--kz-ink);
+  font: 600 13px/1 var(--kz-font);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.1s ease;
+}
+
+.kz-ticket-tools button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kz-ticket-tools button:hover:not(:disabled) {
+  border-color: var(--tk-gold);
+  background: #fdf7ea;
+}
+
+.kz-ticket-tools button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.kz-ticket-tools button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.kz-ticket-tools svg {
+  color: var(--tk-gold-deep);
+}
+
+.kz-ticket-settle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #dcbc74 0%, var(--tk-gold) 45%, var(--tk-gold-deep) 100%);
+  color: #fff;
+  font: 700 16px/1 var(--kz-font);
+  box-shadow:
+    0 12px 24px rgba(169, 130, 60, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition:
+    filter 0.15s ease,
+    transform 0.1s ease;
+}
+
+.kz-ticket-settle span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kz-ticket-settle kbd {
+  background: rgba(255, 255, 255, 0.25);
+  opacity: 1;
+}
+
+.kz-ticket-settle strong {
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.kz-ticket-settle strong small {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.kz-ticket-settle:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.kz-ticket-settle:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.kz-ticket-settle:disabled {
+  background: #e6dfd2;
+  color: #9a907f;
+  box-shadow: none;
+  cursor: default;
+}
+
+.kz-ticket-minor {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+
+.kz-ticket-minor button {
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--kz-ink-soft);
+  font: 600 12.5px/1.2 var(--kz-font);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.kz-ticket-minor button:hover:not(:disabled) {
+  color: var(--kz-ink);
+  text-decoration-color: currentColor;
+}
+
+.kz-ticket-minor button[data-tone='problem'] {
+  color: var(--tk-red);
+}
+
+.kz-ticket-minor button:disabled {
+  opacity: 0.45;
+}
+
+.kz-ticket .kz-till-messages {
+  top: 104px;
+}
+
+@media (max-width: 720px) {
+  .kz-ticket kbd {
+    display: none;
+  }
+}

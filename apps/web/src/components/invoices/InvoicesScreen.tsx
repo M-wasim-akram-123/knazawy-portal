@@ -11,10 +11,10 @@ import {
   canIssueInvoice,
   canRaiseInvoice,
   formatDisplayDate,
-  formatKarachiDateTime,
+  formatRiyadhDateTime,
   invoiceStatusTone,
   isOverdue,
-  todayInKarachi,
+  todayInRiyadh,
   type InvoiceRecord,
   type BillableRequestOption,
   type RecipeRecord,
@@ -24,6 +24,7 @@ import {
   KaramLoader,
   Pagination,
   RequestFilters,
+  StatusTabs,
   usePage,
   useRequestFilters,
 } from '@knazawy/ui-shell';
@@ -41,6 +42,8 @@ interface ManualLineDraft {
   quantity: string;
   unitPrice: string;
 }
+
+type InvoiceQueue = 'overdue' | 'due' | 'paid' | 'credits' | 'all';
 
 export function InvoicesScreen() {
   const t = useCopy(staffInvoicesCopy);
@@ -66,7 +69,24 @@ export function InvoicesScreen() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [kind, setKind] = useState('ALL');
-  const filters = useRequestFilters(invoices, invoiceSearchText);
+  const [queue, setQueue] = useState<InvoiceQueue>('all');
+  const today = todayInRiyadh();
+  const queueOf = (invoice: (typeof invoices)[number]): InvoiceQueue => {
+    if (invoice.kind !== 'INVOICE') return 'credits';
+    if (Number(invoice.amountDue) <= 0) return 'paid';
+    return invoice.dueOn && isOverdue(invoice.dueOn, today, invoice.amountDue) ? 'overdue' : 'due';
+  };
+  const queueCounts = useMemo(() => {
+    const out = { overdue: 0, due: 0, paid: 0, credits: 0, all: invoices.length };
+    for (const invoice of invoices) out[queueOf(invoice)] += 1;
+    return out;
+    // queueOf only reads today, which is fixed for the page's life.
+  }, [invoices]);
+  const queueRows = useMemo(
+    () => (queue === 'all' ? invoices : invoices.filter((invoice) => queueOf(invoice) === queue)),
+    [invoices, queue],
+  );
+  const filters = useRequestFilters(queueRows, invoiceSearchText);
   const shownInvoices = useMemo(
     () =>
       kind === 'ALL' ? filters.shown : filters.shown.filter((invoice) => invoice.kind === kind),
@@ -161,11 +181,20 @@ export function InvoicesScreen() {
     );
   }
 
+  function openInvoice(id: string) {
+    setSelectedId(id);
+    setDetailOpen(true);
+    setCredits({});
+    setReason('');
+    setSaved('');
+    setError('');
+  }
+
   return (
     <section className="kz-stack">
       <div className="kz-page-head kz-page-action-head">
         <div>
-          <h1>{common.invoices}</h1>
+          <h1>{common.menuInvoices}</h1>
           <p>{t.intro}</p>
         </div>
         {raiser ? (
@@ -375,8 +404,24 @@ export function InvoicesScreen() {
           )}
         </FormDialog>
       ) : null}
-      <div className="kz-panel kz-table-wrap">
-        <h2>{common.invoices}</h2>
+      <div className="kz-panel kz-table-wrap kz-stack">
+        <StatusTabs
+          tabs={[
+            { key: 'overdue', label: t.tabOverdue, count: queueCounts.overdue, tone: 'attention' },
+            { key: 'due', label: t.tabDue, count: queueCounts.due },
+            { key: 'paid', label: t.tabPaid, count: queueCounts.paid },
+            { key: 'credits', label: t.tabCredits, count: queueCounts.credits },
+            { key: 'all', label: t.tabAll, count: queueCounts.all },
+          ]}
+          active={queue}
+          label={t.queueLabel}
+          onChange={(key) => {
+            setQueue(key as InvoiceQueue);
+            filters.clear();
+            setKind('ALL');
+            page.setPage(1);
+          }}
+        />
         <RequestFilters
           filters={filters}
           copy={t}
@@ -423,6 +468,7 @@ export function InvoicesScreen() {
                 <th>{t.total}</th>
                 <th>{t.dueDate}</th>
                 <th>{t.status}</th>
+                <th className="kz-row-action">{t.action}</th>
               </tr>
             </thead>
             <tbody>
@@ -431,24 +477,10 @@ export function InvoicesScreen() {
                   key={invoice.id}
                   className="kz-row-clickable"
                   aria-selected={invoice.id === selectedId}
-                  onClick={() => {
-                    setSelectedId(invoice.id);
-                    setDetailOpen(true);
-                    setCredits({});
-                    setReason('');
-                    setSaved('');
-                    setError('');
-                  }}
+                  onClick={() => openInvoice(invoice.id)}
                 >
                   <td>
-                    {/* The number stays a link so the row can be reached and opened from the keyboard. */}
-                    <a
-                      href={`#${invoice.id}`}
-                      aria-current={invoice.id === selectedId ? 'true' : undefined}
-                      onClick={(event) => event.preventDefault()}
-                    >
-                      {invoice.number}
-                    </a>
+                    <strong>{invoice.number}</strong>
                   </td>
                   <td>{invoice.airlineName}</td>
                   <td>{label(INVOICE_KIND_LABELS[invoice.kind])}</td>
@@ -460,14 +492,14 @@ export function InvoicesScreen() {
                         })
                       : t.oneOff}
                   </td>
-                  <td>{invoice.serviceDate ? formatDisplayDate(invoice.serviceDate) : '-'}</td>
+                  <td>{invoice.serviceDate ? formatDisplayDate(invoice.serviceDate) : '—'}</td>
                   <td>{fill(t.pkr, { amount: invoice.total })}</td>
                   <td>
                     {invoice.dueOn ? (
                       <span
                         className="kz-status"
                         data-tone={
-                          isOverdue(invoice.dueOn, todayInKarachi(), invoice.amountDue)
+                          isOverdue(invoice.dueOn, todayInRiyadh(), invoice.amountDue)
                             ? 'problem'
                             : 'draft'
                         }
@@ -475,13 +507,25 @@ export function InvoicesScreen() {
                         {formatDisplayDate(invoice.dueOn)}
                       </span>
                     ) : (
-                      '-'
+                      '—'
                     )}
                   </td>
                   <td>
                     <span className="kz-status" data-tone={invoiceStatusTone(invoice.status)}>
                       {label(INVOICE_STATUS_LABELS[invoice.status])}
                     </span>
+                  </td>
+                  <td className="kz-row-action">
+                    <button
+                      type="button"
+                      className="kz-button-quiet"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        openInvoice(invoice.id);
+                      }}
+                    >
+                      {t.open}
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -593,7 +637,7 @@ function InvoiceDetail({
   const canCredit = invoice.kind === 'INVOICE' && invoice.status === 'ISSUED' && raiser;
   const canIssue = invoice.status === 'DRAFT' && issuer;
   const overdue =
-    invoice.dueOn !== null && isOverdue(invoice.dueOn, todayInKarachi(), invoice.amountDue);
+    invoice.dueOn !== null && isOverdue(invoice.dueOn, todayInRiyadh(), invoice.amountDue);
 
   return (
     <>
@@ -669,7 +713,7 @@ function InvoiceDetail({
         </div>
         <div>
           <dt>{t.issuedAt}</dt>
-          <dd>{invoice.issuedAt ? formatKarachiDateTime(new Date(invoice.issuedAt)) : '—'}</dd>
+          <dd>{invoice.issuedAt ? formatRiyadhDateTime(new Date(invoice.issuedAt)) : '—'}</dd>
         </div>
         {invoice.airlineTaxNumber ? (
           <div>

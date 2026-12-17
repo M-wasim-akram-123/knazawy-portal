@@ -319,7 +319,7 @@ export interface RoomStayRecord {
   checkedInAt: string;
   checkedOutAt: string | null;
   guests: GuestCounts;
-  /** The agreed check-out time, HH:MM in Karachi, on the stay's check-out date. */
+  /** The agreed check-out time, HH:MM in Riyadh, on the stay's check-out date. */
   checkOutTime: string;
   /** The instant the guest is due out. */
   plannedCheckOutAt: string;
@@ -354,7 +354,7 @@ export interface CheckInRoomInput {
   male: number;
   female: number;
   children: number;
-  /** HH:MM in Karachi. Noon when left out. */
+  /** HH:MM in Riyadh. Noon when left out. */
   checkOutTime?: string;
 }
 

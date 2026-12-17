@@ -6,27 +6,40 @@ import {
   ROOM_REQUEST_STATUS_LABELS,
   canRequestRooms,
   formatDisplayDate,
-  formatKarachiDateTime,
+  formatRiyadhDateTime,
   isRoomRequestEditable,
   nextRoomRequestStatus,
   roomNights,
+  roomRequestProgress,
   roomRequestStatusTone,
   stayTotal,
-  todayInKarachi,
+  todayInRiyadh,
   type BranchRecord,
   type RoomOfferRecord,
   type RoomRequestRecord,
 } from '@knazawy/shared';
 import {
+  ConfirmDialog,
   FormDialog,
   KaramLoader,
   Pagination,
+  ProgressSteps,
   RequestFilters,
+  StatusTabs,
   usePage,
   useRequestFilters,
 } from '@knazawy/ui-shell';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+
+type Queue = 'waiting' | 'accepted' | 'drafts' | 'closed' | 'all';
+
+const QUEUE_STATUSES: Record<Exclude<Queue, 'all'>, readonly RoomRequestRecord['status'][]> = {
+  waiting: ['SUBMITTED'],
+  accepted: ['ACCEPTED'],
+  drafts: ['DRAFT'],
+  closed: ['REJECTED', 'CANCELLED'],
+};
 
 import { Field } from '../../components/Field';
 import { fill, useChrome, useCommon, useCopy, useLabel } from '../../lib/i18n';
@@ -51,7 +64,7 @@ export function RoomRequestsScreen() {
   const [branchId, setBranchId] = useState('');
   const [requests, setRequests] = useState<RoomRequestRecord[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [checkIn, setCheckIn] = useState(todayInKarachi());
+  const [checkIn, setCheckIn] = useState(todayInRiyadh());
   const [checkOut, setCheckOut] = useState('');
   const [party, setParty] = useState('');
   const [note, setNote] = useState('');
@@ -62,7 +75,25 @@ export function RoomRequestsScreen() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
-  const filters = useRequestFilters(requests, requestSearchText);
+  const [queue, setQueue] = useState<Queue>('all');
+  const [cancelId, setCancelId] = useState<string | null>(null);
+  const counts = useMemo(() => {
+    const out = { waiting: 0, accepted: 0, drafts: 0, closed: 0, all: requests.length };
+    for (const row of requests) {
+      for (const [key, statuses] of Object.entries(QUEUE_STATUSES)) {
+        if (statuses.includes(row.status)) out[key as Exclude<Queue, 'all'>] += 1;
+      }
+    }
+    return out;
+  }, [requests]);
+  const queueRows = useMemo(
+    () =>
+      queue === 'all'
+        ? requests
+        : requests.filter((row) => QUEUE_STATUSES[queue].includes(row.status)),
+    [requests, queue],
+  );
+  const filters = useRequestFilters(queueRows, requestSearchText);
   const page = usePage(filters.shown, 10);
 
   function handleFailure(caught: unknown): void {
@@ -124,7 +155,7 @@ export function RoomRequestsScreen() {
 
   function resetForm(): void {
     setEditingId(null);
-    setCheckIn(todayInKarachi());
+    setCheckIn(todayInRiyadh());
     setCheckOut('');
     setParty('');
     setNote('');
@@ -195,6 +226,7 @@ export function RoomRequestsScreen() {
     setSaved('');
     try {
       const record = await api.cancelRoomRequest(id);
+      setCancelId(null);
       await reload();
       if (editingId === id) {
         resetForm();
@@ -202,6 +234,7 @@ export function RoomRequestsScreen() {
       }
       setSaved(fill(t.cancelled, { number: record.number }));
     } catch (caught: unknown) {
+      setCancelId(null);
       handleFailure(caught);
     } finally {
       setBusy(false);
@@ -275,7 +308,7 @@ export function RoomRequestsScreen() {
                   <input
                     type="date"
                     value={checkIn}
-                    min={todayInKarachi()}
+                    min={todayInRiyadh()}
                     onChange={(event) => setCheckIn(event.target.value)}
                     required
                   />
@@ -402,8 +435,39 @@ export function RoomRequestsScreen() {
           )}
         </FormDialog>
       ) : null}
-      <div className="kz-panel kz-table-wrap">
-        <h2>{t.yourRequests}</h2>
+      <ConfirmDialog
+        open={cancelId !== null}
+        title={t.cancelTitle}
+        confirmLabel={t.confirmCancelYes}
+        cancelLabel={t.back}
+        tone="danger"
+        busy={busy}
+        onConfirm={() => {
+          if (cancelId) void act(cancelId);
+        }}
+        onCancel={() => setCancelId(null)}
+      >
+        {fill(t.cancelConfirmPlain, {
+          number: requests.find((row) => row.id === cancelId)?.number ?? '',
+        })}
+      </ConfirmDialog>
+      <div className="kz-panel kz-table-wrap kz-stack">
+        <StatusTabs
+          tabs={[
+            { key: 'all', label: t.tabAll, count: counts.all },
+            { key: 'waiting', label: t.tabWaiting, count: counts.waiting },
+            { key: 'accepted', label: t.tabAccepted, count: counts.accepted },
+            { key: 'drafts', label: t.tabDrafts, count: counts.drafts, tone: 'attention' },
+            { key: 'closed', label: t.tabClosed, count: counts.closed },
+          ]}
+          active={queue}
+          label={t.queueLabel}
+          onChange={(key) => {
+            setQueue(key as Queue);
+            filters.clear();
+            page.setPage(1);
+          }}
+        />
         <RequestFilters
           filters={filters}
           copy={t}
@@ -413,11 +477,13 @@ export function RoomRequestsScreen() {
           onChange={() => page.setPage(1)}
           showAirline={false}
         />
-        {requests.length > 0 && filters.shown.length === 0 ? (
+        {queueRows.length > 0 && filters.shown.length === 0 ? (
           <p className="kz-empty">{t.noMatches}</p>
         ) : null}
         {requests.length === 0 ? (
           <p className="kz-empty">{t.empty}</p>
+        ) : queueRows.length === 0 ? (
+          <p className="kz-empty">{t.nothingHere}</p>
         ) : (
           <table className="kz-table">
             <thead>
@@ -482,7 +548,7 @@ export function RoomRequestsScreen() {
                           disabled={busy}
                           onClick={(event) => {
                             event.stopPropagation();
-                            void act(row.id);
+                            setCancelId(row.id);
                           }}
                         >
                           {t.cancel}
@@ -524,6 +590,13 @@ export function RoomRequestsScreen() {
                     {label(ROOM_REQUEST_STATUS_LABELS[selected.status])}
                   </span>
                 </div>
+
+                <ProgressSteps
+                  label={t.progressLabel}
+                  steps={roomRequestProgress(selected.status, selected.stays.length > 0).map(
+                    (step) => ({ ...step, label: label(step.label) }),
+                  )}
+                />
 
                 <dl className="kz-order-facts">
                   <div>
@@ -631,10 +704,10 @@ export function RoomRequestsScreen() {
                               <td>{stay.roomName}</td>
                               <td>{stay.floorName}</td>
                               <td>{stay.roomTypeName}</td>
-                              <td>{formatKarachiDateTime(new Date(stay.checkedInAt))}</td>
+                              <td>{formatRiyadhDateTime(new Date(stay.checkedInAt))}</td>
                               <td>
                                 {stay.checkedOutAt
-                                  ? formatKarachiDateTime(new Date(stay.checkedOutAt))
+                                  ? formatRiyadhDateTime(new Date(stay.checkedOutAt))
                                   : t.inRoom}
                               </td>
                             </tr>
@@ -653,7 +726,7 @@ export function RoomRequestsScreen() {
                           type="button"
                           className="kz-button-quiet kz-button-danger"
                           disabled={busy}
-                          onClick={() => void act(selected.id)}
+                          onClick={() => setCancelId(selected.id)}
                         >
                           {t.cancel}
                         </button>

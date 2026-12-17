@@ -1,0 +1,13 @@
+/* Archive is rare and destructive: a quiet text button beside "Open", never a matching box. */
+.kz-app .kz-table .kz-row-actions .kz-button-quiet.kz-recipe-archive {
+  min-width: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--kz-ink-soft);
+  font-weight: 500;
+}
+
+.kz-app .kz-table .kz-row-actions .kz-button-quiet.kz-recipe-archive:hover {
+  color: var(--kz-problem);
+  text-decoration: underline;
+}

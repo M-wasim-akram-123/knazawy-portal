@@ -5,7 +5,7 @@ import {
   buildRoomBoard,
   canViewRoomBoard,
   roomsToCheckIn,
-  todayInKarachi,
+  todayInRiyadh,
   type Actor,
   type RoomBoardRecord,
 } from '@knazawy/shared';
@@ -45,7 +45,7 @@ export class RoomBoardService {
     if (daysError) throw new BadRequestException(daysError);
 
     const now = new Date();
-    const today = todayInKarachi(now);
+    const today = todayInRiyadh(now);
     const from = query.from ? formatIsoDate(parseIsoDate(query.from)) : today;
     const until = addDays(from, days);
     // A room promised for tonight still counts as "next" when the window starts later.

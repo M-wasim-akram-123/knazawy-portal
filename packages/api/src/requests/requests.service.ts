@@ -10,7 +10,7 @@ import {
   nextRequestStatus,
   passengerTotal,
   previewCharges,
-  todayInKarachi,
+  todayInRiyadh,
   type Actor,
   type FulfilmentRecipe,
   type FulfilmentRecord,
@@ -674,7 +674,7 @@ function requestFields(input: ServiceRequestDto): RequestFields {
 
 function checkServiceDate(value: string): Date {
   const date = parseIsoDate(value);
-  if (formatIsoDate(date) < todayInKarachi()) {
+  if (formatIsoDate(date) < todayInRiyadh()) {
     throw new BadRequestException('Pick a service date from today on.');
   }
   return date;

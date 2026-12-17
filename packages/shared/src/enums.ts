@@ -18,6 +18,8 @@ export const ROLES = [
   'CHEF',
   'FINANCE_OFFICER',
   'ADMINISTRATOR',
+  'CASHIER',
+  'OUTLET_MANAGER',
 ] as const;
 
 export type Role = (typeof ROLES)[number];
@@ -115,6 +117,8 @@ export const AREAS = [
   'forecast',
   'branches',
   'users',
+  'pos',
+  'pos_setup',
 ] as const;
 
 export type Area = (typeof AREAS)[number];

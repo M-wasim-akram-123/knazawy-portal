@@ -9,31 +9,43 @@ import {
   checkOutTimeError,
   formatDisplayDate,
   guestCountsError,
-  formatKarachiDateTime,
+  formatRiyadhDateTime,
+  roomRequestProgress,
   roomRequestStatusTone,
   roomStayWindowError,
   roomsToCheckIn,
-  todayInKarachi,
+  todayInRiyadh,
   type CheckInRoomInput,
   type FreeRoomRecord,
   type RoomAvailabilityRecord,
   type RoomRequestRecord,
 } from '@knazawy/shared';
 import {
+  ConfirmDialog,
   FormDialog,
   KaramLoader,
   Pagination,
+  ProgressSteps,
   RequestFilters,
+  StatusTabs,
   usePage,
   useRequestFilters,
 } from '@knazawy/ui-shell';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { explainApiError } from '../../lib/explain';
 import { fill, useCopy, useCommon, useLabel } from '../../lib/i18n';
 import { api, readSessionUser } from '../../lib/session';
 import { Field } from '../master/Field';
+
+type Queue = 'waiting' | 'accepted' | 'closed' | 'all';
+
+const QUEUE_STATUSES: Record<Exclude<Queue, 'all'>, readonly RoomRequestRecord['status'][]> = {
+  waiting: ['SUBMITTED'],
+  accepted: ['ACCEPTED'],
+  closed: ['REJECTED', 'CANCELLED'],
+};
 
 /** What is typed for one room being checked in. Numbers stay text until the form is sent. */
 interface GuestInput {
@@ -61,7 +73,33 @@ export function RoomRequestsScreen() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [availability, setAvailability] = useState<RoomAvailabilityRecord | null>(null);
   const [availabilityError, setAvailabilityError] = useState('');
-  const filters = useRequestFilters(requests, requestSearchText);
+  const [queue, setQueue] = useState<Queue | null>(null);
+  const [rejecting, setRejecting] = useState(false);
+  const [confirmAccept, setConfirmAccept] = useState(false);
+
+  const counts = useMemo(() => {
+    const out = { waiting: 0, accepted: 0, closed: 0, all: requests.length };
+    for (const row of requests) {
+      for (const [key, statuses] of Object.entries(QUEUE_STATUSES)) {
+        if (statuses.includes(row.status)) out[key as Exclude<Queue, 'all'>] += 1;
+      }
+    }
+    return out;
+  }, [requests]);
+  const activeQueue: Queue = queue ?? (counts.waiting > 0 ? 'waiting' : 'all');
+  const queueRows = useMemo(() => {
+    const rows =
+      activeQueue === 'all'
+        ? [...requests]
+        : requests.filter((row) => QUEUE_STATUSES[activeQueue].includes(row.status));
+    return rows.sort((left, right) =>
+      activeQueue === 'waiting'
+        ? left.checkIn.localeCompare(right.checkIn)
+        : right.checkIn.localeCompare(left.checkIn),
+    );
+  }, [requests, activeQueue]);
+
+  const filters = useRequestFilters(queueRows, requestSearchText);
   const page = usePage(filters.shown, 10);
 
   useEffect(() => {
@@ -111,21 +149,21 @@ export function RoomRequestsScreen() {
   const canStay = canManageRoomStays(user.role);
   const selected = requests.find((row) => row.id === selectedId) ?? null;
   const windowHint =
-    selected && roomStayWindowError(todayInKarachi(), selected.checkIn, selected.checkOut)
-      ? todayInKarachi() < selected.checkIn
+    selected && roomStayWindowError(todayInRiyadh(), selected.checkIn, selected.checkOut)
+      ? todayInRiyadh() < selected.checkIn
         ? t.checkInOpensLater
         : t.stayEnded
       : null;
 
   // Rooms can be set aside any time until the stay ends; guests can only move in during the stay.
-  const stayEnded = selected !== null && todayInKarachi() >= selected.checkOut;
+  const stayEnded = selected !== null && todayInRiyadh() >= selected.checkOut;
 
   function loadFreeRooms(record: RoomRequestRecord | undefined, session: SessionUser): void {
     setFreeRooms([]);
     setPicked([]);
     setGuestInputs({});
     if (!record || record.status !== 'ACCEPTED' || !canManageRoomStays(session.role)) return;
-    if (todayInKarachi() >= record.checkOut) return;
+    if (todayInRiyadh() >= record.checkOut) return;
     api
       .freeRoomsForRequest(record.id)
       .then((rows) => setFreeRooms(rows))
@@ -148,9 +186,12 @@ export function RoomRequestsScreen() {
           : await api.rejectRoomRequest(selected.id, reason.trim());
       replace(record);
       setReason('');
+      setRejecting(false);
+      setConfirmAccept(false);
       setSaved(fill(action === 'accept' ? t.isAccepted : t.isRejected, { number: record.number }));
       if (user) loadFreeRooms(record, user);
     } catch (caught: unknown) {
+      setConfirmAccept(false);
       setError(explainApiError(caught, setUser));
     } finally {
       setBusy(false);
@@ -272,6 +313,17 @@ export function RoomRequestsScreen() {
     }
   }
 
+  function openRow(row: RoomRequestRecord): void {
+    setSelectedId(row.id);
+    setReason('');
+    setRejecting(false);
+    setConfirmAccept(false);
+    setSaved('');
+    setError('');
+    loadFreeRooms(row, user!);
+    setDetailOpen(true);
+  }
+
   function togglePick(roomId: string): void {
     setPicked((current) =>
       current.includes(roomId) ? current.filter((id) => id !== roomId) : [...current, roomId],
@@ -285,11 +337,25 @@ export function RoomRequestsScreen() {
   return (
     <section className="kz-stack">
       <div className="kz-page-head">
-        <h1>{common.roomRequests}</h1>
+        <h1>{common.menuRoomRequests}</h1>
         <p>{t.intro}</p>
       </div>
-      <div className="kz-panel kz-table-wrap">
-        <h2>{t.sentRequests}</h2>
+      <div className="kz-panel kz-table-wrap kz-stack">
+        <StatusTabs
+          tabs={[
+            { key: 'waiting', label: t.tabWaiting, count: counts.waiting, tone: 'attention' },
+            { key: 'accepted', label: t.tabAccepted, count: counts.accepted },
+            { key: 'closed', label: t.tabClosed, count: counts.closed },
+            { key: 'all', label: t.tabAll, count: counts.all },
+          ]}
+          active={activeQueue}
+          label={t.queueLabel}
+          onChange={(key) => {
+            setQueue(key as Queue);
+            filters.clear();
+            page.setPage(1);
+          }}
+        />
         <RequestFilters
           filters={filters}
           copy={t}
@@ -298,11 +364,11 @@ export function RoomRequestsScreen() {
           }
           onChange={() => page.setPage(1)}
         />
-        {requests.length > 0 && filters.shown.length === 0 ? (
+        {queueRows.length > 0 && filters.shown.length === 0 ? (
           <p className="kz-empty">{t.noMatches}</p>
         ) : null}
-        {requests.length === 0 ? (
-          <p className="kz-empty">{t.noRequests}</p>
+        {queueRows.length === 0 ? (
+          <p className="kz-empty">{activeQueue === 'waiting' ? t.nothingWaiting : t.noRequests}</p>
         ) : (
           <table className="kz-table">
             <thead>
@@ -313,6 +379,7 @@ export function RoomRequestsScreen() {
                 <th>{t.checkOutDate}</th>
                 <th>{t.roomsColumn}</th>
                 <th>{t.status}</th>
+                <th className="kz-row-action">{t.action}</th>
               </tr>
             </thead>
             <tbody>
@@ -321,24 +388,10 @@ export function RoomRequestsScreen() {
                   key={row.id}
                   className="kz-row-clickable"
                   aria-selected={row.id === selectedId}
-                  onClick={() => {
-                    setSelectedId(row.id);
-                    setReason('');
-                    setSaved('');
-                    setError('');
-                    loadFreeRooms(row, user);
-                    setDetailOpen(true);
-                  }}
+                  onClick={() => openRow(row)}
                 >
                   <td>
-                    {/* The number stays a link so the row can be reached and opened from the keyboard. */}
-                    <a
-                      href={`#${row.id}`}
-                      aria-current={row.id === selectedId ? 'true' : undefined}
-                      onClick={(event) => event.preventDefault()}
-                    >
-                      {row.number}
-                    </a>
+                    <strong>{row.number}</strong>
                   </td>
                   <td>{row.airlineName}</td>
                   <td>{formatDisplayDate(row.checkIn)}</td>
@@ -348,6 +401,20 @@ export function RoomRequestsScreen() {
                     <span className="kz-status" data-tone={roomRequestStatusTone(row.status)}>
                       {label(ROOM_REQUEST_STATUS_LABELS[row.status])}
                     </span>
+                  </td>
+                  <td className="kz-row-action">
+                    <button
+                      type="button"
+                      className={
+                        row.status === 'SUBMITTED' && canDecide ? 'kz-button' : 'kz-button-quiet'
+                      }
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        openRow(row);
+                      }}
+                    >
+                      {row.status === 'SUBMITTED' && canDecide ? t.reviewDecide : t.review}
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -372,7 +439,7 @@ export function RoomRequestsScreen() {
 
       <FormDialog
         buttonLabel={selected?.number ?? ''}
-        title={selected?.number ?? ''}
+        title={selected ? `${selected.number} · ${selected.airlineName}` : ''}
         showTrigger={false}
         isOpen={detailOpen && selected !== null}
         onOpenChange={(open) => {
@@ -389,6 +456,13 @@ export function RoomRequestsScreen() {
                   </span>
                   <strong className="kz-order-airline">{selected.airlineName}</strong>
                 </div>
+
+                <ProgressSteps
+                  label={t.status}
+                  steps={roomRequestProgress(selected.status, selected.stays.length > 0).map(
+                    (step) => ({ ...step, label: label(step.label) }),
+                  )}
+                />
 
                 <dl className="kz-order-facts">
                   <div>
@@ -698,9 +772,9 @@ export function RoomRequestsScreen() {
                                   children: stay.guests.children,
                                 })}
                               </td>
-                              <td>{formatKarachiDateTime(new Date(stay.checkedInAt))}</td>
+                              <td>{formatRiyadhDateTime(new Date(stay.checkedInAt))}</td>
                               <td>
-                                {formatKarachiDateTime(new Date(stay.plannedCheckOutAt))}
+                                {formatRiyadhDateTime(new Date(stay.plannedCheckOutAt))}
                                 {!stay.checkedOutAt && new Date(stay.plannedCheckOutAt) < new Date()
                                   ? ` · ${t.overdueMark}`
                                   : ''}
@@ -708,7 +782,7 @@ export function RoomRequestsScreen() {
                               <td>
                                 {stay.checkedOutAt ? (
                                   fill(t.outAt, {
-                                    time: formatKarachiDateTime(new Date(stay.checkedOutAt)),
+                                    time: formatRiyadhDateTime(new Date(stay.checkedOutAt)),
                                   })
                                 ) : canStay ? (
                                   <button
@@ -730,43 +804,6 @@ export function RoomRequestsScreen() {
                     </div>
                   </section>
                 ) : null}
-
-                {canDecide && selected.status === 'SUBMITTED' ? (
-                  <section className="kz-order-section kz-order-decision">
-                    <h3>{t.decisionTitle}</h3>
-                    {availability?.requestId === selected.id && !availability.canAccept ? (
-                      <p className="kz-order-warning">{t.roomsShortText}</p>
-                    ) : null}
-                    <Field label={t.reasonForRejecting} hint={t.rejectHint}>
-                      <input
-                        value={reason}
-                        maxLength={500}
-                        onChange={(event) => setReason(event.target.value)}
-                      />
-                    </Field>
-                    <div className="kz-order-actions">
-                      <button
-                        type="button"
-                        className="kz-button kz-button-outline"
-                        disabled={busy || reason.trim().length < 3}
-                        onClick={() => void decide('reject')}
-                      >
-                        {t.reject}
-                      </button>
-                      <button
-                        type="button"
-                        className="kz-button"
-                        disabled={
-                          busy ||
-                          (availability?.requestId === selected.id && !availability.canAccept)
-                        }
-                        onClick={() => void decide('accept')}
-                      >
-                        {t.accept}
-                      </button>
-                    </div>
-                  </section>
-                ) : null}
               </>
             ) : null}
             {error ? (
@@ -779,10 +816,155 @@ export function RoomRequestsScreen() {
                 {saved}
               </p>
             ) : null}
+            {selected ? (
+              <RoomDecisionBar
+                selected={selected}
+                canDecide={canDecide}
+                busy={busy}
+                rejecting={rejecting}
+                reason={reason}
+                roomsShort={
+                  availability?.requestId === selected.id ? !availability.canAccept : false
+                }
+                onReason={setReason}
+                onRejecting={setRejecting}
+                onReject={() => void decide('reject')}
+                onAccept={() => setConfirmAccept(true)}
+              />
+            ) : null}
+            {selected ? (
+              <ConfirmDialog
+                open={confirmAccept}
+                title={t.confirmAcceptTitle}
+                confirmLabel={t.confirmAccept}
+                cancelLabel={t.back}
+                busy={busy}
+                onConfirm={() => void decide('accept')}
+                onCancel={() => setConfirmAccept(false)}
+              >
+                {fill(t.confirmAcceptText, {
+                  number: selected.number,
+                  airline: selected.airlineName,
+                  rooms: selected.lines.reduce((sum, line) => sum + line.rooms, 0),
+                  from: formatDisplayDate(selected.checkIn),
+                  to: formatDisplayDate(selected.checkOut),
+                  total: selected.total,
+                })}
+              </ConfirmDialog>
+            ) : null}
           </div>
         )}
       </FormDialog>
     </section>
+  );
+}
+
+/** What can be done to an open room request now, at the foot of the pop-up. */
+function RoomDecisionBar({
+  selected,
+  canDecide,
+  busy,
+  rejecting,
+  reason,
+  roomsShort,
+  onReason,
+  onRejecting,
+  onReject,
+  onAccept,
+}: {
+  selected: RoomRequestRecord;
+  canDecide: boolean;
+  busy: boolean;
+  rejecting: boolean;
+  reason: string;
+  roomsShort: boolean;
+  onReason: (value: string) => void;
+  onRejecting: (value: boolean) => void;
+  onReject: () => void;
+  onAccept: () => void;
+}) {
+  const t = useCopy(staffRoomRequestsCopy);
+  const label = useLabel();
+
+  if (selected.status === 'SUBMITTED' && canDecide && rejecting) {
+    return (
+      <div className="kz-decision-bar">
+        <form
+          className="kz-decision-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onReject();
+          }}
+        >
+          <label className="kz-field">
+            <span className="kz-field-label">{t.rejectTitle}</span>
+            <textarea
+              rows={2}
+              value={reason}
+              maxLength={500}
+              placeholder={t.rejectPlaceholder}
+              autoFocus
+              onChange={(event) => onReason(event.target.value)}
+            />
+          </label>
+          <div className="kz-decision-bar-actions">
+            <button
+              type="button"
+              className="kz-button kz-button-outline"
+              onClick={() => onRejecting(false)}
+            >
+              {t.back}
+            </button>
+            <button
+              type="submit"
+              className="kz-button kz-button-danger"
+              disabled={busy || reason.trim().length < 3}
+            >
+              {t.reject}
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  if (selected.status === 'SUBMITTED' && canDecide) {
+    return (
+      <div className="kz-decision-bar">
+        <span className="kz-decision-bar-note" data-tone={roomsShort ? 'problem' : undefined}>
+          {roomsShort ? t.roomsShortBlock : t.decideHint}
+        </span>
+        <div className="kz-decision-bar-actions">
+          <button
+            type="button"
+            className="kz-button kz-button-outline"
+            onClick={() => onRejecting(true)}
+          >
+            {t.reject}
+          </button>
+          <button
+            type="button"
+            className="kz-button"
+            disabled={busy || roomsShort}
+            onClick={onAccept}
+          >
+            {t.accept}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="kz-decision-bar">
+      <span className="kz-decision-bar-note">
+        {selected.status === 'ACCEPTED'
+          ? t.acceptedNote
+          : fill(t.statusNote, {
+              status: label(ROOM_REQUEST_STATUS_LABELS[selected.status]).toLowerCase(),
+            })}
+      </span>
+    </div>
   );
 }
 

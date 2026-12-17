@@ -1,4 +1,4 @@
-import { todayInKarachi } from './dates';
+import { todayInRiyadh } from './dates';
 import { staysOverlap } from './rooms';
 
 /**
@@ -18,8 +18,8 @@ export const MAX_ROOM_CAPACITY = 20;
 export const BOARD_DAY_CHOICES = [7, 14, 30] as const;
 export const DEFAULT_BOARD_DAYS = 14;
 
-/** Asia/Karachi has no daylight saving, so noon is always +05:00. */
-const KARACHI_OFFSET = '+05:00';
+/** Asia/Riyadh has no daylight saving, so noon is always +03:00. */
+const RIYADH_OFFSET = '+03:00';
 
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -65,21 +65,21 @@ export function guestCountsError(guests: GuestCounts, capacity: number): string 
   return null;
 }
 
-/** The instant a guest is due out: the check-out date at the agreed time, Karachi time. */
+/** The instant a guest is due out: the check-out date at the agreed time, Riyadh time. */
 export function plannedCheckOutAt(checkOutDate: string, time: string): string {
   const safeTime = TIME.test(time) ? time : STANDARD_CHECK_OUT_TIME;
-  return new Date(`${checkOutDate}T${safeTime}:00${KARACHI_OFFSET}`).toISOString();
+  return new Date(`${checkOutDate}T${safeTime}:00${RIYADH_OFFSET}`).toISOString();
 }
 
-/** The Karachi calendar day an instant falls on, YYYY-MM-DD. */
-export function karachiDay(instant: Date | string): string {
-  return todayInKarachi(typeof instant === 'string' ? new Date(instant) : instant);
+/** The Riyadh calendar day an instant falls on, YYYY-MM-DD. */
+export function riyadhDay(instant: Date | string): string {
+  return todayInRiyadh(typeof instant === 'string' ? new Date(instant) : instant);
 }
 
-/** HH:MM in Karachi for an instant. */
-export function karachiClock(instant: Date | string): string {
+/** HH:MM in Riyadh for an instant. */
+export function riyadhClock(instant: Date | string): string {
   const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Karachi',
+    timeZone: 'Asia/Riyadh',
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
@@ -138,7 +138,7 @@ export function openStayHold(
 ): RoomHold {
   const tomorrow = addDays(today, 1);
   return {
-    from: karachiDay(checkedInAt),
+    from: riyadhDay(checkedInAt),
     to: checkOutDate >= tomorrow ? checkOutDate : tomorrow,
   };
 }
@@ -321,7 +321,7 @@ export interface BoardInput {
 }
 
 export function buildRoomBoard(input: BoardInput): RoomBoardRecord {
-  const today = karachiDay(input.now);
+  const today = riyadhDay(input.now);
   const nowIso = input.now.toISOString();
   const dates = dayRange(input.from, input.days);
   const last = dates[dates.length - 1] ?? input.from;
@@ -344,7 +344,7 @@ export function buildRoomBoard(input: BoardInput): RoomBoardRecord {
 
       let current: RoomBoardBooking | null = null;
       for (const stay of stays) {
-        const checkedInDay = karachiDay(stay.checkedInAt);
+        const checkedInDay = riyadhDay(stay.checkedInAt);
         const planned = plannedCheckOutAt(stay.checkOutDate, stay.checkOutTime);
         if (stay.checkedOutAt === null) {
           // An overdue guest still holds the room today, so the bar reaches at least today.
@@ -366,7 +366,7 @@ export function buildRoomBoard(input: BoardInput): RoomBoardRecord {
           current = booking;
           bookings.push(booking);
         } else {
-          const leftDay = karachiDay(stay.checkedOutAt);
+          const leftDay = riyadhDay(stay.checkedOutAt);
           bookings.push({
             kind: 'DONE',
             requestId: stay.requestId,
@@ -374,7 +374,7 @@ export function buildRoomBoard(input: BoardInput): RoomBoardRecord {
             airlineName: stay.airlineName,
             from: checkedInDay,
             to: leftDay > checkedInDay ? leftDay : addDays(checkedInDay, 1),
-            checkOutTime: karachiClock(stay.checkedOutAt),
+            checkOutTime: riyadhClock(stay.checkedOutAt),
             plannedCheckOutAt: stay.checkedOutAt,
             checkedInAt: stay.checkedInAt,
             checkedOutAt: stay.checkedOutAt,
@@ -406,7 +406,7 @@ export function buildRoomBoard(input: BoardInput): RoomBoardRecord {
       let state: RoomState = 'FREE';
       if (current) {
         if (current.plannedCheckOutAt < nowIso) state = 'OVERDUE';
-        else if (karachiDay(current.plannedCheckOutAt) === today) state = 'DUE_OUT';
+        else if (riyadhDay(current.plannedCheckOutAt) === today) state = 'DUE_OUT';
         else state = 'OCCUPIED';
       } else if (nextBooking) {
         state = 'RESERVED';
@@ -554,17 +554,17 @@ export function bookingSpan(
 ): BookingSpan | null {
   const nowDate = typeof now === 'string' ? new Date(now) : now;
   const arrival = booking.checkedInAt
-    ? clockFraction(karachiClock(booking.checkedInAt))
+    ? clockFraction(riyadhClock(booking.checkedInAt))
     : clockFraction(BOOKED_ARRIVAL_CLOCK);
   const rawStart = daysBetween(from, booking.from) + arrival;
 
   let rawEnd: number;
   if (booking.checkedOutAt) {
     rawEnd =
-      daysBetween(from, karachiDay(booking.checkedOutAt)) +
-      clockFraction(karachiClock(booking.checkedOutAt));
+      daysBetween(from, riyadhDay(booking.checkedOutAt)) +
+      clockFraction(riyadhClock(booking.checkedOutAt));
   } else if (booking.kind === 'STAY' && booking.plannedCheckOutAt < nowDate.toISOString()) {
-    rawEnd = daysBetween(from, karachiDay(nowDate)) + clockFraction(karachiClock(nowDate));
+    rawEnd = daysBetween(from, riyadhDay(nowDate)) + clockFraction(riyadhClock(nowDate));
   } else {
     rawEnd = daysBetween(from, booking.to) + clockFraction(booking.checkOutTime);
   }

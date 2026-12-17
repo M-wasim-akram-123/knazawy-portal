@@ -16,6 +16,8 @@ import { LedgerModule } from './ledger/ledger.module';
 import { LocationsModule } from './locations/locations.module';
 import { MealCostsModule } from './meal-costs/meal-costs.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { PosModule } from './pos/pos.module';
+import { PosSetupModule } from './pos-setup/pos-setup.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProductionModule } from './production/production.module';
 import { PurchasesModule } from './purchases/purchases.module';
@@ -66,6 +68,8 @@ import { UsersModule } from './users/users.module';
     RoomInvoicesModule,
     RateCardsModule,
     StockModule,
+    PosSetupModule,
+    PosModule,
   ],
 })
 export class AppModule {}

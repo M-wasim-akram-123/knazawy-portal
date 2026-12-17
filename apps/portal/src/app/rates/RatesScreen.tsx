@@ -5,7 +5,7 @@ import {
   RECIPE_KIND_LABELS,
   formatDisplayDate,
   rateCardCovers,
-  todayInKarachi,
+  todayInRiyadh,
   type RateCardRecord,
 } from '@knazawy/shared';
 import { KaramLoader } from '@knazawy/ui-shell';
@@ -36,7 +36,7 @@ export function RatesScreen() {
       });
   }, []);
 
-  const today = todayInKarachi();
+  const today = todayInRiyadh();
 
   return (
     <section className="kz-stack">

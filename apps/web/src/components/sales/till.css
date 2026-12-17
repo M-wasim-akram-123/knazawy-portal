@@ -1,0 +1,2309 @@
+/* Restaurant till. Everything here is scoped to kz-till-*; the page chrome is only touched
+   (side menu hidden, tighter padding) while the till is on screen. */
+
+.kz-till {
+  --till-free: #a8a29e;
+  --till-busy: var(--kz-progress, #1d4ed8);
+  --till-billed: #d97706;
+  --till-gap: 14px;
+  --till-radius: 18px;
+  display: grid;
+  grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) minmax(360px, 430px);
+  gap: var(--till-gap);
+  height: calc(100dvh - 112px);
+  min-height: 620px;
+  color: var(--kz-ink);
+}
+
+.kz-content:has(> .kz-till) {
+  padding: 14px clamp(12px, 1.4vw, 20px);
+}
+
+.kz-body:has(.kz-till[data-wide='true']) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kz-body:has(.kz-till[data-wide='true']) > .kz-side {
+  display: none;
+}
+
+.kz-till-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.kz-till kbd,
+.kz-till-dialog kbd {
+  display: inline-grid;
+  min-width: 26px;
+  height: 20px;
+  place-items: center;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font: 700 11px/1 var(--kz-font);
+  opacity: 0.62;
+}
+
+/* Amounts, dates and quantities read left to right in every language. */
+.kz-till-totals dd,
+.kz-till-line-amount,
+.kz-till-line-sub > span:not(.kz-till-badge),
+.kz-till-table-amount,
+.kz-till-check-row-total,
+.kz-till-paper-meta dd,
+.kz-till-paper-totals dd,
+.kz-till-paper-lines td:nth-child(n + 2),
+.kz-till-paper-lines td small {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Columns ------------------------------------------------------------------------------- */
+
+.kz-till-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--kz-line);
+  border-radius: var(--till-radius);
+  background: var(--kz-card);
+  box-shadow: 0 10px 28px rgba(62, 57, 49, 0.06);
+}
+
+.kz-till-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 14px 14px;
+  overscroll-behavior: contain;
+}
+
+.kz-till-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 14px 10px;
+}
+
+.kz-till-title {
+  margin: 0;
+  overflow: hidden;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kz-till-outlet select {
+  min-height: 40px;
+  max-width: 190px;
+  padding: 0 10px;
+  border: 1px solid var(--kz-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--kz-ink);
+  font: 650 15px var(--kz-font);
+}
+
+.kz-till-head-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.kz-till-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--kz-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--kz-ink-soft);
+  cursor: pointer;
+}
+
+.kz-till-icon:hover {
+  border-color: var(--kz-brand);
+  color: var(--kz-ink);
+}
+
+.kz-till svg,
+.kz-till-dialog svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.9;
+}
+
+.kz-till-muted {
+  margin: 8px 0;
+  color: var(--kz-ink-soft);
+  font-size: 14px;
+}
+
+.kz-till button:focus-visible,
+.kz-till input:focus-visible,
+.kz-till select:focus-visible,
+.kz-till-dialog button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--kz-brand) 70%, transparent);
+  outline-offset: 2px;
+}
+
+/* Floor --------------------------------------------------------------------------------- */
+
+.kz-till-direct {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 14px 10px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(120deg, var(--kz-deep), #4d453c);
+  color: #fff;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(62, 57, 49, 0.22);
+}
+
+.kz-till-direct:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.kz-till-direct:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.kz-till-direct svg {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+}
+
+.kz-till-direct span {
+  display: grid;
+  gap: 2px;
+}
+
+.kz-till-direct strong {
+  font-size: 16px;
+}
+
+.kz-till-direct small {
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 12px;
+}
+
+.kz-till-area + .kz-till-area {
+  margin-top: 14px;
+}
+
+.kz-till-area h3 {
+  margin: 4px 0 8px;
+  color: var(--kz-ink-soft);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.kz-till-tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+}
+
+.kz-till-table {
+  --till-tone: var(--till-free);
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: 72px;
+  padding: 10px 8px 8px;
+  border: 1px solid var(--kz-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--kz-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  box-shadow: inset 0 4px 0 var(--till-tone);
+  transition:
+    transform 80ms ease,
+    border-color 80ms ease;
+}
+
+.kz-till-table:hover {
+  border-color: var(--till-tone);
+}
+
+.kz-till-table:active {
+  transform: scale(0.97);
+}
+
+.kz-till-table[data-status='OCCUPIED'] {
+  --till-tone: var(--till-busy);
+  border-color: #c9d7fb;
+  background: #f0f5ff;
+}
+
+.kz-till-table[data-status='BILLED'] {
+  --till-tone: var(--till-billed);
+  border-color: #f2d29e;
+  background: #fff6e6;
+}
+
+.kz-till-table[aria-current='true'] {
+  outline: 3px solid var(--kz-deep);
+  outline-offset: 1px;
+}
+
+.kz-till-table-name {
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.kz-till-table-amount {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-till-table-meta {
+  overflow: hidden;
+  color: var(--kz-ink-soft);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kz-till-checks {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kz-till-check-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--kz-line);
+  border-inline-start: 4px solid var(--till-busy);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--kz-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kz-till-check-row[data-status='BILLED'] {
+  border-inline-start-color: var(--till-billed);
+}
+
+.kz-till-check-row[aria-current='true'] {
+  border-color: var(--kz-deep);
+  background: #f7f6f2;
+}
+
+.kz-till-check-row span {
+  display: grid;
+  gap: 1px;
+}
+
+.kz-till-check-row strong {
+  font-size: 14px;
+}
+
+.kz-till-check-row small {
+  color: var(--kz-ink-soft);
+  font-size: 11px;
+}
+
+.kz-till-check-row-total {
+  justify-items: end;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Menu ---------------------------------------------------------------------------------- */
+
+.kz-till-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 14px 14px 4px;
+}
+
+.kz-till-search > svg {
+  position: absolute;
+  inset-inline-start: 14px;
+  color: var(--kz-ink-soft);
+  pointer-events: none;
+}
+
+.kz-till-search input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 54px 0 44px;
+  border: 1.5px solid var(--kz-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--kz-ink);
+  font: 600 17px var(--kz-font);
+}
+
+[dir='rtl'] .kz-till-search input {
+  padding: 0 44px 0 54px;
+}
+
+.kz-till-search input:focus {
+  border-color: var(--kz-brand);
+  outline: none;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--kz-brand) 18%, transparent);
+}
+
+.kz-till-search kbd {
+  position: absolute;
+  inset-inline-end: 14px;
+  color: var(--kz-ink-soft);
+}
+
+.kz-till-hint {
+  margin: 4px 16px 8px;
+  color: var(--kz-ink-soft);
+  font-size: 12px;
+}
+
+.kz-till-cats {
+  display: flex;
+  gap: 6px;
+  padding: 2px 14px 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.kz-till-cats button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--kz-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--kz-ink);
+  font: 650 14px var(--kz-font);
+  cursor: pointer;
+}
+
+.kz-till-cats button[aria-selected='true'] {
+  border-color: var(--kz-deep);
+  background: var(--kz-deep);
+  color: #fff;
+}
+
+.kz-till-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.kz-till-item {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 3px;
+  min-height: 106px;
+  padding: 10px 12px;
+  border: 1px solid var(--kz-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--kz-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    transform 80ms ease,
+    border-color 80ms ease,
+    box-shadow 80ms ease;
+}
+
+.kz-till-item:hover:not([aria-disabled='true']) {
+  border-color: var(--kz-brand);
+  box-shadow: 0 6px 16px rgba(146, 118, 63, 0.12);
+}
+
+.kz-till-item:active:not([aria-disabled='true']) {
+  transform: scale(0.97);
+}
+
+.kz-till-item[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.78;
+}
+
+.kz-till-item[data-top='true'] {
+  border-color: var(--kz-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kz-brand) 30%, transparent);
+}
+
+.kz-till-item-code {
+  justify-self: start;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #f4efe6;
+  color: var(--kz-brand-strong);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.kz-till-item-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.kz-till-item-ar {
+  color: var(--kz-ink-soft);
+  font-size: 13px;
+  text-align: end;
+}
+
+.kz-till-item-price {
+  justify-self: end;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Check --------------------------------------------------------------------------------- */
+
+.kz-till-check-head {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--kz-line);
+  background: linear-gradient(180deg, #fff, var(--kz-card));
+}
+
+.kz-till-check-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kz-till-check-title h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.kz-till-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e8efff;
+  color: var(--till-busy);
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.kz-till-chip[data-status='BILLED'] {
+  background: #fdf0d9;
+  color: #9a5b06;
+}
+
+.kz-till-check-meta {
+  display: grid;
+  grid-template-columns: 1.3fr 1.3fr 0.7fr;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.kz-till-check-meta dt {
+  color: var(--kz-ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.kz-till-check-meta dd {
+  margin: 2px 0 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kz-till-messages {
+  padding: 0 14px;
+}
+
+.kz-till-message {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.kz-till-message[data-tone='problem'] {
+  background: #fdecec;
+  color: var(--kz-problem);
+}
+
+.kz-till-message[data-tone='done'] {
+  background: #e9f6ee;
+  color: var(--kz-done);
+}
+
+.kz-till-lines ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kz-till-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 70px 30px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 2px;
+  border-bottom: 1px dashed var(--kz-line);
+}
+
+.kz-till-line-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.kz-till-line-name {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kz-till-line-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--kz-ink-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-till-line-sub em {
+  color: var(--kz-brand-strong);
+  font-style: normal;
+  font-weight: 650;
+}
+
+.kz-till-line[data-status='VOIDED'] .kz-till-line-name {
+  color: var(--kz-ink-soft);
+  text-decoration: line-through;
+}
+
+.kz-till-badge {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.kz-till-badge[data-tone='progress'] {
+  background: #e8efff;
+  color: var(--till-busy);
+}
+
+.kz-till-badge[data-tone='draft'] {
+  background: #f0ede8;
+  color: #57534e;
+}
+
+.kz-till-badge[data-tone='problem'] {
+  background: #fdecec;
+  color: var(--kz-problem);
+}
+
+.kz-till-qty {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--kz-line);
+  border-radius: 999px;
+  background: #fff;
+}
+
+.kz-till-qty button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--kz-ink);
+  font: 700 18px/1 var(--kz-font);
+  cursor: pointer;
+}
+
+.kz-till-qty button:hover:not(:disabled) {
+  background: #f4efe6;
+}
+
+.kz-till-qty span {
+  min-width: 26px;
+  font-weight: 750;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-till-qty-fixed {
+  min-width: 40px;
+  color: var(--kz-ink-soft);
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-till-line-amount {
+  display: grid;
+  justify-items: end;
+  font-size: 15px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-till-line-amount small {
+  color: var(--kz-done);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.kz-till-line-amount s {
+  color: var(--kz-ink-soft);
+  font-weight: 500;
+}
+
+.kz-till-line-void {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #a8a29e;
+  cursor: pointer;
+}
+
+.kz-till-line-void:hover:not(:disabled) {
+  background: #fdecec;
+  color: var(--kz-problem);
+}
+
+.kz-till-line-void svg {
+  width: 16px;
+  height: 16px;
+}
+
+.kz-till-blank {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 24px;
+  color: var(--kz-ink-soft);
+  text-align: center;
+}
+
+.kz-till-blank svg {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 6px;
+  color: #c9bfae;
+  stroke-width: 1.5;
+}
+
+.kz-till-blank h2 {
+  margin: 0;
+  color: var(--kz-ink);
+  font-size: 19px;
+}
+
+.kz-till-blank p {
+  max-width: 260px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.kz-till-totals {
+  padding: 10px 16px 6px;
+  border-top: 1px solid var(--kz-line);
+  background: #fff;
+}
+
+.kz-till-totals dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.kz-till-totals dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.kz-till-totals dt {
+  color: var(--kz-ink-soft);
+}
+
+.kz-till-totals dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-till-discount {
+  margin-top: -2px;
+  padding-inline-start: 12px;
+}
+
+.kz-till-discount dt {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--kz-done);
+  font-size: 12px;
+}
+
+.kz-till-minus {
+  color: var(--kz-done);
+}
+
+.kz-till-discount small {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kz-till-chip-x {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: #e9f6ee;
+  color: var(--kz-done);
+  cursor: pointer;
+}
+
+.kz-till-chip-x svg {
+  width: 13px;
+  height: 13px;
+}
+
+.kz-till-grand {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--kz-line);
+}
+
+.kz-till-grand dt {
+  color: var(--kz-ink) !important;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.kz-till-grand dd {
+  color: var(--kz-deep);
+  font-size: 28px !important;
+  font-weight: 850 !important;
+  letter-spacing: -0.02em;
+}
+
+.kz-till-grand dd small {
+  color: var(--kz-ink-soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.kz-till-roundoff dt {
+  font-size: 12px;
+}
+
+.kz-till-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  padding: 10px 14px 14px;
+  background: #fff;
+}
+
+.kz-till-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 6px 8px;
+  border: 1.5px solid var(--kz-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--kz-ink);
+  font: 700 14px var(--kz-font);
+  cursor: pointer;
+}
+
+.kz-till-action:hover:not(:disabled) {
+  border-color: var(--kz-deep);
+  background: #f7f6f2;
+}
+
+.kz-till-action:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.kz-till-action kbd {
+  height: 17px;
+  font-size: 10px;
+}
+
+.kz-till-settle {
+  flex-direction: row;
+  justify-content: space-between;
+  grid-column: 1 / -1;
+  min-height: 58px;
+  padding: 0 18px;
+  border-color: var(--kz-deep);
+  background: linear-gradient(120deg, var(--kz-deep), #4d453c);
+  color: #fff;
+  font-size: 18px;
+  box-shadow: 0 8px 18px rgba(62, 57, 49, 0.22);
+}
+
+.kz-till-settle:hover:not(:disabled) {
+  background: linear-gradient(120deg, #3c362f, #4a443b);
+  filter: brightness(1.06);
+}
+
+.kz-till-actions-minor {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kz-till-minor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--kz-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--kz-ink);
+  font: 650 13px var(--kz-font);
+  cursor: pointer;
+}
+
+.kz-till-minor[data-tone='problem'] {
+  margin-inline-start: auto;
+  border-color: #f3c9c9;
+  color: var(--kz-problem);
+}
+
+.kz-till-minor:hover:not(:disabled) {
+  border-color: currentColor;
+}
+
+.kz-till-minor:disabled {
+  opacity: 0.45;
+}
+
+/* Pop-ups --------------------------------------------------------------------------------- */
+
+.kz-form-dialog:has(.kz-till-dialog) {
+  width: min(600px, calc(100vw - 32px));
+}
+
+.kz-form-dialog:has(.kz-till-preview) {
+  width: min(460px, calc(100vw - 32px));
+}
+
+.kz-till-dialog .kz-form {
+  gap: 16px;
+}
+
+.kz-till-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.kz-till-pills,
+.kz-till-segments,
+.kz-till-tenders,
+.kz-till-notes,
+.kz-till-covers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kz-till-pills button,
+.kz-till-segments button,
+.kz-till-tenders button,
+.kz-till-notes button,
+.kz-till-covers button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--kz-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--kz-ink);
+  font: 650 15px var(--kz-font);
+  cursor: pointer;
+}
+
+.kz-till-segments {
+  flex-wrap: nowrap;
+}
+
+.kz-till-segments button {
+  flex: 1 1 0;
+  padding: 0 10px;
+}
+
+.kz-till-pills button[aria-checked='true'],
+.kz-till-segments button[aria-checked='true'],
+.kz-till-tenders button[aria-checked='true'],
+.kz-till-notes button[aria-pressed='true'],
+.kz-till-covers button[aria-pressed='true'] {
+  border-color: var(--kz-deep);
+  background: var(--kz-deep);
+  color: #fff;
+}
+
+.kz-till-covers button {
+  width: 48px;
+  padding: 0;
+}
+
+.kz-till-covers input {
+  width: 76px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1.5px solid var(--kz-line);
+  border-radius: 12px;
+  font: 650 15px var(--kz-font);
+}
+
+.kz-till-tenders button {
+  flex: 1 1 0;
+  min-height: 52px;
+  font-size: 16px;
+}
+
+.kz-till-notes button {
+  flex: 1 1 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-till-due {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 14px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, var(--kz-deep), #4d453c);
+  color: #fff;
+}
+
+.kz-till-due span {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.kz-till-due strong {
+  font-size: 40px;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-till-due strong small {
+  font-size: 16px;
+  opacity: 0.75;
+}
+
+.kz-till-due em {
+  font-size: 12px;
+  font-style: normal;
+  opacity: 0.75;
+}
+
+.kz-till-big-input {
+  min-height: 56px !important;
+  font-size: 24px !important;
+  font-weight: 750 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-till-change {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+.kz-till-change[data-tone='done'] {
+  background: #e9f6ee;
+  color: var(--kz-done);
+}
+
+.kz-till-change[data-tone='problem'] {
+  background: #fdecec;
+  color: var(--kz-problem);
+}
+
+.kz-till-change strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-till-preview-line {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f7f6f2;
+  font-weight: 650;
+}
+
+.kz-till-preview-line[data-tone='problem'] {
+  background: #fdecec;
+  color: var(--kz-problem);
+}
+
+.kz-till-approval {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #f2d29e;
+  border-radius: 14px;
+  background: #fff8ea;
+}
+
+.kz-till-approval p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #8a5207;
+  font-weight: 650;
+}
+
+.kz-till-approval p svg {
+  flex: 0 0 20px;
+}
+
+.kz-till-submit {
+  min-height: 52px;
+  font-size: 16px;
+}
+
+.kz-till-submit[data-tone='problem'] {
+  background: var(--kz-problem);
+  border-color: var(--kz-problem);
+}
+
+.kz-till-preview-sheet {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  max-height: 58dvh;
+  overflow: auto;
+  padding: 16px;
+  border-radius: 14px;
+  background: #e9e4d9;
+}
+
+.kz-till-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.kz-till-preview-actions .kz-till-submit {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Paper: receipt, bill and kitchen ticket -------------------------------------------------- */
+
+.kz-till-paper {
+  width: 300px;
+  padding: 18px 16px;
+  background: #fff;
+  color: #111;
+  font:
+    12.5px/1.4 'Segoe UI',
+    Tahoma,
+    Arial,
+    sans-serif;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.kz-till-paper-head {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #999;
+  text-align: center;
+}
+
+.kz-till-paper-head strong {
+  font-size: 16px;
+}
+
+.kz-till-paper-title {
+  display: grid;
+  gap: 1px;
+  margin: 6px 0 2px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.kz-till-paper-meta,
+.kz-till-paper-totals {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0;
+}
+
+.kz-till-paper-meta > div,
+.kz-till-paper-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kz-till-paper-meta dt,
+.kz-till-paper-totals dt {
+  color: #444;
+}
+
+.kz-till-paper-meta dd,
+.kz-till-paper-totals dd {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.kz-till-paper-lines {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1px dashed #999;
+  border-bottom: 1px dashed #999;
+}
+
+.kz-till-paper-lines th {
+  padding: 6px 0 4px;
+  font-size: 11px;
+  text-align: start;
+  text-transform: uppercase;
+}
+
+.kz-till-paper-lines th:nth-child(n + 2),
+.kz-till-paper-lines td:nth-child(n + 2) {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.kz-till-paper-lines td {
+  padding: 3px 0;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-till-paper-lines td:first-child {
+  padding-inline-end: 6px;
+}
+
+.kz-till-paper-lines td span,
+.kz-till-paper-lines td small {
+  display: block;
+  color: #555;
+  font-size: 11px;
+}
+
+.kz-till-paper-grand {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid #111;
+  font-size: 15px;
+}
+
+.kz-till-paper-grand dt,
+.kz-till-paper-grand dd {
+  color: #111 !important;
+  font-weight: 850 !important;
+}
+
+.kz-till-paper-pay {
+  padding-top: 6px;
+  border-top: 1px dashed #999;
+}
+
+.kz-till-paper-foot {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed #999;
+  text-align: center;
+}
+
+.kz-till-kot {
+  font-size: 14px;
+}
+
+.kz-till-kot-number {
+  font-size: 22px !important;
+}
+
+.kz-till-kot-station {
+  font-size: 15px;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.kz-till-kot-table {
+  font-size: 16px;
+}
+
+.kz-till-kot-lines {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px dashed #999;
+  list-style: none;
+}
+
+.kz-till-kot-lines li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 6px;
+  font-size: 16px;
+}
+
+.kz-till-kot-lines b {
+  font-size: 18px;
+}
+
+.kz-till-kot-lines span span {
+  display: block;
+  color: #444;
+  font-size: 14px;
+}
+
+.kz-till-kot-lines em {
+  display: block;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.kz-till-kot-lines em::before {
+  content: '» ';
+}
+
+.kz-till-print-root {
+  display: none;
+}
+
+@media print {
+  body > *:not(.kz-till-print-root) {
+    display: none !important;
+  }
+
+  .kz-till-print-root {
+    display: block !important;
+  }
+
+  .kz-till-print-root .kz-till-paper {
+    width: 72mm;
+    margin: 0 auto;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .kz-till-print-root .kz-till-paper + .kz-till-paper {
+    break-before: page;
+  }
+}
+
+/* Smaller screens ------------------------------------------------------------------------ */
+
+@media (max-width: 1280px) {
+  .kz-till {
+    grid-template-columns: minmax(220px, 250px) minmax(0, 1fr) minmax(330px, 370px);
+    --till-gap: 10px;
+  }
+
+  .kz-till-items {
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  }
+
+  .kz-till-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .kz-till-action:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1020px) {
+  .kz-till {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+  }
+
+  .kz-till-floor {
+    grid-column: 1 / -1;
+    max-height: 300px;
+  }
+
+  .kz-till-menu,
+  .kz-till-check {
+    height: calc(100dvh - 140px);
+    min-height: 560px;
+  }
+}
+
+@media (max-width: 720px) {
+  .kz-till {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kz-till-menu {
+    height: 70dvh;
+    min-height: 420px;
+  }
+
+  .kz-till-check {
+    height: auto;
+    min-height: 0;
+  }
+
+  .kz-till-two {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Phones: a bar pinned to the bottom shows the open bill's total and jumps to it. */
+.kz-till-mobilebar {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .kz-till-mobilebar {
+    position: sticky;
+    bottom: 12px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 4px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    background: linear-gradient(125deg, #3d3831, #5a5044);
+    color: #fff;
+    text-decoration: none;
+    box-shadow: 0 14px 30px rgba(61, 56, 49, 0.35);
+  }
+
+  .kz-till-mobilebar strong {
+    color: #e3c78c;
+  }
+
+  .kz-till-floor {
+    max-height: 240px;
+  }
+}
+
+/* ================================================================== till, second pass */
+
+.kz-till-page {
+  display: grid;
+  gap: 14px;
+}
+
+.kz-content:has(> .kz-till-page) {
+  padding: 16px clamp(12px, 1.6vw, 24px);
+}
+
+.kz-till-page .kz-till {
+  height: calc(100dvh - 252px);
+  min-height: 560px;
+  --till-gap: 16px;
+}
+
+/* -------- open bills ribbon */
+
+.kz-till-bills {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--kz-line);
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 200% at 100% 0%, rgba(216, 184, 120, 0.18), transparent 50%),
+    var(--kz-card);
+  box-shadow: 0 10px 28px rgba(61, 56, 49, 0.07);
+}
+
+.kz-till-bills-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.kz-till-bills-head strong {
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+
+.kz-till-bills-head span {
+  color: var(--kz-ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.kz-till-bills-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.kz-till-bill,
+.kz-till-bill-new {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 6px;
+  min-width: 176px;
+  padding: 12px 14px;
+  border: 1px solid var(--kz-line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--kz-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    border-color 120ms ease;
+}
+
+.kz-till-bill:hover,
+.kz-till-bill-new:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(61, 56, 49, 0.12);
+}
+
+.kz-till-bill[aria-current='true'] {
+  border-color: transparent;
+  background: linear-gradient(135deg, #3d3831, #5a5044);
+  color: #fff;
+  box-shadow: 0 12px 26px rgba(61, 56, 49, 0.3);
+}
+
+.kz-till-bill-new {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  min-width: 200px;
+  border: 1.5px dashed var(--kz-brand);
+  background: linear-gradient(135deg, #fbf3e2, #f3e6c8);
+}
+
+.kz-till-bill-new strong {
+  display: block;
+  font-size: 15px;
+}
+
+.kz-till-bill-new small {
+  color: var(--kz-brand-strong);
+  font-size: 12px;
+}
+
+.kz-till-bill-plus {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--kz-brand);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.kz-till-bill-top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.kz-till-bill-top strong {
+  font-size: 15px;
+}
+
+.kz-till-bill-top em {
+  color: var(--kz-ink-soft);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.kz-till-bill[aria-current='true'] .kz-till-bill-top em,
+.kz-till-bill[aria-current='true'] .kz-till-bill-foot {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.kz-till-bill-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--kz-brand-strong);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kz-till-bill[aria-current='true'] .kz-till-bill-icon svg {
+  stroke: #e3c78c;
+}
+
+.kz-till-bill-total {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.kz-till-bill-total small {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+.kz-till-bill-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--kz-ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.kz-till-bill-state {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.kz-till-bill[data-state='pending'] .kz-till-bill-state {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.kz-till-bill[data-state='kitchen'] .kz-till-bill-state {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.kz-till-bill[data-state='billed'] .kz-till-bill-state {
+  background: #fde68a;
+  color: #78350f;
+}
+
+/* -------- menu: roomier, with tiles */
+
+.kz-till-cats button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kz-till-cat-count {
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(61, 56, 49, 0.08);
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.kz-till-cats button[aria-selected='true'] .kz-till-cat-count {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.kz-till-items {
+  gap: 14px;
+}
+
+.kz-till-item {
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  box-shadow: 0 4px 14px rgba(61, 56, 49, 0.06);
+}
+
+.kz-till-item:hover:not([aria-disabled='true']) {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 26px rgba(61, 56, 49, 0.14);
+}
+
+.kz-till-item-art {
+  display: grid;
+  place-items: center;
+  height: 74px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background:
+    radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.25), transparent 45%),
+    linear-gradient(135deg, #c9a35a, #8c6a2c);
+}
+
+.kz-till-item[data-category='1'] .kz-till-item-art {
+  background:
+    radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.25), transparent 45%),
+    linear-gradient(135deg, #8a7f6e, #4a433a);
+}
+
+.kz-till-item[data-category='2'] .kz-till-item-art {
+  background:
+    radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.25), transparent 45%),
+    linear-gradient(135deg, #b98a6b, #7a5238);
+}
+
+.kz-till-item[data-category='3'] .kz-till-item-art {
+  background:
+    radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.25), transparent 45%),
+    linear-gradient(135deg, #9fae8a, #5d6b4c);
+}
+
+.kz-till-item-body {
+  display: grid;
+  gap: 4px;
+  align-content: space-between;
+  padding: 10px 12px 12px;
+}
+
+.kz-till-item-body .kz-till-item-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.kz-till-item-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.kz-till-item-foot .kz-till-item-price {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.kz-till-item-foot .kz-till-item-price small {
+  font-size: 10px;
+  opacity: 0.6;
+}
+
+.kz-till-item-count {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--kz-brand-strong);
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+/* -------- bill panel */
+
+.kz-till-pending {
+  display: grid;
+  gap: 10px;
+  margin: 0 16px 6px;
+  padding: 12px 14px;
+  border: 1px solid #fcd34d;
+  border-radius: 14px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.kz-till-pending .kz-button {
+  justify-content: center;
+  gap: 8px;
+}
+
+.kz-till-pending kbd {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.12);
+  font-size: 11px;
+}
+
+.kz-till-allsent {
+  margin: 0 16px 6px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* -------- discount box */
+
+.kz-till-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kz-till-chips button {
+  padding: 9px 14px;
+  border: 1px solid var(--kz-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--kz-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.kz-till-chips button[aria-checked='true'],
+.kz-till-chips button[aria-pressed='true'] {
+  border-color: var(--kz-deep);
+  background: var(--kz-deep);
+  color: #fff;
+}
+
+.kz-till-quick {
+  margin-top: -4px;
+}
+
+.kz-till-dish-pick {
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.kz-till-dish-pick button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--kz-line);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kz-till-dish-pick button[aria-checked='true'] {
+  border-color: var(--kz-brand);
+  background: #fbf3e2;
+  box-shadow: inset 4px 0 0 var(--kz-brand);
+}
+
+.kz-till-compare {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f6e9c9, #ead2a0);
+}
+
+.kz-till-compare[data-tone='problem'] {
+  background: #fee2e2;
+}
+
+.kz-till-compare div {
+  display: grid;
+  gap: 2px;
+}
+
+.kz-till-compare span {
+  color: #6f5525;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.kz-till-compare strong {
+  color: #3d3831;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.kz-till-compare-arrow {
+  font-size: 22px !important;
+}
+
+.kz-till-compare-save {
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid rgba(111, 85, 37, 0.25);
+}
+
+.kz-till-compare-save strong {
+  color: var(--kz-done);
+}
+
+@media (max-width: 1020px) {
+  .kz-till-page .kz-till {
+    height: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .kz-till-compare {
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .kz-till-compare-save {
+    grid-column: 1 / -1;
+    padding: 8px 0 0;
+    border: 0;
+    border-top: 1px solid rgba(111, 85, 37, 0.25);
+  }
+}
+
+.kz-till-cats {
+  position: relative;
+  z-index: 1;
+  padding-bottom: 8px;
+}
+
+/* ================================================================== till, polish pass */
+
+/* The category row never shrinks under the dish grid, and never shows a vertical bar. */
+.kz-till-menu > .kz-till-cats {
+  flex: 0 0 auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 14px 12px;
+  scrollbar-width: none;
+}
+
+.kz-till-menu > .kz-till-cats::-webkit-scrollbar {
+  display: none;
+}
+
+.kz-till-menu > .kz-till-search,
+.kz-till-menu > .kz-till-hint {
+  flex: 0 0 auto;
+}
+
+.kz-till-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d8c7a3 transparent;
+}
+
+.kz-till-cats button[aria-selected='true'] {
+  border-color: #c9a35a;
+  background: linear-gradient(135deg, #e9cd8e, #c9a35a);
+  color: #2b2620;
+}
+
+/* Tables: a calm tile with a status dot instead of a heavy top bar. */
+.kz-till-table {
+  position: relative;
+  min-height: 78px;
+  padding: 12px 12px 10px;
+  border-radius: 16px;
+  box-shadow: 0 3px 10px rgba(61, 56, 49, 0.05);
+}
+
+.kz-till-table::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--till-tone);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--till-tone) 20%, transparent);
+}
+
+.kz-till-table[data-status='FREE']::after {
+  background: #86c39a;
+  box-shadow: 0 0 0 3px rgba(134, 195, 154, 0.2);
+}
+
+.kz-till-table:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(61, 56, 49, 0.1);
+}
+
+.kz-till-table[aria-current='true'] {
+  outline: none;
+  border-color: #c9a35a;
+  box-shadow:
+    0 0 0 3px rgba(201, 163, 90, 0.35),
+    0 10px 20px rgba(61, 56, 49, 0.1);
+}
+
+/* Dishes: a slim colour band with a food icon, then the name and price. */
+.kz-till-item-art {
+  height: 58px;
+}
+
+.kz-till-item-art svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.95);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kz-till-item-body .kz-till-item-name {
+  font-size: 15px;
+}
+
+/* An empty bill panel invites the next step. */
+.kz-till-blank .kz-button {
+  margin-top: 14px;
+  min-width: 220px;
+  justify-content: center;
+}
+
+.kz-till-blank-or {
+  color: var(--kz-ink-soft);
+  font-size: 13px;
+}
+
+/* ================================================================== compact dish cards */
+
+.kz-till-menu .kz-till-items {
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.kz-till-menu .kz-till-item {
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  padding: 10px 12px;
+  border: 1px solid #eee4d1;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(61, 56, 49, 0.04);
+}
+
+.kz-till-menu .kz-till-item:hover:not([aria-disabled='true']) {
+  border-color: #d8b878;
+  background: #fffaf0;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(140, 106, 44, 0.12);
+}
+
+.kz-till-menu .kz-till-item-art {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.kz-till-menu .kz-till-item-art svg {
+  width: 22px;
+  height: 22px;
+}
+
+.kz-till-menu .kz-till-item-body {
+  gap: 2px;
+  padding: 0;
+}
+
+.kz-till-menu .kz-till-item-body .kz-till-item-name {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.kz-till-menu .kz-till-item-ar {
+  display: none;
+}
+
+.kz-till-menu .kz-till-item-foot {
+  margin-top: 2px;
+}
+
+.kz-till-menu .kz-till-item-code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #f6edd9;
+  color: #8c6a2c;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.kz-till-menu .kz-till-item-foot .kz-till-item-price {
+  color: #2f2a24;
+  font-size: 14.5px;
+}
+
+.kz-till-menu .kz-till-item-count {
+  top: -6px;
+  inset-inline-end: -4px;
+  padding: 2px 8px;
+  background: linear-gradient(135deg, #e9cd8e, #c9a35a);
+  color: #2b2620;
+  font-size: 10.5px;
+}
+
+.kz-till-menu .kz-till-item[data-top='true'] {
+  border-color: #c9a35a;
+  box-shadow: 0 0 0 3px rgba(201, 163, 90, 0.25);
+}
+
+.kz-till-menu .kz-till-item {
+  overflow: visible;
+}
+
+.kz-till-menu .kz-till-scroll {
+  padding-top: 10px;
+}
+
+.kz-till-menu .kz-till-item-count {
+  top: -8px;
+  inset-inline-end: 10px;
+  box-shadow: 0 3px 8px rgba(140, 106, 44, 0.3);
+}
+
+/* ================================================================== bill panel: room for dishes */
+
+.kz-till-check {
+  position: relative;
+}
+
+/* Messages float over the panel and fade, instead of pushing the dishes down. */
+.kz-till-check .kz-till-messages {
+  position: absolute;
+  top: 64px;
+  inset-inline: 14px;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.kz-till-check .kz-till-message {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  box-shadow: 0 10px 24px rgba(61, 56, 49, 0.18);
+  animation: kz-till-toast 4s ease forwards;
+}
+
+@keyframes kz-till-toast {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  8%,
+  80% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* A compact header: name and status on one line, details on one small line. */
+.kz-till-check .kz-till-check-head {
+  padding: 12px 16px 10px;
+  gap: 6px;
+}
+
+.kz-till-check .kz-till-check-title h2 {
+  font-size: 19px;
+}
+
+.kz-till-check .kz-till-check-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.kz-till-check .kz-till-check-meta div {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.kz-till-check .kz-till-check-meta dt {
+  font-size: 10.5px;
+}
+
+.kz-till-check .kz-till-check-meta dd {
+  font-size: 13px;
+}
+
+/* The kitchen reminder is one slim line with a small button. */
+.kz-till-check .kz-till-pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 14px 6px;
+  padding: 8px 10px 8px 12px;
+  font-size: 12.5px;
+}
+
+.kz-till-check .kz-till-pending .kz-button {
+  min-height: 0;
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+.kz-till-check .kz-till-allsent {
+  margin: 2px 14px 4px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* The dishes get every pixel that is left, and never shrink to a sliver. */
+.kz-till-check .kz-till-lines {
+  flex: 1 1 auto;
+  min-height: 220px;
+  padding-top: 4px;
+}
+
+.kz-till-check .kz-till-line {
+  padding: 9px 0;
+}
+
+/* Totals: small rows, one strong total. */
+.kz-till-check .kz-till-totals {
+  padding: 8px 16px 6px;
+}
+
+.kz-till-check .kz-till-totals dl > div:not(.kz-till-grand) {
+  padding: 1px 0;
+  font-size: 13px;
+}
+
+.kz-till-check .kz-till-grand {
+  margin-top: 4px;
+  padding-top: 6px;
+}
+
+.kz-till-check .kz-till-grand dd {
+  font-size: 26px;
+}
+
+/* Actions: three slim buttons and one Settle bar; the rarely used ones as small links. */
+.kz-till-check .kz-till-actions {
+  gap: 8px;
+  padding: 8px 14px 12px;
+}
+
+.kz-till-check .kz-till-action {
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+.kz-till-check .kz-till-settle {
+  min-height: 52px;
+  font-size: 18px;
+}
+
+.kz-till-check .kz-till-actions-minor {
+  gap: 8px;
+}
+
+.kz-till-check .kz-till-minor {
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: 12.5px;
+}

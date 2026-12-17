@@ -12,7 +12,14 @@ import {
   recipeStatusTone,
 } from '@knazawy/shared';
 import type { ItemRecord, RecipeKind, RecipeRecord } from '@knazawy/shared';
-import { FormDialog, KaramLoader, Pagination, usePage } from '@knazawy/ui-shell';
+import {
+  ConfirmDialog,
+  FormDialog,
+  KaramLoader,
+  Pagination,
+  StatusTabs,
+  usePage,
+} from '@knazawy/ui-shell';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -20,6 +27,10 @@ import { explainApiError } from '../../lib/explain';
 import { fill as fillText, useCopy, useCommon, useLabel } from '../../lib/i18n';
 import { api, readSessionUser } from '../../lib/session';
 import { Field } from '../master/Field';
+import '../stock/stock-lists.css';
+import './recipes.css';
+
+type Queue = 'waiting' | 'approved' | 'all';
 
 interface DraftLine {
   key: string;
@@ -46,19 +57,31 @@ export function RecipesScreen() {
   const t = useCopy(recipesCopy);
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState<'ALL' | RecipeKind>('ALL');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'DRAFT' | 'APPROVED'>('ALL');
+  const [queue, setQueue] = useState<Queue | null>(null);
+  const [archiving, setArchiving] = useState<RecipeRecord | null>(null);
+  const counts = useMemo(
+    () => ({
+      waiting: recipes.filter((recipe) => recipe.status === 'DRAFT').length,
+      approved: recipes.filter((recipe) => recipe.status === 'APPROVED').length,
+      all: recipes.length,
+    }),
+    [recipes],
+  );
+  // Open on the recipes waiting for approval; with none waiting, show everything.
+  const activeQueue: Queue = queue ?? (counts.waiting > 0 ? 'waiting' : 'all');
   const shown = useMemo(() => {
     const term = search.trim().toLowerCase();
     return recipes.filter((recipe) => {
       if (kindFilter !== 'ALL' && recipe.kind !== kindFilter) return false;
-      if (statusFilter !== 'ALL' && recipe.status !== statusFilter) return false;
+      if (activeQueue === 'waiting' && recipe.status !== 'DRAFT') return false;
+      if (activeQueue === 'approved' && recipe.status !== 'APPROVED') return false;
       if (!term) return true;
       return [recipe.code, recipe.name, ...recipe.lines.map((line) => line.itemName)]
         .join(' ')
         .toLowerCase()
         .includes(term);
     });
-  }, [recipes, search, kindFilter, statusFilter]);
+  }, [recipes, search, kindFilter, activeQueue]);
   const page = usePage(shown, 10);
   const common = useCommon();
   const label = useLabel();
@@ -96,7 +119,7 @@ export function RecipesScreen() {
     <section className="kz-stack">
       <div className="kz-page-head kz-page-action-head">
         <div>
-          <h1>{common.recipes}</h1>
+          <h1>{common.menuRecipes}</h1>
           <p>{t.intro}</p>
         </div>
         {can(user.role, 'recipes', 'C') ? (
@@ -318,176 +341,156 @@ export function RecipesScreen() {
             )}
           </FormDialog>
         ) : null}
-        <div className="kz-panel kz-table-wrap">
-          <h2>{common.recipes}</h2>
+        <div className="kz-panel kz-table-wrap kz-stack">
+          <StatusTabs
+            tabs={[
+              {
+                key: 'waiting',
+                label: t.tabWaiting,
+                count: counts.waiting,
+                tone: canApprove ? 'attention' : 'plain',
+              },
+              { key: 'approved', label: t.tabApproved, count: counts.approved },
+              { key: 'all', label: t.tabAll, count: counts.all },
+            ]}
+            active={activeQueue}
+            label={t.queueLabel}
+            onChange={(key) => {
+              setQueue(key as Queue);
+              page.setPage(1);
+            }}
+          />
           <div className="kz-filters">
             <Field label={t.search}>
               <input
                 type="search"
                 value={search}
                 placeholder={t.searchPlaceholder}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  page.setPage(1);
+                }}
               />
             </Field>
             <Field label={t.filterKind}>
               <select
                 value={kindFilter}
-                onChange={(event) => setKindFilter(event.target.value as 'ALL' | RecipeKind)}
+                onChange={(event) => {
+                  setKindFilter(event.target.value as 'ALL' | RecipeKind);
+                  page.setPage(1);
+                }}
               >
                 <option value="ALL">{t.all}</option>
                 <option value="MEAL">{label(RECIPE_KIND_LABELS.MEAL)}</option>
                 <option value="SNACK">{label(RECIPE_KIND_LABELS.SNACK)}</option>
               </select>
             </Field>
-            <Field label={t.filterStatus}>
-              <select
-                value={statusFilter}
-                onChange={(event) =>
-                  setStatusFilter(event.target.value as 'ALL' | 'DRAFT' | 'APPROVED')
-                }
-              >
-                <option value="ALL">{t.all}</option>
-                <option value="DRAFT">{label(RECIPE_STATUS_LABELS.DRAFT)}</option>
-                <option value="APPROVED">{label(RECIPE_STATUS_LABELS.APPROVED)}</option>
-              </select>
-            </Field>
-            {search || kindFilter !== 'ALL' || statusFilter !== 'ALL' ? (
+            {search || kindFilter !== 'ALL' ? (
               <button
                 type="button"
                 className="kz-button-quiet kz-filters-clear"
                 onClick={() => {
                   setSearch('');
                   setKindFilter('ALL');
-                  setStatusFilter('ALL');
+                  page.setPage(1);
                 }}
               >
                 {t.clearFilters}
               </button>
             ) : null}
           </div>
-          {recipes.length === 0 ? <p className="kz-empty">{t.noRecipes}</p> : null}
-          {recipes.length > 0 && shown.length === 0 ? (
-            <p className="kz-empty">{t.noMatches}</p>
-          ) : null}
-          <table className="kz-table">
-            <thead>
-              <tr>
-                <th>{t.code}</th>
-                <th>{t.name}</th>
-                <th>{t.kind}</th>
-                <th>{t.portions}</th>
-                <th>{t.status}</th>
-                <th>{t.ingredients}</th>
-                <th className="kz-actions-head">{t.actions}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.rows.map((recipe) => (
-                <tr key={recipe.id}>
-                  <td>{recipe.code}</td>
-                  <td>{recipe.name}</td>
-                  <td>{label(RECIPE_KIND_LABELS[recipe.kind])}</td>
-                  <td>{recipe.portions}</td>
-                  <td>
-                    <span className="kz-status" data-tone={recipeStatusTone(recipe.status)}>
-                      {label(RECIPE_STATUS_LABELS[recipe.status])}
-                    </span>
-                  </td>
-                  <td>
-                    {recipe.lines
-                      .map((line) => {
-                        const batch = recipeIngredientQuantity({
-                          quantityPerPortion: line.quantityPerPortion,
-                          portions: recipe.portions,
-                          wastagePercent: recipe.wastagePercent,
-                        });
-                        const unit = label(BASE_UNIT_LABELS[line.baseUnit]);
-                        return batch.ok
-                          ? fillText(t.ingredientLine, {
-                              item: line.itemName,
-                              quantity: line.quantityPerPortion,
-                              unit,
-                              batch: batch.batch,
-                            })
-                          : line.itemName;
-                      })
-                      .join(t.lineSeparator)}
-                  </td>
-                  <td className="kz-actions-cell">
-                    <div className="kz-row-actions">
-                      {canWrite ? (
-                        <button
-                          type="button"
-                          className="kz-button-quiet"
-                          onClick={() => {
-                            fill(recipe);
-                            setSaved('');
-                            setDialogOpen(true);
-                          }}
-                        >
-                          {t.open}
-                        </button>
-                      ) : null}
-                      {canApprove && recipe.status === 'DRAFT' ? (
-                        <button
-                          type="button"
-                          className="kz-button"
-                          onClick={() => {
-                            setError('');
-                            void api
-                              .approveRecipe(recipe.id)
-                              .then((next) => {
-                                setRecipes((current) =>
-                                  current.map((row) => (row.id === next.id ? next : row)),
-                                );
-                                if (editingId === next.id) fill(next);
-                                setSaved(fillText(t.isApproved, { name: next.name }));
-                              })
-                              .catch((caught: unknown) =>
-                                setError(explainApiError(caught, setUser)),
-                              );
-                          }}
-                        >
-                          {t.approve}
-                        </button>
-                      ) : null}
-                      {can(user.role, 'recipes', 'U') ? (
-                        <button
-                          type="button"
-                          className="kz-button-quiet kz-button-danger"
-                          onClick={() => {
-                            if (
-                              !window.confirm(fillText(t.confirmArchive, { name: recipe.name }))
-                            ) {
-                              return;
-                            }
-                            setError('');
-                            void api
-                              .updateRecipe(recipe.id, { active: false })
-                              .then(() => {
-                                setRecipes((current) =>
-                                  current.filter((row) => row.id !== recipe.id),
-                                );
-                                if (editingId === recipe.id) {
-                                  setEditingId(null);
-                                  clearForm(items[0]?.id ?? '');
-                                }
-                                setSaved(fillText(t.isArchived, { name: recipe.name }));
-                              })
-                              .catch((caught: unknown) =>
-                                setError(explainApiError(caught, setUser)),
-                              );
-                          }}
-                        >
-                          {common.archive}
-                        </button>
-                      ) : null}
-                    </div>
-                  </td>
+          {recipes.length === 0 ? (
+            <p className="kz-empty">{t.noRecipes}</p>
+          ) : shown.length === 0 ? (
+            <p className="kz-empty">
+              {activeQueue === 'waiting' && !search && kindFilter === 'ALL'
+                ? t.nothingWaiting
+                : t.noMatches}
+            </p>
+          ) : (
+            <table className="kz-table">
+              <thead>
+                <tr>
+                  <th>{t.code}</th>
+                  <th>{t.name}</th>
+                  <th>{t.kind}</th>
+                  <th>{t.ingredients}</th>
+                  <th>{t.status}</th>
+                  <th className="kz-row-action">{t.actions}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {page.rows.map((recipe) => (
+                  <tr key={recipe.id}>
+                    <td className="kz-col-number">
+                      <strong>{recipe.code}</strong>
+                    </td>
+                    <td>{recipe.name}</td>
+                    <td className="kz-nowrap">{label(RECIPE_KIND_LABELS[recipe.kind])}</td>
+                    <td className="kz-nowrap">
+                      {recipe.lines.length === 1
+                        ? t.oneIngredient
+                        : fillText(t.ingredientCount, { count: recipe.lines.length })}
+                    </td>
+                    <td>
+                      <span className="kz-status" data-tone={recipeStatusTone(recipe.status)}>
+                        {label(RECIPE_STATUS_LABELS[recipe.status])}
+                      </span>
+                    </td>
+                    <td className="kz-actions-cell">
+                      <div className="kz-row-actions">
+                        {canWrite ? (
+                          <button
+                            type="button"
+                            className="kz-button-quiet"
+                            onClick={() => {
+                              fill(recipe);
+                              setSaved('');
+                              setDialogOpen(true);
+                            }}
+                          >
+                            {t.open}
+                          </button>
+                        ) : null}
+                        {canApprove && recipe.status === 'DRAFT' ? (
+                          <button
+                            type="button"
+                            className="kz-button"
+                            onClick={() => {
+                              setError('');
+                              void api
+                                .approveRecipe(recipe.id)
+                                .then((next) => {
+                                  setRecipes((current) =>
+                                    current.map((row) => (row.id === next.id ? next : row)),
+                                  );
+                                  if (editingId === next.id) fill(next);
+                                  setSaved(fillText(t.isApproved, { name: next.name }));
+                                })
+                                .catch((caught: unknown) =>
+                                  setError(explainApiError(caught, setUser)),
+                                );
+                            }}
+                          >
+                            {t.approve}
+                          </button>
+                        ) : null}
+                        {can(user.role, 'recipes', 'U') ? (
+                          <button
+                            type="button"
+                            className="kz-button-quiet kz-recipe-archive"
+                            onClick={() => setArchiving(recipe)}
+                          >
+                            {common.archive}
+                          </button>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           <Pagination
             page={page.page}
             pageCount={page.pageCount}
@@ -499,6 +502,38 @@ export function RecipesScreen() {
           />
         </div>
       </div>
+      <ConfirmDialog
+        open={archiving !== null}
+        title={fillText(t.archiveTitle, { name: archiving?.name ?? '' })}
+        confirmLabel={common.archive}
+        cancelLabel={t.goBack}
+        tone="danger"
+        busy={saving}
+        onCancel={() => setArchiving(null)}
+        onConfirm={() => {
+          const recipe = archiving;
+          if (!recipe) return;
+          setError('');
+          setSaving(true);
+          void api
+            .updateRecipe(recipe.id, { active: false })
+            .then(() => {
+              setRecipes((current) => current.filter((row) => row.id !== recipe.id));
+              if (editingId === recipe.id) {
+                setEditingId(null);
+                clearForm(items[0]?.id ?? '');
+              }
+              setSaved(fillText(t.isArchived, { name: recipe.name }));
+            })
+            .catch((caught: unknown) => setError(explainApiError(caught, setUser)))
+            .finally(() => {
+              setSaving(false);
+              setArchiving(null);
+            });
+        }}
+      >
+        <p>{t.archiveBody}</p>
+      </ConfirmDialog>
     </section>
   );
 

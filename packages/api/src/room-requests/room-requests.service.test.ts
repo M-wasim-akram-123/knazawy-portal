@@ -28,12 +28,12 @@ const submitted = {
   branchId: 'branch-main',
   number: 'RR-00001',
   status: 'SUBMITTED' as const,
-  checkIn: new Date('2026-12-20T00:00:00.000Z'),
-  checkOut: new Date('2026-12-22T00:00:00.000Z'),
+  checkIn: new Date('2026-12-20T02:00:00.000Z'),
+  checkOut: new Date('2026-12-22T02:00:00.000Z'),
   party: 'Crew',
   note: null,
   decisionNote: null,
-  submittedAt: new Date('2026-12-01T00:00:00.000Z'),
+  submittedAt: new Date('2026-12-01T02:00:00.000Z'),
   decidedAt: null,
   organisation: { name: 'Sample Air' },
   branch: { name: 'Main' },
@@ -67,7 +67,7 @@ const accepted = {
 
 const oneStay = {
   id: 'stay-1',
-  checkedInAt: new Date('2026-12-21T05:00:00.000Z'),
+  checkedInAt: new Date('2026-12-21T07:00:00.000Z'),
   checkedOutAt: null,
   guestsMale: 1,
   guestsFemale: 1,
@@ -112,8 +112,8 @@ function setAside(over: Record<string, unknown> = {}) {
       requestId: 'rr-other',
       request: {
         number: 'RR-00009',
-        checkIn: new Date('2026-12-21T00:00:00.000Z'),
-        checkOut: new Date('2026-12-24T00:00:00.000Z'),
+        checkIn: new Date('2026-12-21T02:00:00.000Z'),
+        checkOut: new Date('2026-12-24T02:00:00.000Z'),
       },
     },
     ...over,
@@ -136,9 +136,9 @@ function serviceFor(tx: Record<string, unknown>): RoomRequestsService {
   );
 }
 
-/** Mid-stay: 21 December in Karachi, inside the 20 to 22 December stay. */
+/** Mid-stay: 21 December in Riyadh, inside the 20 to 22 December stay. */
 function setClockDuringStay(): void {
-  jest.useFakeTimers().setSystemTime(new Date('2026-12-21T05:00:00.000Z'));
+  jest.useFakeTimers().setSystemTime(new Date('2026-12-21T07:00:00.000Z'));
 }
 
 afterEach(() => {
@@ -224,7 +224,7 @@ describe('RoomRequestsService', () => {
   });
 
   it('refuses a guest check-in before the first night', async () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-12-19T05:00:00.000Z'));
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-19T07:00:00.000Z'));
     const mocks = {
       roomRequest: { findFirst: jest.fn().mockResolvedValue(accepted) },
       organisation: { findFirst: jest.fn().mockResolvedValue({ id: 'org-karam' }) },
@@ -322,8 +322,8 @@ describe('RoomRequestsService', () => {
         requestId: 'rr-other',
         request: {
           number: 'RR-00010',
-          checkIn: new Date('2026-12-22T00:00:00.000Z'),
-          checkOut: new Date('2026-12-25T00:00:00.000Z'),
+          checkIn: new Date('2026-12-22T02:00:00.000Z'),
+          checkOut: new Date('2026-12-25T02:00:00.000Z'),
         },
       },
     });
@@ -376,7 +376,7 @@ describe('RoomRequestsService', () => {
     expect(record.stays).toHaveLength(1);
     expect(record.stays[0]?.roomName).toBe('101');
     expect(record.stays[0]?.guests).toEqual({ male: 1, female: 1, children: 0 });
-    expect(record.stays[0]?.plannedCheckOutAt).toBe('2026-12-22T07:00:00.000Z');
+    expect(record.stays[0]?.plannedCheckOutAt).toBe('2026-12-22T09:00:00.000Z');
   });
 
   it('defaults the check-out time to noon', async () => {
@@ -395,9 +395,9 @@ describe('RoomRequestsService', () => {
   });
 
   describe('setting rooms aside ahead of arrival', () => {
-    /** 20/12/2026 in Karachi, a day before the stay starts. */
+    /** 20/12/2026 in Riyadh, a day before the stay starts. */
     function setClockBeforeStay(): void {
-      jest.useFakeTimers().setSystemTime(new Date('2026-12-19T05:00:00.000Z'));
+      jest.useFakeTimers().setSystemTime(new Date('2026-12-19T07:00:00.000Z'));
     }
 
     it('sets a free room aside for the stay', async () => {
@@ -430,12 +430,12 @@ describe('RoomRequestsService', () => {
       setClockBeforeStay();
       const guest = {
         id: 'busy',
-        checkedInAt: new Date('2026-12-18T05:00:00.000Z'),
+        checkedInAt: new Date('2026-12-18T07:00:00.000Z'),
         requestLine: {
           request: {
             number: 'RR-00007',
-            checkIn: new Date('2026-12-18T00:00:00.000Z'),
-            checkOut: new Date('2026-12-21T00:00:00.000Z'),
+            checkIn: new Date('2026-12-18T02:00:00.000Z'),
+            checkOut: new Date('2026-12-21T02:00:00.000Z'),
           },
         },
       };
@@ -449,12 +449,12 @@ describe('RoomRequestsService', () => {
       setClockBeforeStay();
       const leavingMorning = {
         id: 'busy',
-        checkedInAt: new Date('2026-12-18T05:00:00.000Z'),
+        checkedInAt: new Date('2026-12-18T07:00:00.000Z'),
         requestLine: {
           request: {
             number: 'RR-00007',
-            checkIn: new Date('2026-12-18T00:00:00.000Z'),
-            checkOut: new Date('2026-12-20T00:00:00.000Z'),
+            checkIn: new Date('2026-12-18T02:00:00.000Z'),
+            checkOut: new Date('2026-12-20T02:00:00.000Z'),
           },
         },
       };

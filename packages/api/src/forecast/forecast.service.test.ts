@@ -10,7 +10,7 @@ const karam = {
   organisationId: 'org-karam',
 };
 
-// Karachi 14 Nov 2026, mid-morning.
+// Riyadh 14 Nov 2026, mid-morning.
 const NOW = new Date('2026-11-14T05:00:00Z');
 
 function day(isoDate: string): Date {

@@ -852,7 +852,7 @@
   background: var(--kz-card);
   border-inline-start: 1px solid var(--kz-line);
   bottom: 0;
-  box-shadow: -12px 0 32px rgba(31, 48, 45, 0.18);
+  box-shadow: -12px 0 32px rgba(60, 54, 47, 0.18);
   display: grid;
   gap: 0.9rem;
   align-content: start;
@@ -967,7 +967,7 @@
     border-inline-start: 0;
     border-radius: 18px 18px 0 0;
     bottom: 0;
-    box-shadow: 0 -12px 32px rgba(31, 48, 45, 0.25);
+    box-shadow: 0 -12px 32px rgba(60, 54, 47, 0.25);
     inset-inline: 0;
     max-height: 78vh;
     top: auto;

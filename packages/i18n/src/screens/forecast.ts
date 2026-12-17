@@ -14,6 +14,14 @@ export const forecastCopy = defineCopy({
     item: 'Item',
     kind: 'Kind',
     booked: '{count} booked',
+    legendLabel: 'How to read a day',
+    legendBooked: 'Booked',
+    legendForecast: 'Forecast',
+    legendBlank: 'Blank: nothing booked or expected',
+    today: 'Today',
+    weekTotal: '7 days',
+    notEnoughHistory:
+      'Not enough past orders yet to forecast. The grey figures fill in once airlines have ordered on the same weekday in the last four weeks; until then only booked orders show.',
   },
   ur: {
     loading: 'پیش گوئی لوڈ ہو رہی ہے',
@@ -28,6 +36,14 @@ export const forecastCopy = defineCopy({
     item: 'آئٹم',
     kind: 'قسم',
     booked: '{count} بک شدہ',
+    legendLabel: 'دن کو کیسے پڑھیں',
+    legendBooked: 'بک شدہ',
+    legendForecast: 'پیش گوئی',
+    legendBlank: 'خالی: نہ کچھ بک ہے نہ متوقع',
+    today: 'آج',
+    weekTotal: '7 دن',
+    notEnoughHistory:
+      'پیش گوئی کے لیے ابھی پرانے آرڈر کافی نہیں۔ جب ایئر لائنز پچھلے چار ہفتوں میں اسی دن آرڈر کر چکی ہوں گی تو سرمئی اعداد بھر جائیں گے؛ تب تک صرف بک شدہ آرڈر دکھائے جاتے ہیں۔',
   },
   ar: {
     loading: 'جارٍ تحميل التوقعات',
@@ -42,5 +58,13 @@ export const forecastCopy = defineCopy({
     item: 'الصنف',
     kind: 'النوع',
     booked: '{count} محجوز',
+    legendLabel: 'كيف تقرأ اليوم',
+    legendBooked: 'محجوز',
+    legendForecast: 'متوقع',
+    legendBlank: 'فارغ: لا حجز ولا توقع',
+    today: 'اليوم',
+    weekTotal: '7 أيام',
+    notEnoughHistory:
+      'لا توجد طلبات سابقة كافية للتوقع بعد. تظهر الأرقام الرمادية بعد أن تطلب شركات الطيران في اليوم نفسه من الأسبوع خلال الأسابيع الأربعة الماضية؛ وحتى ذلك الحين تظهر الطلبات المحجوزة فقط.',
   },
 });

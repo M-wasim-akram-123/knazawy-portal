@@ -58,6 +58,12 @@ export const ratesCopy = defineCopy({
     daysInvalid: '{airline}: Payment days must be a whole number from 0 to {max}.',
     discountInvalid:
       '{airline}: Discount must be a percent from 0 to 100, with up to two decimals.',
+    paymentTermsTab: 'Payment terms by airline',
+    search: 'Search',
+    searchPlaceholder: 'Card number or airline',
+    action: 'Action',
+    open: 'Open',
+    reviewApprove: 'Review and approve',
   },
   ur: {
     loading: 'ریٹ کارڈز لوڈ ہو رہے ہیں',
@@ -116,6 +122,12 @@ export const ratesCopy = defineCopy({
     daysInvalid: '{airline}: ادائیگی کے دن 0 سے {max} تک کا پورا عدد ہونا چاہیے۔',
     discountInvalid:
       '{airline}: رعایت 0 سے 100 تک فیصد ہونی چاہیے، زیادہ سے زیادہ دو اعشاریہ کے ساتھ۔',
+    paymentTermsTab: 'ایئرلائن کے حساب سے ادائیگی کی شرائط',
+    search: 'تلاش',
+    searchPlaceholder: 'کارڈ نمبر یا ایئرلائن',
+    action: 'کارروائی',
+    open: 'کھولیں',
+    reviewApprove: 'دیکھیں اور منظور کریں',
   },
   ar: {
     loading: 'جارٍ تحميل بطاقات الأسعار',
@@ -173,5 +185,11 @@ export const ratesCopy = defineCopy({
     termsSaved: '{airline}: {terms}، خصم {percent}%.',
     daysInvalid: '{airline}: يجب أن تكون أيام السداد عددًا صحيحًا من 0 إلى {max}.',
     discountInvalid: '{airline}: يجب أن يكون الخصم نسبة من 0 إلى 100، بحد أقصى منزلتين عشريتين.',
+    paymentTermsTab: 'شروط الدفع لكل شركة طيران',
+    search: 'بحث',
+    searchPlaceholder: 'رقم البطاقة أو شركة الطيران',
+    action: 'إجراء',
+    open: 'فتح',
+    reviewApprove: 'مراجعة واعتماد',
   },
 });

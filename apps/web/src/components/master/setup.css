@@ -1,0 +1,151 @@
+/* Setup screens (users, airlines, branches, items, suppliers, locations): the panel head with
+   its search box, the second line under a name, and the titled blocks inside an edit pop-up. */
+
+.kz-setup-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.kz-setup-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.kz-setup-head-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.kz-app .kz-setup-search {
+  width: min(340px, 100%);
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--kz-line);
+  border-radius: 10px;
+  background: var(--kz-card);
+  font: inherit;
+  font-size: 14px;
+}
+
+.kz-setup-search:focus {
+  outline: none;
+  border-color: var(--kz-brand);
+}
+
+/* A name with a muted line underneath, such as the email. */
+.kz-cell-main {
+  display: block;
+  font-weight: 600;
+}
+
+.kz-cell-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--kz-ink-soft);
+  font-size: 12.5px;
+}
+
+.kz-setup-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kz-setup-section {
+  display: grid;
+  gap: 12px;
+  padding-top: 18px;
+  margin-top: 6px;
+  border-top: 1px solid var(--kz-line);
+}
+
+.kz-setup-section h3 {
+  margin: 0 0 2px;
+  font-size: 15px;
+}
+
+.kz-setup-section p {
+  margin: 0;
+}
+
+.kz-setup-section[data-tone='danger'] h3 {
+  color: var(--kz-problem);
+}
+
+.kz-setup-section .kz-setup-section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kz-setup-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.kz-setup-inline > .kz-field {
+  flex: 1 1 220px;
+}
+
+.kz-setup-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.kz-setup-facts div {
+  padding: 10px 12px;
+  border: 1px solid var(--kz-line);
+  border-radius: 10px;
+}
+
+.kz-setup-facts dt {
+  color: var(--kz-ink-soft);
+  font-size: 12px;
+}
+
+.kz-setup-facts dd {
+  margin: 2px 0 0;
+  font-weight: 650;
+}
+
+.kz-setup-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Secondary and destructive buttons inside setup pop-ups and lists. */
+.kz-app .kz-setup-scope .kz-button.kz-button-outline {
+  border: 1px solid var(--kz-deep);
+  background: transparent;
+  color: var(--kz-deep);
+  box-shadow: none;
+}
+
+.kz-app .kz-setup-scope .kz-button.kz-button-outline:hover:not(:disabled) {
+  background: rgba(62, 57, 49, 0.08);
+}
+
+.kz-app .kz-setup-scope .kz-button.kz-button-danger {
+  border: 1px solid var(--kz-problem);
+  background: var(--kz-problem);
+  color: #fff;
+}
+
+.kz-app .kz-setup-scope .kz-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.kz-setup-scope .kz-table th.kz-row-action {
+  text-align: end;
+}

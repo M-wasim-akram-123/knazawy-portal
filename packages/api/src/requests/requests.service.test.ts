@@ -1,4 +1,4 @@
-import { todayInKarachi } from '@knazawy/shared';
+import { todayInRiyadh } from '@knazawy/shared';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 
 import { AuditService } from '../audit/audit.service';
@@ -291,7 +291,7 @@ describe('RequestsService', () => {
       serviceRequest: {
         findUnique: jest.fn().mockResolvedValue(
           requestRow({
-            serviceDate: new Date(`${todayInKarachi()}T00:00:00.000Z`),
+            serviceDate: new Date(`${todayInRiyadh()}T00:00:00.000Z`),
             deliveryTime: '00:00',
           }),
         ),

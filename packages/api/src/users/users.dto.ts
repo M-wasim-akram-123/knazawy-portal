@@ -11,6 +11,8 @@ const ROLES = [
   'CHEF',
   'FINANCE_OFFICER',
   'ADMINISTRATOR',
+  'CASHIER',
+  'OUTLET_MANAGER',
 ] as const;
 
 export class CreateUserDto {

@@ -2,7 +2,7 @@
 
 import type { SessionUser } from '@knazawy/auth-client';
 import { goodsInCopy } from '@knazawy/i18n';
-import { can, moneyMatches, supplierBillOwed, todayInKarachi } from '@knazawy/shared';
+import { can, moneyMatches, supplierBillOwed, todayInRiyadh } from '@knazawy/shared';
 import type { ItemRecord, LocationRecord, SupplierRecord } from '@knazawy/shared';
 import { KaramLoader } from '@knazawy/ui-shell';
 import Link from 'next/link';
@@ -29,7 +29,7 @@ export function ScanBillScreen() {
   const [locations, setLocations] = useState<LocationRecord[]>([]);
   const [supplierId, setSupplierId] = useState('');
   const [billNumber, setBillNumber] = useState('');
-  const [billedOn, setBilledOn] = useState(todayInKarachi());
+  const [billedOn, setBilledOn] = useState(todayInRiyadh());
   const [locationId, setLocationId] = useState('');
   const [tax, setTax] = useState('0');
   const [discount, setDiscount] = useState('0');

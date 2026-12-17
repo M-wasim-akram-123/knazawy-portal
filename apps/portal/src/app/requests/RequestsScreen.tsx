@@ -12,29 +12,51 @@ import {
   cancellationChargeApplies,
   cutOffInstant,
   formatDisplayDate,
-  formatKarachiDateTime,
+  formatRiyadhDateTime,
   isAirlineRole,
   isPastCutOff,
   passengerTotal,
   previewCharges,
+  requestProgress,
   statusTone,
-  todayInKarachi,
+  todayInRiyadh,
   type ChargePreviewLine,
   type DeliveryPoint,
   type MenuItemRecord,
+  type RequestStatus,
   type RateCardRecord,
   type ServiceRequestRecord,
 } from '@knazawy/shared';
 import {
+  ConfirmDialog,
   FormDialog,
   KaramLoader,
   Pagination,
+  ProgressSteps,
   RequestFilters,
+  StatusTabs,
   usePage,
   useRequestFilters,
 } from '@knazawy/ui-shell';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+
+type Queue = 'waiting' | 'active' | 'done' | 'drafts' | 'closed' | 'all';
+
+const QUEUE_STATUSES: Record<Exclude<Queue, 'all'>, readonly RequestStatus[]> = {
+  waiting: ['SUBMITTED'],
+  active: ['ACCEPTED', 'IN_PRODUCTION', 'DISPATCHED'],
+  done: ['DELIVERED', 'INVOICED'],
+  drafts: ['DRAFT'],
+  closed: ['REJECTED', 'CANCELLED'],
+};
+
+interface CancelAsk {
+  request: ServiceRequestRecord;
+  /** A late cancellation of an accepted order is charged. */
+  charged: boolean;
+  total: string | null;
+}
 
 import { Field } from '../../components/Field';
 import { fill, useChrome, useCommon, useCopy, useLabel } from '../../lib/i18n';
@@ -60,7 +82,7 @@ function emptyForm(): FormState {
   return {
     flightNumber: '',
     route: '',
-    serviceDate: todayInKarachi(),
+    serviceDate: todayInRiyadh(),
     deliveryTime: '',
     deliveryPoint: 'GATE',
     deliveryDetail: '',
@@ -96,7 +118,25 @@ export function RequestsScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailCard, setDetailCard] = useState<RateCardRecord | null>(null);
-  const filters = useRequestFilters(requests, requestSearchText);
+  const [queue, setQueue] = useState<Queue>('all');
+  const [cancelAsk, setCancelAsk] = useState<CancelAsk | null>(null);
+  const counts = useMemo(() => {
+    const out = { waiting: 0, active: 0, done: 0, drafts: 0, closed: 0, all: requests.length };
+    for (const row of requests) {
+      for (const [key, statuses] of Object.entries(QUEUE_STATUSES)) {
+        if (statuses.includes(row.status)) out[key as Exclude<Queue, 'all'>] += 1;
+      }
+    }
+    return out;
+  }, [requests]);
+  const queueRows = useMemo(
+    () =>
+      queue === 'all'
+        ? requests
+        : requests.filter((row) => QUEUE_STATUSES[queue].includes(row.status)),
+    [requests, queue],
+  );
+  const filters = useRequestFilters(queueRows, requestSearchText);
   const page = usePage(filters.shown, 10);
 
   useEffect(() => {
@@ -244,28 +284,31 @@ export function RequestsScreen() {
   }
 
   async function cancelRequest(request: ServiceRequestRecord) {
-    setBusy(true);
     setError('');
     setSaved('');
-    try {
-      let acceptCharge = false;
-      if (
-        cancellationChargeApplies(
-          request.status,
-          isPastCutOff(request.serviceDate, request.deliveryTime),
-        )
-      ) {
+    const charged = cancellationChargeApplies(
+      request.status,
+      isPastCutOff(request.serviceDate, request.deliveryTime),
+    );
+    let total: string | null = null;
+    if (charged) {
+      try {
         const current = await api.currentRateCard(request.serviceDate);
-        const charge = previewCharges(request.lines, current);
-        const confirmed = window.confirm(
-          charge.total !== null
-            ? fill(t.cancelConfirm, { number: request.number, total: charge.total })
-            : fill(t.cancelConfirmUnknown, { number: request.number }),
-        );
-        if (!confirmed) return;
-        acceptCharge = true;
+        total = previewCharges(request.lines, current).total;
+      } catch {
+        total = null;
       }
+    }
+    setCancelAsk({ request, charged, total });
+  }
+
+  async function confirmCancel(ask: CancelAsk) {
+    const { request } = ask;
+    const acceptCharge = ask.charged;
+    setBusy(true);
+    try {
       const record = await api.cancelRequest(request.id, { acceptCharge });
+      setCancelAsk(null);
       setRequests(await api.listRequests());
       if (editingId === request.id) {
         resetForm();
@@ -273,6 +316,7 @@ export function RequestsScreen() {
       }
       setSaved(fill(acceptCharge ? t.cancelledBilled : t.cancelled, { number: record.number }));
     } catch (caught: unknown) {
+      setCancelAsk(null);
       handleFailure(caught);
     } finally {
       setBusy(false);
@@ -384,7 +428,7 @@ export function RequestsScreen() {
                   <input
                     type="date"
                     value={form.serviceDate}
-                    min={todayInKarachi()}
+                    min={todayInRiyadh()}
                     onChange={(event) => update('serviceDate', event.target.value)}
                     required
                   />
@@ -394,7 +438,7 @@ export function RequestsScreen() {
                   hint={
                     cutOffInstant(form.serviceDate, form.deliveryTime.trim())
                       ? fill(t.cutOffHint, {
-                          time: formatKarachiDateTime(
+                          time: formatRiyadhDateTime(
                             cutOffInstant(form.serviceDate, form.deliveryTime.trim()) as Date,
                           ),
                         })
@@ -583,8 +627,24 @@ export function RequestsScreen() {
             </form>
           )}
         </FormDialog>
-        <div className="kz-panel kz-table-wrap">
-          <h2>{t.yourRequests}</h2>
+        <div className="kz-panel kz-table-wrap kz-stack">
+          <StatusTabs
+            tabs={[
+              { key: 'all', label: t.tabAll, count: counts.all },
+              { key: 'waiting', label: t.tabWaiting, count: counts.waiting },
+              { key: 'active', label: t.tabActive, count: counts.active },
+              { key: 'done', label: t.tabDone, count: counts.done },
+              { key: 'drafts', label: t.tabDrafts, count: counts.drafts, tone: 'attention' },
+              { key: 'closed', label: t.tabClosed, count: counts.closed },
+            ]}
+            active={queue}
+            label={t.queueLabel}
+            onChange={(key) => {
+              setQueue(key as Queue);
+              filters.clear();
+              page.setPage(1);
+            }}
+          />
           <RequestFilters
             filters={filters}
             copy={t}
@@ -595,10 +655,13 @@ export function RequestsScreen() {
             showAirline={false}
           />
           {requests.length === 0 ? <p className="kz-empty">{t.empty}</p> : null}
-          {requests.length > 0 && filters.shown.length === 0 ? (
+          {requests.length > 0 && queueRows.length === 0 ? (
+            <p className="kz-empty">{t.nothingHere}</p>
+          ) : null}
+          {queueRows.length > 0 && filters.shown.length === 0 ? (
             <p className="kz-empty">{t.noMatches}</p>
           ) : null}
-          {requests.length > 0 ? (
+          {filters.shown.length > 0 ? (
             <table className="kz-table">
               <thead>
                 <tr>
@@ -606,6 +669,7 @@ export function RequestsScreen() {
                   <th>{t.flight}</th>
                   <th>{t.route}</th>
                   <th>{t.serviceDate}</th>
+                  <th>{t.items}</th>
                   <th>{t.status}</th>
                   <th className="kz-actions-head">{t.actions}</th>
                 </tr>
@@ -619,18 +683,15 @@ export function RequestsScreen() {
                     onClick={() => showDetail(request)}
                   >
                     <td>
-                      {/* The number stays a link so the row can be reached and opened from the keyboard. */}
-                      <a
-                        href={`#${request.id}`}
-                        aria-current={request.id === selectedId ? 'true' : undefined}
-                        onClick={(event) => event.preventDefault()}
-                      >
-                        {request.number}
-                      </a>
+                      <strong>{request.number}</strong>
                     </td>
                     <td>{request.flightNumber}</td>
                     <td>{request.route}</td>
-                    <td>{formatDisplayDate(request.serviceDate)}</td>
+                    <td>
+                      {formatDisplayDate(request.serviceDate)}
+                      <span className="kz-help"> · {request.deliveryTime}</span>
+                    </td>
+                    <td>{fill(t.mealsSnacks, countKinds(request))}</td>
                     <td>
                       <span className="kz-status" data-tone={statusTone(request.status)}>
                         {label(REQUEST_STATUS_LABELS[request.status])}
@@ -696,6 +757,26 @@ export function RequestsScreen() {
           />
         </div>
       </div>
+      <ConfirmDialog
+        open={cancelAsk !== null}
+        title={t.cancelTitle}
+        confirmLabel={t.confirmCancelYes}
+        cancelLabel={t.back}
+        tone="danger"
+        busy={busy}
+        onConfirm={() => {
+          if (cancelAsk) void confirmCancel(cancelAsk);
+        }}
+        onCancel={() => setCancelAsk(null)}
+      >
+        {cancelAsk
+          ? cancelAsk.charged
+            ? cancelAsk.total !== null
+              ? fill(t.cancelConfirm, { number: cancelAsk.request.number, total: cancelAsk.total })
+              : fill(t.cancelConfirmUnknown, { number: cancelAsk.request.number })
+            : fill(t.cancelConfirmPlain, { number: cancelAsk.request.number })
+          : null}
+      </ConfirmDialog>
       <FormDialog
         buttonLabel={selected?.number ?? ''}
         title={selected?.number ?? ''}
@@ -777,6 +858,14 @@ function RequestDetail({
         </span>
       </div>
 
+      <ProgressSteps
+        label={t.progressLabel}
+        steps={requestProgress(request.status).map((step) => ({
+          ...step,
+          label: label(step.label),
+        }))}
+      />
+
       <dl className="kz-order-facts">
         <div>
           <dt>{t.factService}</dt>
@@ -794,7 +883,7 @@ function RequestDetail({
         <div>
           <dt>{t.factCutOff}</dt>
           <dd>
-            {request.cutOffAt ? formatKarachiDateTime(new Date(request.cutOffAt)) : '—'}
+            {request.cutOffAt ? formatRiyadhDateTime(new Date(request.cutOffAt)) : '—'}
             <small>{t.factCutOffHint}</small>
           </dd>
         </div>
@@ -990,4 +1079,14 @@ function optional(value: string): string | undefined {
 /** What the search box looks in. */
 function requestSearchText(row: ServiceRequestRecord): string {
   return [row.number, row.flightNumber, row.route].join(' ');
+}
+
+function countKinds(row: ServiceRequestRecord): { meals: number; snacks: number } {
+  let meals = 0;
+  let snacks = 0;
+  for (const line of row.lines) {
+    if (line.kind === 'SNACK') snacks += line.quantity;
+    else meals += line.quantity;
+  }
+  return { meals, snacks };
 }

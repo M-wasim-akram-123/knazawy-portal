@@ -135,7 +135,7 @@ export function DeliveriesScreen() {
     <section className="kz-stack">
       <div className="kz-page-head kz-page-action-head">
         <div>
-          <h1>{common.deliveries}</h1>
+          <h1>{common.menuDeliveries}</h1>
           <p>{t.intro}</p>
         </div>
         {canStart ? (
