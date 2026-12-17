@@ -1,0 +1,83 @@
+
+name: Build and Deploy Knazawy
+
+on:
+  push:
+    branches:
+      - staging
+      - main
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build and Push Docker Image
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Select Dockerfile
+        id: config
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_NAME" == "staging" ]]; then
+            echo "dockerfile=Dockerfile.staging" >> "$GITHUB_OUTPUT"
+          else
+            echo "dockerfile=Dockerfile" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ steps.config.outputs.dockerfile }}
+          push: true
+          tags: ghcr.io/m-wasim-akram-123/knazawy-portal:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+  deploy:
+    name: Deploy to EC2
+    needs: build
+    runs-on: [self-hosted, linux, x64, knazawy-deploy]
+
+    permissions:
+      packages: read
+
+    steps:
+      - name: Deploy application
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$GITHUB_REF_NAME" == "staging" ]]; then
+            echo "Deploying staging..."
+            sudo --preserve-env=GHCR_TOKEN /usr/local/sbin/knazawy-deploy staging "$IMAGE_TAG"
+
+          elif [[ "$GITHUB_REF_NAME" == "main" ]]; then
+            echo "Deploying production..."
+            sudo --preserve-env=GHCR_TOKEN /usr/local/sbin/knazawy-deploy production "$IMAGE_TAG"
+
+          else
+            echo "Unsupported branch: $GITHUB_REF_NAME"
+            exit 1
+          fi
