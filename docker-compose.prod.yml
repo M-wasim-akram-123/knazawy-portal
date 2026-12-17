@@ -1,0 +1,60 @@
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: knazawy-app:latest
+    container_name: knazawy-api
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      PORT_API: "3001"
+      BILL_STORAGE_DIR: /app/data/bills
+    volumes:
+      - ./certs/global-bundle.pem:/app/certs/global-bundle.pem:ro
+      - bills_data:/app/data/bills
+    expose:
+      - "3001"
+    networks:
+      - knazawy-network
+    command: ["node", "packages/api/dist/main.js"]
+
+  web:
+    image: knazawy-app:latest
+    container_name: knazawy-web
+    restart: unless-stopped
+    command: ["pnpm", "--filter", "@knazawy/web", "start"]
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - api
+    networks:
+      - knazawy-network
+
+  portal:
+    image: knazawy-app:latest
+    container_name: knazawy-portal
+    restart: unless-stopped
+    command: ["pnpm", "--filter", "@knazawy/portal", "start"]
+    environment:
+      NODE_ENV: production
+      PORT: "3002"
+    ports:
+      - "127.0.0.1:3002:3002"
+    depends_on:
+      - api
+    networks:
+      - knazawy-network
+
+networks:
+  knazawy-network:
+    driver: bridge
+
+volumes:
+  bills_data:

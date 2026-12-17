@@ -1,0 +1,57 @@
+
+services:
+  staging-api:
+    image: knazawy-app:staging
+    container_name: knazawy-staging-api
+    restart: unless-stopped
+    env_file:
+      - .env.staging
+    environment:
+      NODE_ENV: production
+      PORT_API: "3001"
+      BILL_STORAGE_DIR: /app/data/bills
+    volumes:
+      - ./certs/global-bundle.pem:/app/certs/global-bundle.pem:ro
+      - staging_bills_data:/app/data/bills
+    expose:
+      - "3001"
+    networks:
+      - knazawy-staging-network
+    command: ["node", "packages/api/dist/main.js"]
+
+  staging-web:
+    image: knazawy-app:staging
+    container_name: knazawy-staging-web
+    restart: unless-stopped
+    command: ["pnpm", "--filter", "@knazawy/web", "start"]
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:3003:3000"
+    depends_on:
+      - staging-api
+    networks:
+      - knazawy-staging-network
+
+  staging-portal:
+    image: knazawy-app:staging
+    container_name: knazawy-staging-portal
+    restart: unless-stopped
+    command: ["pnpm", "--filter", "@knazawy/portal", "start"]
+    environment:
+      NODE_ENV: production
+      PORT: "3002"
+    ports:
+      - "127.0.0.1:3004:3002"
+    depends_on:
+      - staging-api
+    networks:
+      - knazawy-staging-network
+
+networks:
+  knazawy-staging-network:
+    driver: bridge
+
+volumes:
+  staging_bills_data:

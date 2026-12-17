@@ -2,6 +2,11 @@
 
 Newest entry at the top.
 
+## 2026-12-03 — Ready to run in containers, and bills can be kept in S3
+
+The API, the staff app, and the airline portal each have a Dockerfile (`packages/api/Dockerfile`, `apps/web/Dockerfile`, `apps/portal/Dockerfile`), built from the repository root. The API image keeps the Prisma CLI so a migration task can run from the same image. The two apps forward `/v1/*` to the API at an address Next.js reads while it builds, so that address is a build argument (`API_REWRITE_TARGET`) and not something set when the container starts.
+
+Supplier bill photos and PDFs can now be kept in an S3 bucket. Setting `BILL_STORAGE_BUCKET` turns it on, using the role of the server for access and encrypting each file at rest. Without a bucket, bills stay in a folder as before. In production the API now refuses to start unless a bucket or a folder (`BILL_STORAGE_DIR`) is named, because a container's own disk is wiped on every deploy and the bills would be lost. A bill is stored under the same key in both places (`<organisation>/<file>`), so files already on disk can be copied to the bucket as they are.
 ## 2026-11-30 — Riyadh time, and restaurant sales set-up with every control on one Settings tab
 
 The platform now runs on Asia/Riyadh (UTC+3) instead of Asia/Karachi. Today's date, every date and time on screen, the airline 24-hour cut-off, room check-out times, and the room board all use Riyadh. The helpers were renamed (`todayInRiyadh`, `formatRiyadhDateTime`, `riyadhDay`, `riyadhClock`). Times already stored are instants, so nothing was converted. A check-out time typed as 12:00 means noon in Riyadh from now on.
