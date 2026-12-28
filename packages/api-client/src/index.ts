@@ -5,6 +5,8 @@ import type {
   DeliveryRecord,
   DisputeRecord,
   AirlineRecord,
+  ApprovalLevelRecord,
+  OrderMethod,
   AirlineTermsInput,
   AirlineTermsRecord,
   AirlineRole,
@@ -16,7 +18,11 @@ import type {
   GoodsReceiptRecord,
   InvoiceRecord,
   JournalEntryRecord,
+  ItemGroupRecord,
   ItemRecord,
+  MajorGroupRecord,
+  OverGroupRecord,
+  UnitOfMeasureRecord,
   LocationRecord,
   LoginResult,
   MealCostRecord,
@@ -120,10 +126,36 @@ export interface AirlineUserChange {
   password?: string;
 }
 
+export interface UomInput {
+  code: string;
+  description: string;
+  category: UnitOfMeasureRecord['category'];
+  baseUnit: UnitOfMeasureRecord['baseUnit'];
+  conversionFactor: string;
+}
+
+export interface OverGroupInput {
+  name: string;
+  sortOrder?: number;
+}
+
+export interface MajorGroupInput {
+  overGroupId: string;
+  name: string;
+  sortOrder?: number;
+}
+
+export interface ItemGroupInput {
+  majorGroupId: string;
+  name: string;
+  sortOrder?: number;
+}
+
 export interface ItemInput {
   code: string;
   name: string;
   category: string;
+  itemGroupId?: string | null;
   baseUnit: ItemRecord['baseUnit'];
   purchaseUnit: string;
   conversionToBase: string;
@@ -155,9 +187,17 @@ export interface PurchaseLineInput {
   unitPrice: string;
 }
 
+export interface ApprovalLevelInput {
+  levelNumber: number;
+  title: string;
+  approverName: string;
+  documentType?: string;
+}
+
 export interface PurchaseInput {
   supplierId: string;
   orderedOn: string;
+  orderMethod?: OrderMethod;
   lines: PurchaseLineInput[];
 }
 
@@ -579,6 +619,72 @@ export class ApiClient {
     return this.request('GET', '/v1/items');
   }
 
+  listUoms(includeArchived = false): Promise<UnitOfMeasureRecord[]> {
+    return this.request('GET', `/v1/catalogue/uoms${includeArchived ? '?includeArchived=true' : ''}`);
+  }
+
+  createUom(input: UomInput): Promise<UnitOfMeasureRecord> {
+    return this.request('POST', '/v1/catalogue/uoms', input);
+  }
+
+  updateUom(id: string, input: Partial<UomInput> & { active?: boolean }): Promise<UnitOfMeasureRecord> {
+    return this.request('PATCH', `/v1/catalogue/uoms/${id}`, input);
+  }
+
+  listOverGroups(includeArchived = false): Promise<OverGroupRecord[]> {
+    return this.request(
+      'GET',
+      `/v1/catalogue/over-groups${includeArchived ? '?includeArchived=true' : ''}`,
+    );
+  }
+
+  createOverGroup(input: OverGroupInput): Promise<OverGroupRecord> {
+    return this.request('POST', '/v1/catalogue/over-groups', input);
+  }
+
+  updateOverGroup(
+    id: string,
+    input: Partial<OverGroupInput> & { active?: boolean },
+  ): Promise<OverGroupRecord> {
+    return this.request('PATCH', `/v1/catalogue/over-groups/${id}`, input);
+  }
+
+  listMajorGroups(includeArchived = false): Promise<MajorGroupRecord[]> {
+    return this.request(
+      'GET',
+      `/v1/catalogue/major-groups${includeArchived ? '?includeArchived=true' : ''}`,
+    );
+  }
+
+  createMajorGroup(input: MajorGroupInput): Promise<MajorGroupRecord> {
+    return this.request('POST', '/v1/catalogue/major-groups', input);
+  }
+
+  updateMajorGroup(
+    id: string,
+    input: Partial<MajorGroupInput> & { active?: boolean },
+  ): Promise<MajorGroupRecord> {
+    return this.request('PATCH', `/v1/catalogue/major-groups/${id}`, input);
+  }
+
+  listItemGroups(includeArchived = false): Promise<ItemGroupRecord[]> {
+    return this.request(
+      'GET',
+      `/v1/catalogue/item-groups${includeArchived ? '?includeArchived=true' : ''}`,
+    );
+  }
+
+  createItemGroup(input: ItemGroupInput): Promise<ItemGroupRecord> {
+    return this.request('POST', '/v1/catalogue/item-groups', input);
+  }
+
+  updateItemGroup(
+    id: string,
+    input: Partial<ItemGroupInput> & { active?: boolean },
+  ): Promise<ItemGroupRecord> {
+    return this.request('PATCH', `/v1/catalogue/item-groups/${id}`, input);
+  }
+
   createItem(input: ItemInput): Promise<ItemRecord> {
     return this.request('POST', '/v1/items', input);
   }
@@ -625,6 +731,28 @@ export class ApiClient {
 
   addPurchaseLine(id: string, input: PurchaseLineInput): Promise<PurchaseRecord> {
     return this.request('POST', `/v1/purchases/${id}/lines`, input);
+  }
+
+  approvePurchase(id: string): Promise<PurchaseRecord> {
+    return this.request('POST', `/v1/purchases/${id}/approve`);
+  }
+
+  listApprovalLevels(includeArchived = false): Promise<ApprovalLevelRecord[]> {
+    return this.request(
+      'GET',
+      `/v1/purchases/approval-levels${includeArchived ? '?includeArchived=true' : ''}`,
+    );
+  }
+
+  createApprovalLevel(input: ApprovalLevelInput): Promise<ApprovalLevelRecord> {
+    return this.request('POST', '/v1/purchases/approval-levels', input);
+  }
+
+  updateApprovalLevel(
+    id: string,
+    input: Partial<ApprovalLevelInput> & { active?: boolean },
+  ): Promise<ApprovalLevelRecord> {
+    return this.request('PATCH', `/v1/purchases/approval-levels/${id}`, input);
   }
 
   sendPurchase(id: string): Promise<PurchaseRecord> {

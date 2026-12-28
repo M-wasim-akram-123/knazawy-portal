@@ -1,4 +1,4 @@
-import type { BaseUnit, LocationType, Role, StorageType } from './enums';
+import type { BaseUnit, LocationType, Role, StorageType, UomCategory } from './enums';
 
 export const BASE_UNIT_LABELS: Record<BaseUnit, string> = {
   KG: 'kg',
@@ -21,11 +21,52 @@ export const LOCATION_TYPE_LABELS: Record<LocationType, string> = {
   BIN: 'Bin',
 };
 
+export interface UnitOfMeasureRecord {
+  id: string;
+  code: string;
+  description: string;
+  category: UomCategory;
+  baseUnit: BaseUnit;
+  conversionFactor: string;
+  active: boolean;
+}
+
+export interface OverGroupRecord {
+  id: string;
+  name: string;
+  sortOrder: number;
+  active: boolean;
+}
+
+export interface MajorGroupRecord {
+  id: string;
+  overGroupId: string;
+  overGroupName: string;
+  name: string;
+  sortOrder: number;
+  active: boolean;
+}
+
+export interface ItemGroupRecord {
+  id: string;
+  majorGroupId: string;
+  majorGroupName: string;
+  overGroupId: string;
+  overGroupName: string;
+  name: string;
+  sortOrder: number;
+  active: boolean;
+}
+
 export interface ItemRecord {
   id: string;
   code: string;
   name: string;
   category: string;
+  itemGroupId: string | null;
+  itemGroupName: string | null;
+  majorGroupName: string | null;
+  overGroupName: string | null;
   baseUnit: BaseUnit;
   purchaseUnit: string;
   conversionToBase: string;

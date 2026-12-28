@@ -51,6 +51,14 @@ export const BASE_UNITS = ['KG', 'LITRE', 'PIECE'] as const;
 
 export type BaseUnit = (typeof BASE_UNITS)[number];
 
+export const UOM_CATEGORIES = ['WEIGHT', 'LIQUID', 'GENERAL', 'KITCHEN'] as const;
+
+export type UomCategory = (typeof UOM_CATEGORIES)[number];
+
+export const ORDER_METHODS = ['PRINT_OUT', 'EMAIL'] as const;
+
+export type OrderMethod = (typeof ORDER_METHODS)[number];
+
 export const STORAGE_TYPES = ['DRY', 'CHILLED', 'FROZEN'] as const;
 
 export type StorageType = (typeof STORAGE_TYPES)[number];

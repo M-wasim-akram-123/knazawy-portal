@@ -10,7 +10,16 @@ import { PrismaService } from '../prisma/prisma.service';
 
 import type { CreateItemDto, UpdateItemDto } from './items.dto';
 
-const itemInclude = { suppliers: true } satisfies Prisma.ItemInclude;
+const itemInclude = {
+  suppliers: true,
+  itemGroup: {
+    include: {
+      majorGroup: {
+        include: { overGroup: true },
+      },
+    },
+  },
+} satisfies Prisma.ItemInclude;
 
 type ItemRow = Prisma.ItemGetPayload<{ include: typeof itemInclude }>;
 
@@ -38,11 +47,15 @@ export class ItemsService {
   async create(actor: Actor, input: CreateItemDto): Promise<ItemRecord> {
     assertCan(actor, 'stock', 'C', 'add items');
     const supplierIds = await this.assertSuppliers(actor.organisationId, input.supplierIds ?? []);
+    const itemGroup = input.itemGroupId
+      ? await this.assertItemGroup(actor.organisationId, input.itemGroupId)
+      : null;
     const data = {
       organisationId: actor.organisationId,
       code: input.code.trim(),
       name: input.name.trim(),
-      category: input.category.trim(),
+      category: itemGroup ? itemGroup.name : input.category.trim(),
+      itemGroupId: itemGroup ? itemGroup.id : null,
       baseUnit: input.baseUnit,
       purchaseUnit: input.purchaseUnit.trim(),
       conversionToBase: parsePositiveDecimal(
@@ -82,6 +95,12 @@ export class ItemsService {
       input.supplierIds === undefined
         ? undefined
         : await this.assertSuppliers(actor.organisationId, input.supplierIds);
+    const itemGroup =
+      input.itemGroupId === undefined
+        ? undefined
+        : input.itemGroupId
+          ? await this.assertItemGroup(actor.organisationId, input.itemGroupId)
+          : null;
     try {
       const updated = await this.prisma.$transaction(async (tx) => {
         const item = await tx.item.update({
@@ -89,7 +108,15 @@ export class ItemsService {
           data: {
             ...(input.code === undefined ? {} : { code: input.code.trim() }),
             ...(input.name === undefined ? {} : { name: input.name.trim() }),
-            ...(input.category === undefined ? {} : { category: input.category.trim() }),
+            ...(itemGroup !== undefined
+              ? {
+                  itemGroupId: itemGroup ? itemGroup.id : null,
+                  ...(itemGroup ? { category: itemGroup.name } : {}),
+                }
+              : {}),
+            ...(input.category === undefined || itemGroup
+              ? {}
+              : { category: input.category.trim() }),
             ...(input.baseUnit === undefined ? {} : { baseUnit: input.baseUnit }),
             ...(input.purchaseUnit === undefined
               ? {}
@@ -161,6 +188,18 @@ export class ItemsService {
     }
     return unique;
   }
+
+  private async assertItemGroup(
+    organisationId: string,
+    itemGroupId: string,
+  ): Promise<{ id: string; name: string }> {
+    const group = await this.prisma.itemGroup.findFirst({
+      where: { id: itemGroupId, organisationId, active: true },
+      select: { id: true, name: true },
+    });
+    if (!group) throw new BadRequestException('Choose an item group that exists.');
+    return group;
+  }
 }
 
 function toItem(row: ItemRow): ItemRecord {
@@ -169,6 +208,10 @@ function toItem(row: ItemRow): ItemRecord {
     code: row.code,
     name: row.name,
     category: row.category,
+    itemGroupId: row.itemGroupId ?? null,
+    itemGroupName: row.itemGroup?.name ?? null,
+    majorGroupName: row.itemGroup?.majorGroup?.name ?? null,
+    overGroupName: row.itemGroup?.majorGroup?.overGroup?.name ?? null,
     baseUnit: row.baseUnit,
     purchaseUnit: row.purchaseUnit,
     conversionToBase: row.conversionToBase.toString(),

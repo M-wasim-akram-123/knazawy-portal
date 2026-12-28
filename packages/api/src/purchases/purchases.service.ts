@@ -1,4 +1,4 @@
-import type { Actor, PurchaseRecord } from '@knazawy/shared';
+import type { Actor, ApprovalLevelRecord, PurchaseRecord } from '@knazawy/shared';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
@@ -8,13 +8,20 @@ import { requireBranch } from '../common/branch';
 import { formatIsoDate, parseIsoDate } from '../common/date';
 import { parseNonNegativeDecimal, parsePositiveDecimal } from '../common/decimal';
 import { nextDocumentNumber } from '../common/document-number';
+import { rethrowUnique } from '../common/prisma-error';
 import { PrismaService } from '../prisma/prisma.service';
 
-import type { CreatePurchaseDto, PurchaseLineDto } from './purchases.dto';
+import type {
+  CreateApprovalLevelDto,
+  CreatePurchaseDto,
+  PurchaseLineDto,
+  UpdateApprovalLevelDto,
+} from './purchases.dto';
 
 const purchaseInclude = {
   supplier: true,
   lines: { include: { item: true }, orderBy: { id: 'asc' as const } },
+  approvals: { include: { approvedBy: true }, orderBy: { levelNumber: 'asc' as const } },
 } satisfies Prisma.PurchaseInclude;
 
 type PurchaseRow = Prisma.PurchaseGetPayload<{ include: typeof purchaseInclude }>;
@@ -56,6 +63,7 @@ export class PurchasesService {
           branchId,
           number,
           supplierId: input.supplierId,
+          orderMethod: input.orderMethod ?? 'PRINT_OUT',
           orderedOn,
           lines: { create: lines },
         },
@@ -98,11 +106,130 @@ export class PurchasesService {
     return toPurchase(updated);
   }
 
+  async listApprovalLevels(
+    actor: Actor,
+    includeArchived: boolean,
+  ): Promise<ApprovalLevelRecord[]> {
+    assertCan(actor, 'purchases', 'R', 'view approval levels');
+    const rows = await this.prisma.approvalLevel.findMany({
+      where: {
+        organisationId: actor.organisationId,
+        documentType: 'PR',
+        ...(includeArchived ? {} : { active: true }),
+      },
+      orderBy: { levelNumber: 'asc' },
+    });
+    return rows.map(toApprovalLevel);
+  }
+
+  async createApprovalLevel(
+    actor: Actor,
+    input: CreateApprovalLevelDto,
+  ): Promise<ApprovalLevelRecord> {
+    assertCan(actor, 'purchases', 'A', 'configure approval levels');
+    try {
+      const created = await this.prisma.approvalLevel.create({
+        data: {
+          organisationId: actor.organisationId,
+          documentType: (input.documentType ?? 'PR').trim().toUpperCase(),
+          levelNumber: input.levelNumber,
+          title: input.title.trim(),
+          approverName: input.approverName.trim(),
+        },
+      });
+      return toApprovalLevel(created);
+    } catch (error) {
+      rethrowUnique(error, 'That approval level number is already configured.');
+    }
+  }
+
+  async updateApprovalLevel(
+    actor: Actor,
+    id: string,
+    input: UpdateApprovalLevelDto,
+  ): Promise<ApprovalLevelRecord> {
+    assertCan(actor, 'purchases', 'A', 'configure approval levels');
+    const existing = await this.prisma.approvalLevel.findFirst({
+      where: { id, organisationId: actor.organisationId },
+    });
+    if (!existing) throw new NotFoundException('That approval level was not found.');
+    try {
+      const updated = await this.prisma.approvalLevel.update({
+        where: { id: existing.id },
+        data: {
+          ...(input.levelNumber === undefined ? {} : { levelNumber: input.levelNumber }),
+          ...(input.title === undefined ? {} : { title: input.title.trim() }),
+          ...(input.approverName === undefined ? {} : { approverName: input.approverName.trim() }),
+          ...(input.active === undefined ? {} : { active: input.active }),
+        },
+      });
+      return toApprovalLevel(updated);
+    } catch (error) {
+      rethrowUnique(error, 'That approval level number is already configured.');
+    }
+  }
+
+  async approve(actor: Actor, id: string): Promise<PurchaseRecord> {
+    assertCan(actor, 'purchases', 'A', 'approve purchases');
+    const existing = await this.requirePurchase(actor, id);
+    if (existing.status !== 'DRAFT') {
+      throw new BadRequestException('Only a draft purchase can be approved.');
+    }
+    const levels = await this.prisma.approvalLevel.findMany({
+      where: { organisationId: actor.organisationId, documentType: 'PR', active: true },
+      orderBy: { levelNumber: 'asc' },
+    });
+    const done = new Set((existing.approvals ?? []).map((a) => a.levelNumber));
+    const nextLevel = levels.find((lvl) => !done.has(lvl.levelNumber));
+    if (!nextLevel) {
+      throw new BadRequestException('All approval levels are already completed.');
+    }
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.purchaseApproval.create({
+        data: {
+          purchaseId: existing.id,
+          levelNumber: nextLevel.levelNumber,
+          title: nextLevel.title,
+          approverName: nextLevel.approverName,
+          approvedById: actor.id,
+        },
+      });
+      const purchase = await tx.purchase.findUniqueOrThrow({
+        where: { id: existing.id },
+        include: purchaseInclude,
+      });
+      await this.audit.record(tx, {
+        userId: actor.id,
+        entity: 'Purchase',
+        entityId: purchase.id,
+        action: `approve-level-${nextLevel.levelNumber}`,
+        after: toPurchase(purchase),
+      });
+      return purchase;
+    });
+    return toPurchase(updated);
+  }
+
   async send(actor: Actor, id: string): Promise<PurchaseRecord> {
     assertCan(actor, 'purchases', 'U', 'send purchases');
     const existing = await this.requirePurchase(actor, id);
     if (existing.status !== 'DRAFT') {
       throw new BadRequestException('Only a draft purchase can be sent.');
+    }
+    const levels = this.prisma.approvalLevel
+      ? await this.prisma.approvalLevel.findMany({
+          where: { organisationId: actor.organisationId, documentType: 'PR', active: true },
+          orderBy: { levelNumber: 'asc' },
+        })
+      : [];
+    if (levels.length > 0) {
+      const done = new Set((existing.approvals ?? []).map((a) => a.levelNumber));
+      const pending = levels.find((lvl) => !done.has(lvl.levelNumber));
+      if (pending) {
+        throw new BadRequestException(
+          `Approval Level ${pending.levelNumber} (${pending.title}) is required before sending.`,
+        );
+      }
     }
     return this.changeStatus(actor, existing, 'SENT', 'send');
   }
@@ -180,6 +307,24 @@ export class PurchasesService {
   }
 }
 
+function toApprovalLevel(row: {
+  id: string;
+  levelNumber: number;
+  title: string;
+  approverName: string;
+  documentType: string;
+  active: boolean;
+}): ApprovalLevelRecord {
+  return {
+    id: row.id,
+    levelNumber: row.levelNumber,
+    title: row.title,
+    approverName: row.approverName,
+    documentType: row.documentType,
+    active: row.active,
+  };
+}
+
 function toPurchase(row: PurchaseRow): PurchaseRecord {
   return {
     id: row.id,
@@ -187,6 +332,7 @@ function toPurchase(row: PurchaseRow): PurchaseRecord {
     supplierId: row.supplierId,
     supplierName: row.supplier.name,
     status: row.status,
+    orderMethod: row.orderMethod ?? 'PRINT_OUT',
     orderedOn: formatIsoDate(row.orderedOn),
     lines: row.lines.map((line) => ({
       id: line.id,
@@ -197,6 +343,14 @@ function toPurchase(row: PurchaseRow): PurchaseRecord {
       quantity: line.quantity.toString(),
       unitPrice: line.unitPrice.toString(),
       receivedQuantity: line.receivedQuantity.toString(),
+    })),
+    approvals: (row.approvals ?? []).map((a) => ({
+      id: a.id,
+      levelNumber: a.levelNumber,
+      title: a.title,
+      approverName: a.approverName,
+      approvedByName: a.approvedBy.name,
+      approvedAt: a.approvedAt.toISOString(),
     })),
   };
 }

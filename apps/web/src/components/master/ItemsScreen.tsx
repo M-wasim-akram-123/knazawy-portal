@@ -10,7 +10,14 @@ import {
   STORAGE_TYPES,
   can,
 } from '@knazawy/shared';
-import type { ItemRecord, SupplierRecord } from '@knazawy/shared';
+import type {
+  ItemGroupRecord,
+  ItemRecord,
+  MajorGroupRecord,
+  OverGroupRecord,
+  SupplierRecord,
+  UnitOfMeasureRecord,
+} from '@knazawy/shared';
 import { FormDialog, KaramLoader } from '@knazawy/ui-shell';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -18,6 +25,7 @@ import { useEffect, useState } from 'react';
 import { fill, useCommon, useCopy, useLabel } from '../../lib/i18n';
 import { api, clearSession, readSessionUser } from '../../lib/session';
 
+import { CategoriesPanel, UomsPanel } from './CataloguePanels';
 import { Field } from './Field';
 import { masterApi } from './master-api';
 import { MasterList } from './MasterList';
@@ -27,6 +35,7 @@ interface ItemDraft {
   code: string;
   name: string;
   category: string;
+  itemGroupId: string;
   baseUnit: (typeof BASE_UNITS)[number];
   purchaseUnit: string;
   conversionToBase: string;
@@ -40,6 +49,7 @@ const empty: ItemDraft = {
   code: '',
   name: '',
   category: '',
+  itemGroupId: '',
   baseUnit: BASE_UNITS[0],
   purchaseUnit: '',
   conversionToBase: '',
@@ -54,6 +64,7 @@ function toDraft(item: ItemRecord): ItemDraft {
     code: item.code,
     name: item.name,
     category: item.category,
+    itemGroupId: item.itemGroupId ?? '',
     baseUnit: item.baseUnit,
     purchaseUnit: item.purchaseUnit,
     conversionToBase: item.conversionToBase,
@@ -71,16 +82,30 @@ export function ItemsScreen() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [items, setItems] = useState<ItemRecord[]>([]);
   const [suppliers, setSuppliers] = useState<SupplierRecord[]>([]);
+  const [overGroups, setOverGroups] = useState<OverGroupRecord[]>([]);
+  const [majorGroups, setMajorGroups] = useState<MajorGroupRecord[]>([]);
+  const [itemGroups, setItemGroups] = useState<ItemGroupRecord[]>([]);
+  const [uoms, setUoms] = useState<UnitOfMeasureRecord[]>([]);
+  const [section, setSection] = useState<'items' | 'categories' | 'uoms'>('items');
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
 
   async function reload(): Promise<void> {
-    const [nextItems, nextSuppliers] = await Promise.all([
-      masterApi.listItems(),
-      api.listSuppliers().catch(() => [] as SupplierRecord[]),
-    ]);
+    const [nextItems, nextSuppliers, nextOver, nextMajor, nextGroups, nextUoms] =
+      await Promise.all([
+        masterApi.listItems(),
+        api.listSuppliers().catch(() => [] as SupplierRecord[]),
+        api.listOverGroups(true).catch(() => [] as OverGroupRecord[]),
+        api.listMajorGroups(true).catch(() => [] as MajorGroupRecord[]),
+        api.listItemGroups(true).catch(() => [] as ItemGroupRecord[]),
+        api.listUoms(true).catch(() => [] as UnitOfMeasureRecord[]),
+      ]);
     setItems(nextItems);
     setSuppliers(nextSuppliers);
+    setOverGroups(nextOver);
+    setMajorGroups(nextMajor);
+    setItemGroups(nextGroups);
+    setUoms(nextUoms);
   }
 
   useEffect(() => {
@@ -123,16 +148,22 @@ export function ItemsScreen() {
           <h1>{common.menuItems}</h1>
           <p>{t.intro}</p>
         </div>
-        {canCreate ? (
+        {canCreate && section === 'items' ? (
           <FormDialog buttonLabel={t.newItem} title={t.newItem}>
             {({ close }) => (
               <ItemForm
                 initial={empty}
                 suppliers={suppliers}
+                itemGroups={itemGroups.filter((g) => g.active)}
+                uoms={uoms.filter((u) => u.active)}
                 submitLabel={t.saveItem}
                 onSubmit={async (draft) => {
                   try {
-                    await api.createItem({ ...draft, shelfLifeDays: Number(draft.shelfLifeDays) });
+                    await api.createItem({
+                      ...draft,
+                      itemGroupId: draft.itemGroupId || null,
+                      shelfLifeDays: Number(draft.shelfLifeDays),
+                    });
                     await reload();
                     close();
                     return '';
@@ -145,11 +176,63 @@ export function ItemsScreen() {
           </FormDialog>
         ) : null}
       </div>
+      <div className="kz-row" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'items'}
+          className={section === 'items' ? 'kz-button' : 'kz-button-quiet'}
+          onClick={() => setSection('items')}
+        >
+          {t.sectionItems} ({items.filter((i) => i.active).length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'categories'}
+          className={section === 'categories' ? 'kz-button' : 'kz-button-quiet'}
+          onClick={() => setSection('categories')}
+        >
+          {t.sectionCategories} ({itemGroups.filter((g) => g.active).length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'uoms'}
+          className={section === 'uoms' ? 'kz-button' : 'kz-button-quiet'}
+          onClick={() => setSection('uoms')}
+        >
+          {t.sectionUoms} ({uoms.filter((u) => u.active).length})
+        </button>
+      </div>
       {error ? (
         <p className="kz-error" role="alert">
           {error}
         </p>
       ) : null}
+      {section === 'categories' ? (
+        <CategoriesPanel
+          t={t}
+          canCreate={canCreate}
+          canChange={canChange}
+          overGroups={overGroups}
+          majorGroups={majorGroups}
+          itemGroups={itemGroups}
+          onReload={reload}
+          onError={setError}
+        />
+      ) : null}
+      {section === 'uoms' ? (
+        <UomsPanel
+          t={t}
+          canCreate={canCreate}
+          canChange={canChange}
+          uoms={uoms}
+          onReload={reload}
+          onError={setError}
+        />
+      ) : null}
+      {section === 'items' ? (
       <MasterList
         rows={items}
         copy={t}
@@ -157,11 +240,19 @@ export function ItemsScreen() {
         canEdit={canChange}
         canArchive={canChange}
         rowName={(item) => item.name}
-        searchText={(item) => `${item.code} ${item.name} ${item.category}`}
+        searchText={(item) =>
+          `${item.code} ${item.name} ${item.category} ${item.overGroupName ?? ''} ${item.majorGroupName ?? ''} ${item.itemGroupName ?? ''}`
+        }
         columns={[
           { label: t.code, cell: (item) => <strong>{item.code}</strong> },
           { label: t.name, cell: (item) => item.name },
-          { label: t.category, cell: (item) => orDash(item.category) },
+          {
+            label: t.category,
+            cell: (item) =>
+              item.overGroupName && item.majorGroupName && item.itemGroupName
+                ? `${item.overGroupName} › ${item.majorGroupName} › ${item.itemGroupName}`
+                : orDash(item.category),
+          },
           {
             label: t.unit,
             cell: (item) => `${item.conversionToBase} ${unit(item)} / ${item.purchaseUnit}`,
@@ -180,6 +271,8 @@ export function ItemsScreen() {
             key={item.id}
             initial={toDraft(item)}
             suppliers={suppliers}
+            itemGroups={itemGroups.filter((g) => g.active)}
+            uoms={uoms.filter((u) => u.active)}
             submitLabel={t.saveChanges}
             onSubmit={async (draft) => {
               try {
@@ -189,6 +282,7 @@ export function ItemsScreen() {
                   supplierIds.every((id) => item.supplierIds.includes(id));
                 await masterApi.updateItem(item.id, {
                   ...fields,
+                  itemGroupId: draft.itemGroupId || null,
                   shelfLifeDays: Number(draft.shelfLifeDays),
                   // Unchanged links are left alone. An archived supplier cannot be linked
                   // again, so only open ones are sent.
@@ -210,6 +304,7 @@ export function ItemsScreen() {
           />
         )}
       />
+      ) : null}
     </section>
   );
 }
@@ -218,11 +313,15 @@ export function ItemsScreen() {
 function ItemForm({
   initial,
   suppliers,
+  itemGroups,
+  uoms,
   submitLabel,
   onSubmit,
 }: {
   initial: ItemDraft;
   suppliers: SupplierRecord[];
+  itemGroups: ItemGroupRecord[];
+  uoms: UnitOfMeasureRecord[];
   submitLabel: string;
   onSubmit: (draft: ItemDraft) => Promise<string>;
 }) {
@@ -261,6 +360,29 @@ function ItemForm({
           required
         />
       </Field>
+      {itemGroups.length > 0 ? (
+        <Field label={t.itemGroup}>
+          <select
+            value={form.itemGroupId}
+            onChange={(event) => {
+              const id = event.target.value;
+              const picked = itemGroups.find((g) => g.id === id);
+              setForm({
+                ...form,
+                itemGroupId: id,
+                category: picked ? picked.name : form.category,
+              });
+            }}
+          >
+            <option value="">{t.chooseItemGroup}</option>
+            {itemGroups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.overGroupName} › {g.majorGroupName} › {g.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ) : null}
       <Field label={t.category}>
         <input
           value={form.category}
@@ -284,10 +406,18 @@ function ItemForm({
       </Field>
       <Field label={t.purchaseUnit} hint={t.purchaseUnitHint}>
         <input
+          list="kz-uom-codes"
           value={form.purchaseUnit}
           onChange={(event) => setForm({ ...form, purchaseUnit: event.target.value })}
           required
         />
+        <datalist id="kz-uom-codes">
+          {uoms.map((u) => (
+            <option key={u.id} value={u.code}>
+              {u.description}
+            </option>
+          ))}
+        </datalist>
       </Field>
       <Field label={t.conversion} hint={t.conversionHint}>
         <input

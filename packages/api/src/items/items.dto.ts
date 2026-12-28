@@ -31,6 +31,11 @@ export class CreateItemDto {
   @MaxLength(80)
   category!: string;
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  itemGroupId?: string | null;
+
   @IsIn(BASE_UNITS)
   baseUnit!: (typeof BASE_UNITS)[number];
 

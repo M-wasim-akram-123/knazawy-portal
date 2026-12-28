@@ -1,4 +1,22 @@
-import type { BaseUnit, PurchaseStatus } from './enums';
+import type { BaseUnit, OrderMethod, PurchaseStatus } from './enums';
+
+export interface ApprovalLevelRecord {
+  id: string;
+  levelNumber: number;
+  title: string;
+  approverName: string;
+  documentType: string;
+  active: boolean;
+}
+
+export interface PurchaseApprovalRecord {
+  id: string;
+  levelNumber: number;
+  title: string;
+  approverName: string;
+  approvedByName: string;
+  approvedAt: string;
+}
 
 export interface PurchaseLineRecord {
   id: string;
@@ -17,8 +35,10 @@ export interface PurchaseRecord {
   supplierId: string;
   supplierName: string;
   status: PurchaseStatus;
+  orderMethod: OrderMethod;
   orderedOn: string;
   lines: PurchaseLineRecord[];
+  approvals: PurchaseApprovalRecord[];
 }
 
 export interface GoodsReceiptLineRecord {
