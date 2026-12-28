@@ -18,10 +18,17 @@ import type {
   GoodsReceiptRecord,
   InvoiceRecord,
   JournalEntryRecord,
+  CountVarianceRow,
+  InventoryDashboardSummary,
+  IssueReportRow,
   ItemGroupRecord,
   ItemRecord,
   MajorGroupRecord,
   OverGroupRecord,
+  PurchaseReportRow,
+  ReceivingReportRow,
+  StockValuationRow,
+  TransferReportRow,
   UnitOfMeasureRecord,
   LocationRecord,
   LoginResult,
@@ -757,6 +764,58 @@ export class ApiClient {
 
   sendPurchase(id: string): Promise<PurchaseRecord> {
     return this.request('POST', `/v1/purchases/${id}/send`);
+  }
+
+  inventoryDashboard(from?: string, to?: string): Promise<InventoryDashboardSummary> {
+    const q = new URLSearchParams();
+    if (from) q.set('from', from);
+    if (to) q.set('to', to);
+    const qs = q.toString();
+    return this.request('GET', `/v1/reports/inventory-dashboard${qs ? `?${qs}` : ''}`);
+  }
+
+  purchaseReport(from?: string, to?: string): Promise<PurchaseReportRow[]> {
+    const q = new URLSearchParams();
+    if (from) q.set('from', from);
+    if (to) q.set('to', to);
+    const qs = q.toString();
+    return this.request('GET', `/v1/reports/purchases${qs ? `?${qs}` : ''}`);
+  }
+
+  receivingReport(from?: string, to?: string): Promise<ReceivingReportRow[]> {
+    const q = new URLSearchParams();
+    if (from) q.set('from', from);
+    if (to) q.set('to', to);
+    const qs = q.toString();
+    return this.request('GET', `/v1/reports/receiving${qs ? `?${qs}` : ''}`);
+  }
+
+  stockValuationReport(): Promise<StockValuationRow[]> {
+    return this.request('GET', '/v1/reports/stock-valuation');
+  }
+
+  issueReport(from?: string, to?: string): Promise<IssueReportRow[]> {
+    const q = new URLSearchParams();
+    if (from) q.set('from', from);
+    if (to) q.set('to', to);
+    const qs = q.toString();
+    return this.request('GET', `/v1/reports/issues${qs ? `?${qs}` : ''}`);
+  }
+
+  transferReport(from?: string, to?: string): Promise<TransferReportRow[]> {
+    const q = new URLSearchParams();
+    if (from) q.set('from', from);
+    if (to) q.set('to', to);
+    const qs = q.toString();
+    return this.request('GET', `/v1/reports/transfers${qs ? `?${qs}` : ''}`);
+  }
+
+  countVarianceReport(from?: string, to?: string): Promise<CountVarianceRow[]> {
+    const q = new URLSearchParams();
+    if (from) q.set('from', from);
+    if (to) q.set('to', to);
+    const qs = q.toString();
+    return this.request('GET', `/v1/reports/count-variance${qs ? `?${qs}` : ''}`);
   }
 
   cancelPurchase(id: string): Promise<PurchaseRecord> {
