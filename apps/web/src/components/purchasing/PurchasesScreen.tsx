@@ -3,13 +3,20 @@
 import type { SessionUser } from '@knazawy/auth-client';
 import { purchasesCopy } from '@knazawy/i18n';
 import {
+  ORDER_METHODS,
   PURCHASE_STATUS_LABELS,
   can,
   formatDisplayDate,
   purchaseStatusTone,
   todayInRiyadh,
 } from '@knazawy/shared';
-import type { ItemRecord, PurchaseRecord, PurchaseStatus, SupplierRecord } from '@knazawy/shared';
+import type {
+  ItemRecord,
+  OrderMethod,
+  PurchaseRecord,
+  PurchaseStatus,
+  SupplierRecord,
+} from '@knazawy/shared';
 import { ConfirmDialog, KaramLoader, Pagination, StatusTabs, usePage } from '@knazawy/ui-shell';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -34,6 +41,7 @@ export function PurchasesScreen() {
   const [items, setItems] = useState<ItemRecord[]>([]);
   const [supplierId, setSupplierId] = useState('');
   const [orderedOn, setOrderedOn] = useState(todayInRiyadh());
+  const [orderMethod, setOrderMethod] = useState<OrderMethod>('PRINT_OUT');
   const [itemId, setItemId] = useState('');
   const [quantity, setQuantity] = useState('');
   const [unitPrice, setUnitPrice] = useState('');
@@ -333,6 +341,7 @@ export function PurchasesScreen() {
                   .createPurchase({
                     supplierId,
                     orderedOn,
+                    orderMethod,
                     lines: [{ itemId, quantity, unitPrice }],
                   })
                   .then((purchase) => router.push(`/purchases/${purchase.id}`))
@@ -360,6 +369,18 @@ export function PurchasesScreen() {
                     onChange={(event) => setOrderedOn(event.target.value)}
                     required
                   />
+                </Field>
+                <Field label={t.orderMethod}>
+                  <select
+                    value={orderMethod}
+                    onChange={(event) => setOrderMethod(event.target.value as OrderMethod)}
+                  >
+                    {ORDER_METHODS.map((method) => (
+                      <option key={method} value={method}>
+                        {method === 'EMAIL' ? t.methodEmail : t.methodPrintOut}
+                      </option>
+                    ))}
+                  </select>
                 </Field>
                 <Field label={t.item}>
                   <select

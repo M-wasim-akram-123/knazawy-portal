@@ -10,7 +10,12 @@ import {
   purchaseStatusTone,
   todayInRiyadh,
 } from '@knazawy/shared';
-import type { ItemRecord, LocationRecord, PurchaseRecord } from '@knazawy/shared';
+import type {
+  ApprovalLevelRecord,
+  ItemRecord,
+  LocationRecord,
+  PurchaseRecord,
+} from '@knazawy/shared';
 import { KaramLoader } from '@knazawy/ui-shell';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -26,6 +31,7 @@ export function PurchaseDetailScreen({ purchaseId }: { purchaseId: string }) {
   const label = useLabel();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [purchase, setPurchase] = useState<PurchaseRecord | null>(null);
+  const [approvalLevels, setApprovalLevels] = useState<ApprovalLevelRecord[]>([]);
   const [items, setItems] = useState<ItemRecord[]>([]);
   const [locations, setLocations] = useState<LocationRecord[]>([]);
   const [itemId, setItemId] = useState('');
@@ -46,11 +52,13 @@ export function PurchaseDetailScreen({ purchaseId }: { purchaseId: string }) {
       api.getPurchase(purchaseId),
       api.listItems().catch(() => [] as ItemRecord[]),
       api.listLocations().catch(() => [] as LocationRecord[]),
+      api.listApprovalLevels(false).catch(() => [] as ApprovalLevelRecord[]),
     ])
-      .then(([nextPurchase, nextItems, nextLocations]) => {
+      .then(([nextPurchase, nextItems, nextLocations, nextLevels]) => {
         setPurchase(nextPurchase);
         setItems(nextItems);
         setLocations(nextLocations);
+        setApprovalLevels(nextLevels);
         setItemId(nextItems[0]?.id ?? '');
         setLocationId(nextLocations[0]?.id ?? '');
         setReceiveQty(defaultQuantities(nextPurchase));
@@ -77,8 +85,12 @@ export function PurchaseDetailScreen({ purchaseId }: { purchaseId: string }) {
   }
 
   const canChange = can(user.role, 'purchases', 'U');
+  const canApprove = can(user.role, 'purchases', 'A');
   const canReceive = can(user.role, 'stock', 'C');
   const open = purchase.status === 'SENT' || purchase.status === 'PART_RECEIVED';
+  const approvedLevels = new Set((purchase.approvals ?? []).map((a) => a.levelNumber));
+  const nextPendingLevel = approvalLevels.find((lvl) => !approvedLevels.has(lvl.levelNumber));
+  const methodLabel = purchase.orderMethod === 'EMAIL' ? t.methodEmail : t.methodPrintOut;
 
   function apply(next: PurchaseRecord) {
     setPurchase(next);
@@ -100,9 +112,58 @@ export function PurchaseDetailScreen({ purchaseId }: { purchaseId: string }) {
           <span className="kz-status" data-tone={purchaseStatusTone(purchase.status)}>
             {label(PURCHASE_STATUS_LABELS[purchase.status])}
           </span>
-          {fill(t.orderedOn, { date: formatDisplayDate(purchase.orderedOn) })}
+          {fill(t.orderedOn, { date: formatDisplayDate(purchase.orderedOn) })} · {t.orderMethod}:{' '}
+          <strong>{methodLabel}</strong>
         </p>
       </div>
+      {approvalLevels.length > 0 ? (
+        <div className="kz-panel kz-stack">
+          <h2>{t.approvals}</h2>
+          <ul>
+            {approvalLevels.map((lvl) => {
+              const record = (purchase.approvals ?? []).find(
+                (a) => a.levelNumber === lvl.levelNumber,
+              );
+              return (
+                <li key={lvl.id}>
+                  {record
+                    ? fill(t.approvedBy, {
+                        level: String(lvl.levelNumber),
+                        title: lvl.title,
+                        approver: lvl.approverName,
+                        user: record.approvedByName,
+                      })
+                    : fill(t.pendingApproval, {
+                        level: String(lvl.levelNumber),
+                        title: lvl.title,
+                        approver: lvl.approverName,
+                      })}
+                </li>
+              );
+            })}
+          </ul>
+          {canApprove && purchase.status === 'DRAFT' && nextPendingLevel ? (
+            <div>
+              <button
+                className="kz-button"
+                type="button"
+                onClick={() => {
+                  setError('');
+                  void api
+                    .approvePurchase(purchase.id)
+                    .then(apply)
+                    .catch((caught: unknown) => setError(explainApiError(caught, setUser)));
+                }}
+              >
+                {fill(t.approveNext, {
+                  level: String(nextPendingLevel.levelNumber),
+                  title: nextPendingLevel.title,
+                })}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       <div className="kz-panel kz-table-wrap">
         <table className="kz-table">
           <thead>
