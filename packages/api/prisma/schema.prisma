@@ -220,7 +220,7 @@ model UnitOfMeasure {
   description      String
   category         UomCategory
   baseUnit         BaseUnit     @map("base_unit")
-  conversionFactor Decimal      @map("conversion_factor") @db.Decimal(14, 4)
+  conversionFactor Decimal      @map("conversion_factor") @db.Decimal(18, 6)
   active           Boolean      @default(true)
   createdAt        DateTime     @default(now()) @map("created_at")
   updatedAt        DateTime     @updatedAt @map("updated_at")

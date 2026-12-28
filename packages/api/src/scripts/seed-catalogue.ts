@@ -7,14 +7,16 @@ import {
   OrganisationType,
   Prisma,
   PrismaClient,
-  StorageType,
   UomCategory,
 } from '@prisma/client';
+
+import { itemDefaults } from './catalogue-defaults';
 
 /**
  * Reusable master-data import script for Karam Requirements.xlsx.
  * Loads Locations, UOM Master, Over Groups, Major Groups, Item Groups, and Item Master
- * idempotently for the `karam` organisation and its `MAIN` branch.
+ * for the `karam` organisation and its `MAIN` branch. Running it again only adds what is missing:
+ * anything changed or archived on screen since is left alone.
  *
  * Usage:
  *   pnpm --filter @knazawy/api seed:catalogue
@@ -44,61 +46,17 @@ function ensureDatabaseUrl(): void {
   process.env.DATABASE_URL = 'postgresql://knazawy:knazawy@localhost:5432/knazawy?schema=public';
 }
 
-function inferDefaults(
-  itemName: string,
-  itemGroupName: string,
-): { baseUnit: BaseUnit; purchaseUnit: string; storageType: StorageType; shelfLifeDays: number } {
-  const text = `${itemName} ${itemGroupName}`.toLowerCase();
-  const storageType: StorageType = text.includes('frozen') || text.includes('ice cream')
-    ? StorageType.FROZEN
-    : text.includes('chilled') ||
-        text.includes('fresh') ||
-        text.includes('milk') ||
-        text.includes('cheese') ||
-        text.includes('dairy') ||
-        text.includes('meat') ||
-        text.includes('poultry') ||
-        text.includes('fish')
-      ? StorageType.CHILLED
-      : StorageType.DRY;
-
-  const baseUnit: BaseUnit =
-    text.includes('ltr') ||
-    text.includes('ml') ||
-    text.includes('water') ||
-    text.includes('juice') ||
-    text.includes('oil') ||
-    text.includes('vinegar') ||
-    text.includes('syrup') ||
-    text.includes('drink') ||
-    text.includes('milk')
-      ? BaseUnit.LITRE
-      : text.includes('kg') ||
-          text.includes('gm') ||
-          text.includes('meat') ||
-          text.includes('beef') ||
-          text.includes('lamb') ||
-          text.includes('poultry') ||
-          text.includes('fish') ||
-          text.includes('cheese') ||
-          text.includes('rice') ||
-          text.includes('flour') ||
-          text.includes('sugar') ||
-          text.includes('spice') ||
-          text.includes('vegetable') ||
-          text.includes('fruit')
-        ? BaseUnit.KG
-        : BaseUnit.PIECE;
-
-  const purchaseUnit = baseUnit === BaseUnit.KG ? 'KG' : baseUnit === BaseUnit.LITRE ? 'LTR' : 'PCS';
-  const shelfLifeDays = storageType === StorageType.DRY ? 180 : storageType === StorageType.FROZEN ? 90 : 7;
-  return { baseUnit, purchaseUnit, storageType, shelfLifeDays };
+/** The compiled script runs from dist, where the data file is not copied. */
+function defaultDataPath(): string {
+  const beside = path.join(__dirname, 'karam-catalogue-data.json');
+  return fs.existsSync(beside)
+    ? beside
+    : path.join(__dirname, '../../src/scripts/karam-catalogue-data.json');
 }
 
 async function main(): Promise<void> {
   ensureDatabaseUrl();
-  const dataPath =
-    process.env.CATALOGUE_DATA_PATH ?? path.join(__dirname, 'karam-catalogue-data.json');
+  const dataPath = process.env.CATALOGUE_DATA_PATH ?? defaultDataPath();
   const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as CatalogueData;
 
   const prisma = new PrismaClient();
@@ -137,13 +95,7 @@ async function main(): Promise<void> {
     for (const uom of data.uoms) {
       await prisma.unitOfMeasure.upsert({
         where: { organisationId_code: { organisationId: organisation.id, code: uom.code } },
-        update: {
-          description: uom.description,
-          category: uom.category,
-          baseUnit: uom.baseUnit,
-          conversionFactor: new Prisma.Decimal(uom.conversionFactor),
-          active: true,
-        },
+        update: {},
         create: {
           organisationId: organisation.id,
           code: uom.code,
@@ -162,7 +114,7 @@ async function main(): Promise<void> {
       const name = data.overGroups[i];
       const row = await prisma.overGroup.upsert({
         where: { organisationId_name: { organisationId: organisation.id, name } },
-        update: { sortOrder: i + 1, active: true },
+        update: {},
         create: { organisationId: organisation.id, name, sortOrder: i + 1, active: true },
       });
       overGroupIds.set(name, row.id);
@@ -176,7 +128,7 @@ async function main(): Promise<void> {
       if (!overGroupId) continue;
       const row = await prisma.majorGroup.upsert({
         where: { organisationId_name: { organisationId: organisation.id, name: mg.name } },
-        update: { overGroupId, sortOrder: i + 1, active: true },
+        update: {},
         create: {
           organisationId: organisation.id,
           overGroupId,
@@ -196,7 +148,7 @@ async function main(): Promise<void> {
       if (!majorGroupId) continue;
       const row = await prisma.itemGroup.upsert({
         where: { organisationId_name: { organisationId: organisation.id, name: ig.name } },
-        update: { majorGroupId, sortOrder: i + 1, active: true },
+        update: {},
         create: {
           organisationId: organisation.id,
           majorGroupId,
@@ -209,35 +161,38 @@ async function main(): Promise<void> {
     }
 
     // 6. Item Master
-    let createdOrUpdated = 0;
-    for (let i = 0; i < data.items.length; i++) {
-      const item = data.items[i];
-      const code = `ITM-${String(i + 1).padStart(4, '0')}`;
-      const itemGroupId = itemGroupIds.get(item.itemGroup) ?? null;
-      const defaults = inferDefaults(item.name, item.itemGroup);
-      await prisma.item.upsert({
-        where: { organisationId_code: { organisationId: organisation.id, code } },
-        update: {
-          name: item.name,
-          category: item.itemGroup,
-          itemGroupId,
-        },
-        create: {
+    // An item already on file is found by name, so the order of the list does not matter.
+    const existingItems = await prisma.item.findMany({
+      where: { organisationId: organisation.id },
+      select: { code: true, name: true },
+    });
+    const names = new Set(existingItems.map((item) => item.name.trim().toLowerCase()));
+    const codes = new Set(existingItems.map((item) => item.code));
+    let sequence = 0;
+    let created = 0;
+    for (const item of data.items) {
+      const name = item.name.trim();
+      if (names.has(name.toLowerCase())) continue;
+      let code: string;
+      do {
+        sequence += 1;
+        code = `ITM-${String(sequence).padStart(4, '0')}`;
+      } while (codes.has(code));
+      await prisma.item.create({
+        data: {
           organisationId: organisation.id,
           code,
-          name: item.name,
+          name,
           category: item.itemGroup,
-          itemGroupId,
-          baseUnit: defaults.baseUnit,
-          purchaseUnit: defaults.purchaseUnit,
+          itemGroupId: itemGroupIds.get(item.itemGroup) ?? null,
+          ...itemDefaults(name, item.itemGroup),
           conversionToBase: new Prisma.Decimal('1'),
           reorderLevel: new Prisma.Decimal('0'),
-          shelfLifeDays: defaults.shelfLifeDays,
-          storageType: defaults.storageType,
-          active: true,
         },
       });
-      createdOrUpdated++;
+      names.add(name.toLowerCase());
+      codes.add(code);
+      created += 1;
     }
 
     // 7. Default PR Approval Levels (from Approval Level sheet)
@@ -254,7 +209,7 @@ async function main(): Promise<void> {
             levelNumber: lvl.levelNumber,
           },
         },
-        update: { title: lvl.title, approverName: lvl.approverName, active: true },
+        update: {},
         create: {
           organisationId: organisation.id,
           documentType: lvl.documentType,
@@ -269,7 +224,7 @@ async function main(): Promise<void> {
     console.info(
       `Catalogue seeded: ${data.locations.length} locations, ${data.uoms.length} UOMs, ` +
         `${data.overGroups.length} over groups, ${data.majorGroups.length} major groups, ` +
-        `${data.itemGroups.length} item groups, ${createdOrUpdated} items, ` +
+        `${data.itemGroups.length} item groups, ${created} new items of ${data.items.length}, ` +
         `${defaultApprovals.length} PR approval levels.`,
     );
   } finally {
