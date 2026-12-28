@@ -77,6 +77,10 @@ model Organisation {
   roomInvoices      RoomInvoice[]
   payables          SupplierPayable[]
   branches          Branch[]
+  unitsOfMeasure    UnitOfMeasure[]
+  overGroups        OverGroup[]
+  majorGroups       MajorGroup[]
+  itemGroups        ItemGroup[]
   posSettings       PosSettings?
   outlets           Outlet[]
   posReasons        PosReason[]
@@ -196,6 +200,83 @@ enum LocationType {
   BIN
 }
 
+enum UomCategory {
+  WEIGHT
+  LIQUID
+  GENERAL
+  KITCHEN
+}
+
+model UnitOfMeasure {
+  id               String       @id @default(cuid())
+  organisationId   String       @map("organisation_id")
+  organisation     Organisation @relation(fields: [organisationId], references: [id])
+  code             String
+  description      String
+  category         UomCategory
+  baseUnit         BaseUnit     @map("base_unit")
+  conversionFactor Decimal      @map("conversion_factor") @db.Decimal(14, 4)
+  active           Boolean      @default(true)
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  @@unique([organisationId, code])
+  @@index([organisationId])
+  @@map("units_of_measure")
+}
+
+model OverGroup {
+  id             String       @id @default(cuid())
+  organisationId String       @map("organisation_id")
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  name           String
+  sortOrder      Int          @default(0) @map("sort_order")
+  active         Boolean      @default(true)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  majorGroups    MajorGroup[]
+
+  @@unique([organisationId, name])
+  @@index([organisationId])
+  @@map("over_groups")
+}
+
+model MajorGroup {
+  id             String       @id @default(cuid())
+  organisationId String       @map("organisation_id")
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  overGroupId    String       @map("over_group_id")
+  overGroup      OverGroup    @relation(fields: [overGroupId], references: [id], onDelete: Restrict)
+  name           String
+  sortOrder      Int          @default(0) @map("sort_order")
+  active         Boolean      @default(true)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  itemGroups     ItemGroup[]
+
+  @@unique([organisationId, name])
+  @@index([organisationId, overGroupId])
+  @@map("major_groups")
+}
+
+model ItemGroup {
+  id             String       @id @default(cuid())
+  organisationId String       @map("organisation_id")
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  majorGroupId   String       @map("major_group_id")
+  majorGroup     MajorGroup   @relation(fields: [majorGroupId], references: [id], onDelete: Restrict)
+  name           String
+  sortOrder      Int          @default(0) @map("sort_order")
+  active         Boolean      @default(true)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  items          Item[]
+
+  @@unique([organisationId, name])
+  @@index([organisationId, majorGroupId])
+  @@map("item_groups")
+}
+
 model Item {
   id               String              @id @default(cuid())
   organisationId   String              @map("organisation_id")
@@ -203,6 +284,8 @@ model Item {
   code             String
   name             String
   category         String
+  itemGroupId      String?             @map("item_group_id")
+  itemGroup        ItemGroup?          @relation(fields: [itemGroupId], references: [id], onDelete: SetNull)
   baseUnit         BaseUnit            @map("base_unit")
   purchaseUnit     String              @map("purchase_unit")
   conversionToBase Decimal             @map("conversion_to_base") @db.Decimal(14, 4)

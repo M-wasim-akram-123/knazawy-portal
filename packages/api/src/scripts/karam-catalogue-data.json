@@ -1,0 +1,1767 @@
+{
+  "locations": [
+    {
+      "code": "MAIN-STORE",
+      "name": "Main Store",
+      "type": "STORE"
+    },
+    {
+      "code": "MAIN-KITCHEN",
+      "name": "Main Kitchen",
+      "type": "KITCHEN"
+    },
+    {
+      "code": "KARAM-HOTEL",
+      "name": "Karam Al Balad Hotel",
+      "type": "STORE"
+    }
+  ],
+  "uoms": [
+    {
+      "code": "KG",
+      "description": "Kilogram",
+      "category": "WEIGHT",
+      "baseUnit": "KG",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "GM",
+      "description": "Gram",
+      "category": "WEIGHT",
+      "baseUnit": "KG",
+      "conversionFactor": "0.001"
+    },
+    {
+      "code": "MG",
+      "description": "Milligram",
+      "category": "WEIGHT",
+      "baseUnit": "KG",
+      "conversionFactor": "0.0001"
+    },
+    {
+      "code": "LTR",
+      "description": "Liter",
+      "category": "LIQUID",
+      "baseUnit": "LITRE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "ML",
+      "description": "Milliliter",
+      "category": "LIQUID",
+      "baseUnit": "LITRE",
+      "conversionFactor": "0.001"
+    },
+    {
+      "code": "GAL",
+      "description": "Gallon",
+      "category": "LIQUID",
+      "baseUnit": "LITRE",
+      "conversionFactor": "3.7854"
+    },
+    {
+      "code": "PCS",
+      "description": "Pieces",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "NOS",
+      "description": "Numbers",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "UNIT",
+      "description": "Unit",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "SET",
+      "description": "Set",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "DOZ",
+      "description": "Dozen",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "12"
+    },
+    {
+      "code": "PACK",
+      "description": "Packet/Pack",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "PKT",
+      "description": "Packet",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "BOX",
+      "description": "Box",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "CTN",
+      "description": "Carton",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "CASE",
+      "description": "Case",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "BAG",
+      "description": "Bag",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "SACK",
+      "description": "Sack",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "BTL",
+      "description": "Bottle",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "CAN",
+      "description": "Can",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "TIN",
+      "description": "Tin",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "JAR",
+      "description": "Jar",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "TUB",
+      "description": "Tub",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "ROLL",
+      "description": "Roll",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "REEM",
+      "description": "Reem",
+      "category": "GENERAL",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "PORTION",
+      "description": "Portion",
+      "category": "KITCHEN",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "SERVING",
+      "description": "Serving",
+      "category": "KITCHEN",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "PLATE",
+      "description": "Plate",
+      "category": "KITCHEN",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "TRAY",
+      "description": "Tray",
+      "category": "KITCHEN",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "LOAF",
+      "description": "Loaf",
+      "category": "KITCHEN",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "SLICE",
+      "description": "Slice",
+      "category": "KITCHEN",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "BUNCH",
+      "description": "Bunch",
+      "category": "KITCHEN",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "DOZEN",
+      "description": "Dozen (12 Pieces)",
+      "category": "KITCHEN",
+      "baseUnit": "PIECE",
+      "conversionFactor": "12"
+    },
+    {
+      "code": "STALK",
+      "description": "Stalk",
+      "category": "KITCHEN",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    },
+    {
+      "code": "PIECE",
+      "description": "Piece",
+      "category": "KITCHEN",
+      "baseUnit": "PIECE",
+      "conversionFactor": "1"
+    }
+  ],
+  "overGroups": [
+    "Food",
+    "Beverage",
+    "General",
+    "Small Operation Equipments",
+    "Engineering"
+  ],
+  "majorGroups": [
+    {
+      "name": "Meat",
+      "overGroup": "Food"
+    },
+    {
+      "name": "Poultry",
+      "overGroup": "Food"
+    },
+    {
+      "name": "Fish & sea food",
+      "overGroup": "Food"
+    },
+    {
+      "name": "Dairy Product",
+      "overGroup": "Food"
+    },
+    {
+      "name": "Fruit and Vegetables, fresh & frozen",
+      "overGroup": "Food"
+    },
+    {
+      "name": "Bakery products",
+      "overGroup": "Food"
+    },
+    {
+      "name": "Pasta",
+      "overGroup": "Food"
+    },
+    {
+      "name": "Dry Products",
+      "overGroup": "Food"
+    },
+    {
+      "name": "Syrup",
+      "overGroup": "Food"
+    },
+    {
+      "name": "Groceries",
+      "overGroup": "Food"
+    },
+    {
+      "name": "Oil&vinigar",
+      "overGroup": "Food"
+    },
+    {
+      "name": "Soft Drinks",
+      "overGroup": "Beverage"
+    },
+    {
+      "name": "Still Water",
+      "overGroup": "Beverage"
+    },
+    {
+      "name": "Sparkling Water",
+      "overGroup": "Beverage"
+    },
+    {
+      "name": "Juices Chilled",
+      "overGroup": "Beverage"
+    },
+    {
+      "name": "Juices Fresh",
+      "overGroup": "Beverage"
+    },
+    {
+      "name": "Cleaning Supplies",
+      "overGroup": "General"
+    },
+    {
+      "name": "Guest Supplies",
+      "overGroup": "General"
+    },
+    {
+      "name": "Paper Supplies",
+      "overGroup": "General"
+    },
+    {
+      "name": "Printing",
+      "overGroup": "General"
+    },
+    {
+      "name": "Stationary supplies",
+      "overGroup": "General"
+    },
+    {
+      "name": "Cpmputer supplies",
+      "overGroup": "General"
+    },
+    {
+      "name": "F&B Decoration",
+      "overGroup": "General"
+    },
+    {
+      "name": "Laundry supplies",
+      "overGroup": "General"
+    },
+    {
+      "name": "Clinic and security",
+      "overGroup": "General"
+    },
+    {
+      "name": "Kitchen fuel",
+      "overGroup": "General"
+    },
+    {
+      "name": "Chinaware",
+      "overGroup": "Small Operation Equipments"
+    },
+    {
+      "name": "Glassware",
+      "overGroup": "Small Operation Equipments"
+    },
+    {
+      "name": "F&B service Eq",
+      "overGroup": "Small Operation Equipments"
+    },
+    {
+      "name": "Kitchen Utensils",
+      "overGroup": "Small Operation Equipments"
+    },
+    {
+      "name": "Linen",
+      "overGroup": "Small Operation Equipments"
+    },
+    {
+      "name": "Uniforms",
+      "overGroup": "Small Operation Equipments"
+    },
+    {
+      "name": "Hallowware",
+      "overGroup": "Small Operation Equipments"
+    },
+    {
+      "name": "Electrical",
+      "overGroup": "Engineering"
+    },
+    {
+      "name": "Mechanical",
+      "overGroup": "Engineering"
+    },
+    {
+      "name": "Refrigeration",
+      "overGroup": "Engineering"
+    },
+    {
+      "name": "Plumbing",
+      "overGroup": "Engineering"
+    },
+    {
+      "name": "Carpentry",
+      "overGroup": "Engineering"
+    },
+    {
+      "name": "Painters",
+      "overGroup": "Engineering"
+    },
+    {
+      "name": "Boiler",
+      "overGroup": "Engineering"
+    },
+    {
+      "name": "Common tools",
+      "overGroup": "Engineering"
+    },
+    {
+      "name": "Electronic & lighting",
+      "overGroup": "Engineering"
+    }
+  ],
+  "itemGroups": [
+    {
+      "name": "Beef Frozen & chilled",
+      "majorGroup": "Meat"
+    },
+    {
+      "name": "Veal Frozen & chilled",
+      "majorGroup": "Meat"
+    },
+    {
+      "name": "Lamb, Frozen & chilled",
+      "majorGroup": "Meat"
+    },
+    {
+      "name": "Processed Meat, cold cuts",
+      "majorGroup": "Meat"
+    },
+    {
+      "name": "Poultry frozen & fresh",
+      "majorGroup": "Poultry"
+    },
+    {
+      "name": "Fish fresh",
+      "majorGroup": "Fish & sea food"
+    },
+    {
+      "name": "Fish Frozen",
+      "majorGroup": "Fish & sea food"
+    },
+    {
+      "name": "Sea food shell frozen",
+      "majorGroup": "Fish & sea food"
+    },
+    {
+      "name": "Sea food shell fresh",
+      "majorGroup": "Fish & sea food"
+    },
+    {
+      "name": "Smoked and cooked fish",
+      "majorGroup": "Fish & sea food"
+    },
+    {
+      "name": "Cheese",
+      "majorGroup": "Dairy Product"
+    },
+    {
+      "name": "Milk and cream products",
+      "majorGroup": "Dairy Product"
+    },
+    {
+      "name": "Eggs",
+      "majorGroup": "Poultry"
+    },
+    {
+      "name": "Ice cream",
+      "majorGroup": "Dairy Product"
+    },
+    {
+      "name": "Fruit fresh",
+      "majorGroup": "Fruit and Vegetables, fresh & frozen"
+    },
+    {
+      "name": "Vegetables fresh",
+      "majorGroup": "Fruit and Vegetables, fresh & frozen"
+    },
+    {
+      "name": "Fruit & Vegetables frozen",
+      "majorGroup": "Fruit and Vegetables, fresh & frozen"
+    },
+    {
+      "name": "Juice fresh",
+      "majorGroup": "Juices Fresh"
+    },
+    {
+      "name": "Bread and Danish fresh",
+      "majorGroup": "Bakery products"
+    },
+    {
+      "name": "Bread and Danish frozen",
+      "majorGroup": "Bakery products"
+    },
+    {
+      "name": "Dough and pie frozen",
+      "majorGroup": "Bakery products"
+    },
+    {
+      "name": "Arabic sweet",
+      "majorGroup": "Bakery products"
+    },
+    {
+      "name": "Pasta and noodles",
+      "majorGroup": "Dry Products"
+    },
+    {
+      "name": "Rice graine and dry seeds",
+      "majorGroup": "Dry Products"
+    },
+    {
+      "name": "Nuts and dried fruits",
+      "majorGroup": "Dry Products"
+    },
+    {
+      "name": "Syrup",
+      "majorGroup": "Syrup"
+    },
+    {
+      "name": "Tea and coffee",
+      "majorGroup": "Dry Products"
+    },
+    {
+      "name": "Spice Seasoning and herbs",
+      "majorGroup": "Dry Products"
+    },
+    {
+      "name": "Sugar",
+      "majorGroup": "Dry Products"
+    },
+    {
+      "name": "Flour and Bread improver",
+      "majorGroup": "Dry Products"
+    },
+    {
+      "name": "Canned Fruits",
+      "majorGroup": "Groceries"
+    },
+    {
+      "name": "Canned vegetables",
+      "majorGroup": "Groceries"
+    },
+    {
+      "name": "Canned Meat and fish",
+      "majorGroup": "Groceries"
+    },
+    {
+      "name": "Honey and jam",
+      "majorGroup": "Groceries"
+    },
+    {
+      "name": "Rosted nuts Bar items",
+      "majorGroup": "Groceries"
+    },
+    {
+      "name": "Chocolates & chocolate Dicoration",
+      "majorGroup": "Groceries"
+    },
+    {
+      "name": "Pastry products",
+      "majorGroup": "Groceries"
+    },
+    {
+      "name": "Cereal and crackers",
+      "majorGroup": "Groceries"
+    },
+    {
+      "name": "Juice powder and Tetra",
+      "majorGroup": "Groceries"
+    },
+    {
+      "name": "Oil and ghee",
+      "majorGroup": "Oil&vinigar"
+    },
+    {
+      "name": "Sauce, mayonnaises, ketchup",
+      "majorGroup": "Oil&vinigar"
+    },
+    {
+      "name": "Vinegars",
+      "majorGroup": "Oil&vinigar"
+    },
+    {
+      "name": "Pickles and olives",
+      "majorGroup": "Oil&vinigar"
+    },
+    {
+      "name": "Still Water",
+      "majorGroup": "Still Water"
+    },
+    {
+      "name": "Sparkling Water",
+      "majorGroup": "Sparkling Water"
+    },
+    {
+      "name": "Soft Drinks",
+      "majorGroup": "Soft Drinks"
+    },
+    {
+      "name": "Juice bottles & can",
+      "majorGroup": "Juices Chilled"
+    },
+    {
+      "name": "Energies Drinks",
+      "majorGroup": "Soft Drinks"
+    },
+    {
+      "name": "Cleaning Supplies",
+      "majorGroup": "Cleaning Supplies"
+    },
+    {
+      "name": "Guest Supplies",
+      "majorGroup": "Guest Supplies"
+    },
+    {
+      "name": "Paper Supplies",
+      "majorGroup": "Paper Supplies"
+    },
+    {
+      "name": "Menus and beverage list",
+      "majorGroup": "Printing"
+    },
+    {
+      "name": "Printed forms",
+      "majorGroup": "Printing"
+    },
+    {
+      "name": "Stationary",
+      "majorGroup": "Stationary supplies"
+    },
+    {
+      "name": "Computer supplies & toner",
+      "majorGroup": "Cpmputer supplies"
+    },
+    {
+      "name": "F&B Decoration",
+      "majorGroup": "F&B Decoration"
+    },
+    {
+      "name": "Flowers fresh",
+      "majorGroup": "F&B Decoration"
+    },
+    {
+      "name": "Laundry Supplies",
+      "majorGroup": "Laundry supplies"
+    },
+    {
+      "name": "Clinic Supplies First Aid",
+      "majorGroup": "Clinic and security"
+    },
+    {
+      "name": "Kitchen Fuel",
+      "majorGroup": "Kitchen fuel"
+    },
+    {
+      "name": "Chinaware",
+      "majorGroup": "Chinaware"
+    },
+    {
+      "name": "Glassware",
+      "majorGroup": "Glassware"
+    },
+    {
+      "name": "F&B service Eq",
+      "majorGroup": "F&B service Eq"
+    },
+    {
+      "name": "Pots&pans",
+      "majorGroup": "Kitchen Utensils"
+    },
+    {
+      "name": "Small Kitchen Utensils",
+      "majorGroup": "Kitchen Utensils"
+    },
+    {
+      "name": "Knives, cutting Tools (Butchery Utensils )",
+      "majorGroup": "Kitchen Utensils"
+    },
+    {
+      "name": "Bakery & pastry Utensils",
+      "majorGroup": "Kitchen Utensils"
+    },
+    {
+      "name": "Machines ( kitchen )",
+      "majorGroup": "Kitchen Utensils"
+    },
+    {
+      "name": "Trolley & Carts",
+      "majorGroup": "Kitchen Utensils"
+    },
+    {
+      "name": "Sushi Accessories",
+      "majorGroup": "Kitchen Utensils"
+    },
+    {
+      "name": "Stewarding - Cleaning Eq , Storage Boxes",
+      "majorGroup": "Kitchen Utensils"
+    },
+    {
+      "name": "Linen F&B",
+      "majorGroup": "Linen"
+    },
+    {
+      "name": "Uniforms Food and beverage",
+      "majorGroup": "Uniforms"
+    },
+    {
+      "name": "Uniforms Kitchen & steawarding",
+      "majorGroup": "Uniforms"
+    },
+    {
+      "name": "Hallow ware",
+      "majorGroup": "Hallowware"
+    },
+    {
+      "name": "Electrical",
+      "majorGroup": "Electrical"
+    },
+    {
+      "name": "Mechanical",
+      "majorGroup": "Mechanical"
+    },
+    {
+      "name": "Refrigeration",
+      "majorGroup": "Refrigeration"
+    },
+    {
+      "name": "Plumbing",
+      "majorGroup": "Plumbing"
+    },
+    {
+      "name": "Carpentry",
+      "majorGroup": "Carpentry"
+    },
+    {
+      "name": "Painters",
+      "majorGroup": "Painters"
+    },
+    {
+      "name": "Boiler",
+      "majorGroup": "Boiler"
+    },
+    {
+      "name": "Common tools",
+      "majorGroup": "Common tools"
+    },
+    {
+      "name": "Electronic",
+      "majorGroup": "Electronic & lighting"
+    },
+    {
+      "name": "Lighting lamp and LED",
+      "majorGroup": "Electronic & lighting"
+    }
+  ],
+  "items": [
+    {
+      "name": "Water Normal 0.330 ml",
+      "itemGroup": "Still Water"
+    },
+    {
+      "name": "Water Nestle 0.33 ml",
+      "itemGroup": "Still Water"
+    },
+    {
+      "name": "Water Nestle 0.600 ml",
+      "itemGroup": "Still Water"
+    },
+    {
+      "name": "Mineral Water 1000 ml",
+      "itemGroup": "Still Water"
+    },
+    {
+      "name": "Water Gallon Al Rai 15 ltr",
+      "itemGroup": "Still Water"
+    },
+    {
+      "name": "Nestle Water 1.5 ltr",
+      "itemGroup": "Still Water"
+    },
+    {
+      "name": "Perrier Water",
+      "itemGroup": "Sparkling Water"
+    },
+    {
+      "name": "Nova Water Glass Btl",
+      "itemGroup": "Sparkling Water"
+    },
+    {
+      "name": "7 Up Diet Can 250ml",
+      "itemGroup": "Soft Drinks"
+    },
+    {
+      "name": "7 Up Can 250 ml",
+      "itemGroup": "Soft Drinks"
+    },
+    {
+      "name": "Marinda Can 250 ml",
+      "itemGroup": "Soft Drinks"
+    },
+    {
+      "name": "Marinda Diet 250 ml",
+      "itemGroup": "Soft Drinks"
+    },
+    {
+      "name": "Pepsi 250 ml",
+      "itemGroup": "Soft Drinks"
+    },
+    {
+      "name": "Pepsi Diet 250 ml",
+      "itemGroup": "Soft Drinks"
+    },
+    {
+      "name": "7Up 2Ltr",
+      "itemGroup": "Soft Drinks"
+    },
+    {
+      "name": "Pepsi 2 Ltr",
+      "itemGroup": "Soft Drinks"
+    },
+    {
+      "name": "Marinda 2 Ltr",
+      "itemGroup": "Soft Drinks"
+    },
+    {
+      "name": "Vimto Syrup",
+      "itemGroup": "Syrup"
+    },
+    {
+      "name": "Tamarind Syrup",
+      "itemGroup": "Syrup"
+    },
+    {
+      "name": "Qamar Al Deen/Apricot Syrup",
+      "itemGroup": "Syrup"
+    },
+    {
+      "name": "Mango Juice Fresh",
+      "itemGroup": "Juice fresh"
+    },
+    {
+      "name": "Mixed Juice Fresh",
+      "itemGroup": "Juice fresh"
+    },
+    {
+      "name": "Orange Juice Fresh",
+      "itemGroup": "Juice fresh"
+    },
+    {
+      "name": "Pineapple Juice Fresh",
+      "itemGroup": "Juice fresh"
+    },
+    {
+      "name": "Juice Normal 200 ml",
+      "itemGroup": "Juice bottles & can"
+    },
+    {
+      "name": "Apple Green",
+      "itemGroup": "Fruit fresh"
+    },
+    {
+      "name": "Apple Red",
+      "itemGroup": "Fruit fresh"
+    },
+    {
+      "name": "Plum Fresh",
+      "itemGroup": "Fruit fresh"
+    },
+    {
+      "name": "Grape Fruit",
+      "itemGroup": "Fruit fresh"
+    },
+    {
+      "name": "Water Melon",
+      "itemGroup": "Fruit fresh"
+    },
+    {
+      "name": "Orange",
+      "itemGroup": "Fruit fresh"
+    },
+    {
+      "name": "Banana",
+      "itemGroup": "Fruit fresh"
+    },
+    {
+      "name": "Guava",
+      "itemGroup": "Fruit fresh"
+    },
+    {
+      "name": "Strawberry Fresh",
+      "itemGroup": "Fruit fresh"
+    },
+    {
+      "name": "Royal Gala Apple",
+      "itemGroup": "Fruit fresh"
+    },
+    {
+      "name": "Kiwi",
+      "itemGroup": "Fruit fresh"
+    },
+    {
+      "name": "Baby Marrow",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Bottle Gourd",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Cabbage",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Carrot",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Capsicum Green",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Capsicum Red",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Cauliflower",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Celery",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Cherry Tomato",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Coriander Fresh",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Cucumber",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Dill Fresh",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Egg Plant Fresh",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Garlic With Skin",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Ginger",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Jarjeer",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Leek Leaves Fresh",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Lemon",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Lettuce",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Mint Fresh",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Onion Green",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Onion Red",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Parsely",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Potato",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Pumpkin",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Tomato",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Red Cabbage",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Tamarind",
+      "itemGroup": "Vegetables fresh"
+    },
+    {
+      "name": "Beef Roll",
+      "itemGroup": "Beef Frozen & chilled"
+    },
+    {
+      "name": "Beef Mortadella",
+      "itemGroup": "Beef Frozen & chilled"
+    },
+    {
+      "name": "Beef Tenderloin",
+      "itemGroup": "Beef Frozen & chilled"
+    },
+    {
+      "name": "Beef Topside",
+      "itemGroup": "Beef Frozen & chilled"
+    },
+    {
+      "name": "Bobby Veal Frozen",
+      "itemGroup": "Beef Frozen & chilled"
+    },
+    {
+      "name": "Veal Leg BoneLess",
+      "itemGroup": "Beef Frozen & chilled"
+    },
+    {
+      "name": "Chicken Mortedla",
+      "itemGroup": "Processed Meat, cold cuts"
+    },
+    {
+      "name": "Chicken Sausages",
+      "itemGroup": "Poultry frozen & fresh"
+    },
+    {
+      "name": "Chicken Whole",
+      "itemGroup": "Poultry frozen & fresh"
+    },
+    {
+      "name": "Egg Fresh",
+      "itemGroup": "Poultry frozen & fresh"
+    },
+    {
+      "name": "Chicken Breast",
+      "itemGroup": "Poultry frozen & fresh"
+    },
+    {
+      "name": "Lamb Bone In",
+      "itemGroup": "Lamb, Frozen & chilled"
+    },
+    {
+      "name": "Lamb Fat",
+      "itemGroup": "Lamb, Frozen & chilled"
+    },
+    {
+      "name": "Lamb Shoulder",
+      "itemGroup": "Lamb, Frozen & chilled"
+    },
+    {
+      "name": "Mutton Liver",
+      "itemGroup": "Lamb, Frozen & chilled"
+    },
+    {
+      "name": "Fish Hamour Fillet",
+      "itemGroup": "Sea food shell frozen"
+    },
+    {
+      "name": "Shrimps Peeled",
+      "itemGroup": "Sea food shell frozen"
+    },
+    {
+      "name": "Shrimps Peeled w/out peeled",
+      "itemGroup": "Sea food shell frozen"
+    },
+    {
+      "name": "Shrimp Jumbo",
+      "itemGroup": "Sea food shell frozen"
+    },
+    {
+      "name": "Butter Block",
+      "itemGroup": "Milk and cream products"
+    },
+    {
+      "name": "Butter Margrine",
+      "itemGroup": "Milk and cream products"
+    },
+    {
+      "name": "Butter Portion",
+      "itemGroup": "Milk and cream products"
+    },
+    {
+      "name": "Milk FF",
+      "itemGroup": "Milk and cream products"
+    },
+    {
+      "name": "Milk LF",
+      "itemGroup": "Milk and cream products"
+    },
+    {
+      "name": "Milk Powder",
+      "itemGroup": "Milk and cream products"
+    },
+    {
+      "name": "Cooking Cream",
+      "itemGroup": "Milk and cream products"
+    },
+    {
+      "name": "Whipping Cream",
+      "itemGroup": "Milk and cream products"
+    },
+    {
+      "name": "Labnah",
+      "itemGroup": "Milk and cream products"
+    },
+    {
+      "name": "Yoghurt Plain",
+      "itemGroup": "Milk and cream products"
+    },
+    {
+      "name": "Coco Powder",
+      "itemGroup": "Milk and cream products"
+    },
+    {
+      "name": "Coconut Milk",
+      "itemGroup": "Milk and cream products"
+    },
+    {
+      "name": "White Cheese",
+      "itemGroup": "Cheese"
+    },
+    {
+      "name": "Cheese Cheder",
+      "itemGroup": "Cheese"
+    },
+    {
+      "name": "Cheese edam ball",
+      "itemGroup": "Cheese"
+    },
+    {
+      "name": "Cheese Emmental",
+      "itemGroup": "Cheese"
+    },
+    {
+      "name": "Cheese Gouda plai",
+      "itemGroup": "Cheese"
+    },
+    {
+      "name": "Cheese Mozerala",
+      "itemGroup": "Cheese"
+    },
+    {
+      "name": "Cheese Roomi",
+      "itemGroup": "Cheese"
+    },
+    {
+      "name": "Cheese Triangle",
+      "itemGroup": "Cheese"
+    },
+    {
+      "name": "Bread Crambs Pank",
+      "itemGroup": "Bread and Danish fresh"
+    },
+    {
+      "name": "Arabic Bread (Khu",
+      "itemGroup": "Bread and Danish fresh"
+    },
+    {
+      "name": "Bread Taost White",
+      "itemGroup": "Bread and Danish fresh"
+    },
+    {
+      "name": "Bread Taost Brown",
+      "itemGroup": "Bread and Danish fresh"
+    },
+    {
+      "name": "Burger Bun",
+      "itemGroup": "Bread and Danish fresh"
+    },
+    {
+      "name": "Sambosa Roll Sheet",
+      "itemGroup": "Bread and Danish fresh"
+    },
+    {
+      "name": "Cashewnut",
+      "itemGroup": "Nuts and dried fruits"
+    },
+    {
+      "name": "Almond Whole",
+      "itemGroup": "Nuts and dried fruits"
+    },
+    {
+      "name": "Almond Flakes",
+      "itemGroup": "Nuts and dried fruits"
+    },
+    {
+      "name": "Pistachio",
+      "itemGroup": "Nuts and dried fruits"
+    },
+    {
+      "name": "Wallnut",
+      "itemGroup": "Nuts and dried fruits"
+    },
+    {
+      "name": "Pineseed",
+      "itemGroup": "Nuts and dried fruits"
+    },
+    {
+      "name": "Sesame seed",
+      "itemGroup": "Nuts and dried fruits"
+    },
+    {
+      "name": "Apricot Dry",
+      "itemGroup": "Nuts and dried fruits"
+    },
+    {
+      "name": "Figs Dry",
+      "itemGroup": "Nuts and dried fruits"
+    },
+    {
+      "name": "Dates",
+      "itemGroup": "Nuts and dried fruits"
+    },
+    {
+      "name": "Raisins",
+      "itemGroup": "Nuts and dried fruits"
+    },
+    {
+      "name": "Corn Oil",
+      "itemGroup": "Oil and ghee"
+    },
+    {
+      "name": "Sunflower Oil",
+      "itemGroup": "Oil and ghee"
+    },
+    {
+      "name": "Frying Oil",
+      "itemGroup": "Oil and ghee"
+    },
+    {
+      "name": "Olive Oil",
+      "itemGroup": "Oil and ghee"
+    },
+    {
+      "name": "Ghee",
+      "itemGroup": "Oil and ghee"
+    },
+    {
+      "name": "Chilli Red Whole",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Biryani Masala",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Black Pepper Powd",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Black Pepper Whol",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Chat Masala",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Cinnamon Sticks",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Cumin Powder",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Cumin Whole",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Curry Powder",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Ajinomoto",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Cardamom Green",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Cardamom Powder",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Coriander Powder",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Coriander Whole",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Cloves",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Demi Glace Base",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Chilli Paste Sweet",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Nihari Masala",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Korma Masala",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Kasuri Methi",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Green Pepper whole",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Red Pepper Chilli",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Red Pepper Crushed",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Turkish Pepper Paste",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Turmeric Powder",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Seseame Seed Whit",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Sounf (Fennel See",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Soya Makati Peanu",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Star anise",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Salt",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Sumac Powder",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Sweet Soya",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Tahina",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Mix Spices",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Maggi Chicken Stock",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Vanila Powder",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Dry Yeast",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Papad/ Cracker",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Tang Orange",
+      "itemGroup": "Spice Seasoning and herbs"
+    },
+    {
+      "name": "Vinegar Natural",
+      "itemGroup": "Vinegars"
+    },
+    {
+      "name": "Apricot Jam",
+      "itemGroup": "Honey and jam"
+    },
+    {
+      "name": "Honey",
+      "itemGroup": "Honey and jam"
+    },
+    {
+      "name": "Red Cherry Jam",
+      "itemGroup": "Honey and jam"
+    },
+    {
+      "name": "Saudi Arabic Coffee",
+      "itemGroup": "Tea and coffee"
+    },
+    {
+      "name": "Lipton Tea Sachet Green",
+      "itemGroup": "Tea and coffee"
+    },
+    {
+      "name": "Lipton Tea Sachet Yellow",
+      "itemGroup": "Tea and coffee"
+    },
+    {
+      "name": "Classic Coffee Portion",
+      "itemGroup": "Tea and coffee"
+    },
+    {
+      "name": "Coffe Spices",
+      "itemGroup": "Tea and coffee"
+    },
+    {
+      "name": "Coffee Arabic",
+      "itemGroup": "Tea and coffee"
+    },
+    {
+      "name": "Coffee Creamer",
+      "itemGroup": "Tea and coffee"
+    },
+    {
+      "name": "Coffee Nescafe",
+      "itemGroup": "Tea and coffee"
+    },
+    {
+      "name": "Coffee Turkish",
+      "itemGroup": "Tea and coffee"
+    },
+    {
+      "name": "Frozen Gauva",
+      "itemGroup": "Fruit & Vegetables frozen"
+    },
+    {
+      "name": "Frozen Mango",
+      "itemGroup": "Fruit & Vegetables frozen"
+    },
+    {
+      "name": "Frozen Strawberry",
+      "itemGroup": "Fruit & Vegetables frozen"
+    },
+    {
+      "name": "Green Beans Frozen",
+      "itemGroup": "Fruit & Vegetables frozen"
+    },
+    {
+      "name": "Mixed Vagetable Frozen",
+      "itemGroup": "Fruit & Vegetables frozen"
+    },
+    {
+      "name": "Molokhia frozen",
+      "itemGroup": "Fruit & Vegetables frozen"
+    },
+    {
+      "name": "French Fries",
+      "itemGroup": "Fruit & Vegetables frozen"
+    },
+    {
+      "name": "Ketchup Portion",
+      "itemGroup": "Sauce, mayonnaises, ketchup"
+    },
+    {
+      "name": "Tomato Ketchup",
+      "itemGroup": "Sauce, mayonnaises, ketchup"
+    },
+    {
+      "name": "Mayonaise",
+      "itemGroup": "Sauce, mayonnaises, ketchup"
+    },
+    {
+      "name": "Pickle Mixed",
+      "itemGroup": "Pickles and olives"
+    },
+    {
+      "name": "Olive Black Whole",
+      "itemGroup": "Pickles and olives"
+    },
+    {
+      "name": "Rice Indian Sella",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Rice Thailand",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Basmati Rice",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Thailand Rice",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Bondi For Chaat",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Chana (Homous)Siz",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Chana Dal",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Chick Peas canded",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Chick Peas Flour",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Chickpeas (Pak Chana)",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Corn Flour",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Corn Seed",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Dal Mash",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Dal Masoor (Red Lentil)",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Semolina (Sameed)",
+      "itemGroup": "Rice graine and dry seeds"
+    },
+    {
+      "name": "Flour Brown",
+      "itemGroup": "Flour and Bread improver"
+    },
+    {
+      "name": "Fine Flour",
+      "itemGroup": "Flour and Bread improver"
+    },
+    {
+      "name": "Sugar Brown Portion",
+      "itemGroup": "Sugar"
+    },
+    {
+      "name": "Sugar",
+      "itemGroup": "Sugar"
+    },
+    {
+      "name": "Sugar White Portion",
+      "itemGroup": "Sugar"
+    },
+    {
+      "name": "Rasberry Filing",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Blueberry Filing",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Hazulnut Filing",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Strawberry Filing",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Coconut Powder",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Chocolate Dark",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Cold Chocolate",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Cream Carmel",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Cream Chante",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Custard Powder",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Food Color Powder Orange",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Food Color Powder Yellow",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Food Colour Red",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Gelly Powder",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Glucose Liquid",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Natural Glaze",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Nesquik Chocolate",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Strawberry Gelly Cold",
+      "itemGroup": "Pastry products"
+    },
+    {
+      "name": "Corn Flakes",
+      "itemGroup": "Cereal and crackers"
+    },
+    {
+      "name": "Quaker Oats",
+      "itemGroup": "Cereal and crackers"
+    },
+    {
+      "name": "Orza Pasta Bird T",
+      "itemGroup": "Pasta and noodles"
+    },
+    {
+      "name": "Macaroni Pasta",
+      "itemGroup": "Pasta and noodles"
+    },
+    {
+      "name": "Penne Lisce Pasta",
+      "itemGroup": "Pasta and noodles"
+    },
+    {
+      "name": "Spaghetti Maccroni",
+      "itemGroup": "Pasta and noodles"
+    },
+    {
+      "name": "Vermicelli Pasta",
+      "itemGroup": "Pasta and noodles"
+    },
+    {
+      "name": "Red Kidney Beans",
+      "itemGroup": "Canned vegetables"
+    },
+    {
+      "name": "Foul Madamas",
+      "itemGroup": "Canned vegetables"
+    },
+    {
+      "name": "Tomato Paste",
+      "itemGroup": "Canned vegetables"
+    },
+    {
+      "name": "Tuna Light Meat",
+      "itemGroup": "Canned Meat and fish"
+    },
+    {
+      "name": "Mashroom Slice",
+      "itemGroup": "Canned vegetables"
+    },
+    {
+      "name": "Mustard Paste",
+      "itemGroup": "Canned vegetables"
+    },
+    {
+      "name": "Pineapple Sliced",
+      "itemGroup": "Canned Fruits"
+    },
+    {
+      "name": "Peach Halves",
+      "itemGroup": "Canned Fruits"
+    },
+    {
+      "name": "Peeled Tomato",
+      "itemGroup": "Canned vegetables"
+    },
+    {
+      "name": "Corn Sweet",
+      "itemGroup": "Canned vegetables"
+    },
+    {
+      "name": "Rose Water",
+      "itemGroup": "General"
+    }
+  ]
+}
