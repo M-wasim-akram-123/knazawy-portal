@@ -219,7 +219,16 @@ export interface ReceiptInput {
   purchaseId: string;
   locationId: string;
   receivedOn: string;
-  lines: Array<{ purchaseLineId: string; quantity: string }>;
+  checkedByName?: string;
+  lines: Array<{
+    purchaseLineId: string;
+    /** Accepted into stock. */
+    quantity: string;
+    rejectedQuantity?: string;
+    rejectReason?: string;
+    batchNumber?: string;
+    expiresOn?: string;
+  }>;
 }
 
 export interface TransferInput {

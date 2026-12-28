@@ -27,6 +27,14 @@ export async function lockRequestStatus(
   }
 }
 
+/** Locks a purchase, so approving, changing, sending and receiving it take turns. */
+export async function lockPurchase(
+  tx: Prisma.TransactionClient,
+  purchaseId: string,
+): Promise<void> {
+  await tx.$executeRaw`SELECT 1 FROM purchases WHERE id = ${purchaseId} FOR UPDATE`;
+}
+
 /** Locks an invoice, so it cannot be issued or credited twice at once. */
 export async function lockInvoice(tx: Prisma.TransactionClient, invoiceId: string): Promise<void> {
   await tx.$executeRaw`SELECT 1 FROM invoices WHERE id = ${invoiceId} FOR UPDATE`;

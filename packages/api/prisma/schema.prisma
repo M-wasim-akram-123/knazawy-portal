@@ -155,6 +155,7 @@ model User {
   posDiscountsRemoved  PosDiscount[]      @relation("PosDiscountRemovedBy")
   purchaseApprovals    PurchaseApproval[]
   approvalLevels       ApprovalLevel[]
+  goodsReceived        GoodsReceipt[]
   purchasesRequested   Purchase[]         @relation("PurchaseRequestedBy")
   purchasesOrdered     Purchase[]         @relation("PurchaseOrderedBy")
   status               UserStatus         @default(INVITED)
@@ -523,6 +524,12 @@ model GoodsReceipt {
   locationId      String             @map("location_id")
   location        StockLocation      @relation(fields: [locationId], references: [id])
   receivedOn      DateTime           @map("received_on") @db.Date
+  /// When the delivery was entered. Receipts made before this was kept have none.
+  receivedAt      DateTime?          @map("received_at")
+  receivedById    String?            @map("received_by_id")
+  receivedBy      User?              @relation(fields: [receivedById], references: [id], onDelete: Restrict)
+  /// Whoever checked the goods at the door. They may not have an account.
+  checkedByName   String?            @map("checked_by_name")
   billNumber      String?            @map("bill_number")
   billTotal       Decimal?           @map("bill_total") @db.Decimal(14, 2)
   billTax         Decimal            @default(0) @map("bill_tax") @db.Decimal(14, 2)
@@ -541,18 +548,23 @@ model GoodsReceipt {
 }
 
 model GoodsReceiptLine {
-  id             String         @id @default(cuid())
-  receiptId      String         @map("receipt_id")
-  receipt        GoodsReceipt   @relation(fields: [receiptId], references: [id])
-  itemId         String         @map("item_id")
-  item           Item           @relation(fields: [itemId], references: [id])
-  purchaseLineId String?        @map("purchase_line_id")
-  purchaseLine   PurchaseLine?  @relation(fields: [purchaseLineId], references: [id], onDelete: Restrict)
-  quantity       Decimal        @db.Decimal(14, 3)
-  quantityBase   Decimal        @map("quantity_base") @db.Decimal(14, 4)
-  unitCost       Decimal        @map("unit_cost") @db.Decimal(14, 4)
-  layer          StockLayer?
-  movement       StockMovement?
+  id               String         @id @default(cuid())
+  receiptId        String         @map("receipt_id")
+  receipt          GoodsReceipt   @relation(fields: [receiptId], references: [id])
+  itemId           String         @map("item_id")
+  item             Item           @relation(fields: [itemId], references: [id])
+  purchaseLineId   String?        @map("purchase_line_id")
+  purchaseLine     PurchaseLine?  @relation(fields: [purchaseLineId], references: [id], onDelete: Restrict)
+  /// Accepted into stock. Rejected goods are counted apart and never stocked.
+  quantity         Decimal        @db.Decimal(14, 3)
+  rejectedQuantity Decimal        @default(0) @map("rejected_quantity") @db.Decimal(14, 3)
+  rejectReason     String?        @map("reject_reason")
+  batchNumber      String?        @map("batch_number")
+  expiresOn        DateTime?      @map("expires_on") @db.Date
+  quantityBase     Decimal        @map("quantity_base") @db.Decimal(14, 4)
+  unitCost         Decimal        @map("unit_cost") @db.Decimal(14, 4)
+  layer            StockLayer?
+  movement         StockMovement?
 
   @@index([receiptId])
   @@index([itemId])
@@ -598,10 +610,13 @@ model StockLayer {
   quantityBase   Decimal            @map("quantity_base") @db.Decimal(14, 4)
   unitCost       Decimal            @map("unit_cost") @db.Decimal(14, 4)
   receivedOn     DateTime           @map("received_on") @db.Date
+  batchNumber    String?            @map("batch_number")
+  expiresOn      DateTime?          @map("expires_on") @db.Date
   createdAt      DateTime           @default(now()) @map("created_at")
   movements      StockMovement[]
 
   @@index([organisationId, itemId, receivedOn])
+  @@index([organisationId, expiresOn])
   @@map("stock_layers")
 }
 
@@ -774,6 +789,8 @@ model StockTransferDraw {
   quantityBase Decimal           @map("quantity_base") @db.Decimal(14, 4)
   unitCost     Decimal           @map("unit_cost") @db.Decimal(14, 4)
   receivedOn   DateTime          @map("received_on") @db.Date
+  batchNumber  String?           @map("batch_number")
+  expiresOn    DateTime?         @map("expires_on") @db.Date
   layer        StockLayer?
 
   @@index([lineId])

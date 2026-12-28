@@ -2,11 +2,26 @@
 
 Newest entry at the top.
 
+## 2026-12-28 — Purchase requests, named approvers, and what was accepted or turned away
+
+A purchase now starts as a request with its own number (PR-00001) beside its order number. It records the department, who asked, who ordered, a discount, and VAT (15% unless changed). A draft can be edited and lines removed. Stock is valued at the price after the discount, so an order discount no longer overstates what stock is worth.
+
+Approvals are stricter. A level can name the account that approves it; without one, any role with approval rights may. Nobody approves their own request, or two levels of the same one, and any change to a draft takes its approvals back. Only the administrator sets the levels, on the new **Purchase approval levels** screen, and every change to a level is in the audit trail. The administrator can now approve purchases too.
+
+A sent order can be printed. "Write email to supplier" opens the buyer's own mail program with the order written out: the platform does not send mail itself.
+
+Receiving records accepted and rejected quantities with the reason, batch number, expiry date, who received the goods and when, and who checked them. Only accepted goods go into stock; rejected goods stay on order. Batch and expiry follow the stock through a transfer. Two people receiving the same order take turns.
+
+The purchase and stock reports are on the menu, for anyone who can see stock or purchases, finance included.
+
+`pnpm seed:catalogue` loads the client's workbook: 3 locations, 35 units, the item groups, and 245 items. The workbook gives no units per item, so each starts from its group (bottles and cans counted, loose liquids in litres, the rest weighed) and needs checking on the Items screen. Running it again adds only what is missing. Milligrams are now 0.000001 kg. The workbook lists a gallon as 1,000 ML; 3.7854 litres is loaded instead, to be confirmed.
+
 ## 2026-12-03 — Ready to run in containers, and bills can be kept in S3
 
 The API, the staff app, and the airline portal each have a Dockerfile (`packages/api/Dockerfile`, `apps/web/Dockerfile`, `apps/portal/Dockerfile`), built from the repository root. The API image keeps the Prisma CLI so a migration task can run from the same image. The two apps forward `/v1/*` to the API at an address Next.js reads while it builds, so that address is a build argument (`API_REWRITE_TARGET`) and not something set when the container starts.
 
 Supplier bill photos and PDFs can now be kept in an S3 bucket. Setting `BILL_STORAGE_BUCKET` turns it on, using the role of the server for access and encrypting each file at rest. Without a bucket, bills stay in a folder as before. In production the API now refuses to start unless a bucket or a folder (`BILL_STORAGE_DIR`) is named, because a container's own disk is wiped on every deploy and the bills would be lost. A bill is stored under the same key in both places (`<organisation>/<file>`), so files already on disk can be copied to the bucket as they are.
+
 ## 2026-11-30 — Riyadh time, and restaurant sales set-up with every control on one Settings tab
 
 The platform now runs on Asia/Riyadh (UTC+3) instead of Asia/Karachi. Today's date, every date and time on screen, the airline 24-hour cut-off, room check-out times, and the room board all use Riyadh. The helpers were renamed (`todayInRiyadh`, `formatRiyadhDateTime`, `riyadhDay`, `riyadhClock`). Times already stored are instants, so nothing was converted. A check-out time typed as 12:00 means noon in Riyadh from now on.

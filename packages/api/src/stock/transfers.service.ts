@@ -137,6 +137,8 @@ export class TransfersService {
               quantityBase: draw.quantityBase,
               unitCost: draw.unitCost,
               receivedOn: source.receivedOn,
+              batchNumber: source.batchNumber,
+              expiresOn: source.expiresOn,
             },
           });
           await tx.stockMovement.create({
@@ -210,6 +212,8 @@ export class TransfersService {
               quantityBase: draw.quantityBase,
               unitCost: draw.unitCost,
               receivedOn: draw.receivedOn,
+              batchNumber: draw.batchNumber,
+              expiresOn: draw.expiresOn,
             },
           });
           await tx.stockMovement.create({

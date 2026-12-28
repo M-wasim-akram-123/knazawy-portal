@@ -3,14 +3,12 @@
 import type { SessionUser } from '@knazawy/auth-client';
 import { purchasesCopy } from '@knazawy/i18n';
 import {
-  BASE_UNIT_LABELS,
   PURCHASE_STATUS_LABELS,
   approvalError,
   can,
   formatDisplayDate,
   nextApprovalStep,
   purchaseStatusTone,
-  todayInRiyadh,
 } from '@knazawy/shared';
 import type {
   ApprovalLevelRecord,
@@ -29,6 +27,7 @@ import { Field } from '../master/Field';
 
 import { PurchaseDraftForm } from './PurchaseDraftForm';
 import { PurchaseOrderPrint, purchaseMailLink } from './PurchaseOrderPrint';
+import { ReceiveGoodsForm } from './ReceiveGoodsForm';
 
 export function PurchaseDetailScreen({ purchaseId }: { purchaseId: string }) {
   const t = useCopy(purchasesCopy);
@@ -42,9 +41,7 @@ export function PurchaseDetailScreen({ purchaseId }: { purchaseId: string }) {
   const [itemId, setItemId] = useState('');
   const [quantity, setQuantity] = useState('');
   const [unitPrice, setUnitPrice] = useState('');
-  const [locationId, setLocationId] = useState('');
-  const [receivedOn, setReceivedOn] = useState(todayInRiyadh());
-  const [receiveQty, setReceiveQty] = useState<Record<string, string>>({});
+  const [receiptCount, setReceiptCount] = useState(0);
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
 
@@ -65,8 +62,6 @@ export function PurchaseDetailScreen({ purchaseId }: { purchaseId: string }) {
         setLocations(nextLocations);
         setApprovalLevels(nextLevels);
         setItemId(nextItems[0]?.id ?? '');
-        setLocationId(nextLocations[0]?.id ?? '');
-        setReceiveQty(defaultQuantities(nextPurchase));
       })
       .catch((caught: unknown) => setError(explainApiError(caught, setUser)));
   }, [purchaseId]);
@@ -106,7 +101,6 @@ export function PurchaseDetailScreen({ purchaseId }: { purchaseId: string }) {
 
   function apply(next: PurchaseRecord) {
     setPurchase(next);
-    setReceiveQty(defaultQuantities(next));
     setQuantity('');
     setUnitPrice('');
   }
@@ -346,87 +340,26 @@ export function PurchaseDetailScreen({ purchaseId }: { purchaseId: string }) {
           </button>
         </div>
       ) : null}
-      {canReceive && open ? (
-        <form
-          className="kz-panel kz-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const lines = purchase.lines
-              .filter((line) => Number(receiveQty[line.id] ?? '') > 0)
-              .map((line) => ({ purchaseLineId: line.id, quantity: receiveQty[line.id] ?? '' }));
-            if (lines.length === 0) {
-              setError(t.enterQuantity);
-              return;
-            }
+      {canReceive && open && locations.length > 0 ? (
+        <ReceiveGoodsForm
+          key={receiptCount}
+          purchase={purchase}
+          locations={locations}
+          t={t}
+          onError={setError}
+          onReceive={(input) => {
             setError('');
             void api
-              .createReceipt({
-                purchaseId: purchase.id,
-                locationId,
-                receivedOn,
-                lines,
-              })
+              .createReceipt(input)
               .then(() => api.getPurchase(purchase.id))
-              .then(apply)
+              .then((next) => {
+                apply(next);
+                setReceiptCount((count) => count + 1);
+              })
               .catch((caught: unknown) => setError(explainApiError(caught, setUser)));
           }}
-        >
-          <h2>{t.goodsReceived}</h2>
-          <Field label={t.location}>
-            <select
-              value={locationId}
-              onChange={(event) => setLocationId(event.target.value)}
-              required
-            >
-              {locations.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label={t.receivedOn}>
-            <input
-              type="date"
-              value={receivedOn}
-              onChange={(event) => setReceivedOn(event.target.value)}
-              required
-            />
-          </Field>
-          {purchase.lines.map((line) =>
-            Number(line.quantity) > Number(line.receivedQuantity) ? (
-              <Field
-                key={line.id}
-                label={fill(t.lineReceived, { item: line.itemName })}
-                hint={fill(t.lineReceivedHint, {
-                  purchaseUnit: line.purchaseUnit,
-                  unit: label(BASE_UNIT_LABELS[line.baseUnit]),
-                })}
-              >
-                <input
-                  inputMode="decimal"
-                  value={receiveQty[line.id] ?? ''}
-                  onChange={(event) =>
-                    setReceiveQty({ ...receiveQty, [line.id]: event.target.value })
-                  }
-                />
-              </Field>
-            ) : null,
-          )}
-          <button className="kz-button" type="submit">
-            {t.receiveGoods}
-          </button>
-        </form>
+        />
       ) : null}
     </section>
-  );
-}
-
-function defaultQuantities(purchase: PurchaseRecord): Record<string, string> {
-  return Object.fromEntries(
-    purchase.lines.map((line) => {
-      const left = Number(line.quantity) - Number(line.receivedQuantity);
-      return [line.id, left > 0 ? String(left) : ''];
-    }),
   );
 }

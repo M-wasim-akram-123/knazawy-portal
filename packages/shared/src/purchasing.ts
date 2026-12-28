@@ -61,7 +61,12 @@ export interface GoodsReceiptLineRecord {
   itemName: string;
   purchaseUnit: string;
   baseUnit: BaseUnit;
+  /** Accepted into stock. */
   quantity: string;
+  rejectedQuantity: string;
+  rejectReason: string | null;
+  batchNumber: string | null;
+  expiresOn: string | null;
   quantityBase: string;
   unitCost: string;
 }
@@ -80,6 +85,10 @@ export interface GoodsReceiptRecord {
   locationId: string;
   locationName: string;
   receivedOn: string;
+  /** When it was entered. Null on receipts made before this was kept. */
+  receivedAt: string | null;
+  receivedByName: string | null;
+  checkedByName: string | null;
   lines: GoodsReceiptLineRecord[];
 }
 

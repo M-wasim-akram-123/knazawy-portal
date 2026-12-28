@@ -135,6 +135,7 @@ describe('BillsService', () => {
                 id: `line-${index}`,
                 itemId: line.itemId,
                 quantity: line.quantity,
+                rejectedQuantity: new Prisma.Decimal('0'),
                 quantityBase: line.quantityBase,
                 unitCost: line.unitCost,
                 item: { name: 'Wheat flour', purchaseUnit: 'bag', baseUnit: 'KG' },

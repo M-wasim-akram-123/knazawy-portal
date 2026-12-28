@@ -24,6 +24,7 @@ import { formatIsoDate, parseIsoDate } from '../common/date';
 import { parseNonNegativeDecimal, parsePositiveDecimal } from '../common/decimal';
 import { nextDocumentNumber } from '../common/document-number';
 import { rethrowUnique } from '../common/prisma-error';
+import { lockPurchase } from '../common/row-lock';
 import { PrismaService } from '../prisma/prisma.service';
 
 import type {
@@ -386,7 +387,7 @@ export class PurchasesService {
     actor: Actor,
     id: string,
   ): Promise<PurchaseRow> {
-    await tx.$queryRaw`SELECT "id" FROM "purchases" WHERE "id" = ${id} FOR UPDATE`;
+    await lockPurchase(tx, id);
     const purchase = await tx.purchase.findFirst({
       where: { id, organisationId: actor.organisationId, branchId: requireBranch(actor) },
       include: purchaseInclude,
