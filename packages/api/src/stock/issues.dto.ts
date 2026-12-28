@@ -20,6 +20,12 @@ export class IssueLineDto {
   @MinLength(1)
   @MaxLength(20)
   quantity!: string;
+
+  /** The unit the quantity is in. Left out means the item's base unit. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  unitCode?: string;
 }
 
 export class CreateIssueDto {
@@ -39,6 +45,16 @@ export class CreateIssueDto {
   @IsString()
   @MaxLength(200)
   note?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  department?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  receivedByName?: string;
 
   @IsArray()
   @ArrayMinSize(1)

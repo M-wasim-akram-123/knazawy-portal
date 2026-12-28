@@ -11,16 +11,19 @@ import { AuditService } from '../audit/audit.service';
 import { assertCan } from '../auth/permissions';
 import { requireBranch } from '../common/branch';
 import { formatIsoDate, parseIsoDate } from '../common/date';
-import { parsePositiveDecimal } from '../common/decimal';
+import { requireDepartment } from '../common/department';
 import { nextDocumentNumber } from '../common/document-number';
 import { PrismaService } from '../prisma/prisma.service';
 
 import { drawFifo } from './fifo';
 import type { CreateIssueDto } from './issues.dto';
 import { StockAlertsService } from './stock-alerts.service';
+import { readItemLines } from './stock-out';
 
 const issueInclude = {
   location: true,
+  issuedBy: { select: { name: true } },
+  requisition: { select: { number: true } },
   lines: { include: { item: true } },
 } satisfies Prisma.StockIssueInclude;
 
@@ -47,19 +50,12 @@ export class IssuesService {
   async create(actor: Actor, input: CreateIssueDto): Promise<StockIssueRecord> {
     assertCan(actor, 'stock', 'C', 'issue stock');
     const issuedOn = parseIsoDate(input.issuedOn);
-    const requested = input.lines.map((line) => ({
-      itemId: line.itemId,
-      quantity: parsePositiveDecimal(line.quantity, 'Enter a quantity above zero.'),
-    }));
-    for (const line of requested) {
-      if (line.quantity.decimalPlaces() > 3) {
-        throw new BadRequestException('Enter the quantity with up to 3 decimal places.');
-      }
+    if (input.reason !== 'KITCHEN_USE') {
+      throw new BadRequestException(
+        'Report waste, damage and expired goods as a stock adjustment, so someone approves them.',
+      );
     }
-    const itemIds = requested.map((line) => line.itemId);
-    if (new Set(itemIds).size !== itemIds.length) {
-      throw new BadRequestException('Issue each item once.');
-    }
+    const itemIds = input.lines.map((line) => line.itemId);
     const note = input.note?.trim() || null;
 
     const issueId = await this.prisma.$transaction(async (tx) => {
@@ -73,13 +69,10 @@ export class IssuesService {
       });
       if (!location) throw new BadRequestException('Choose an open location.');
 
-      const items = await tx.item.findMany({
-        where: { organisationId: actor.organisationId, id: { in: itemIds }, active: true },
-      });
-      const itemsById = new Map(items.map((item) => [item.id, item]));
-      if (itemsById.size !== itemIds.length) {
-        throw new BadRequestException('Choose an item that exists.');
-      }
+      const requested = await readItemLines(tx, actor.organisationId, input.lines);
+      const department = input.department?.trim()
+        ? await requireDepartment(tx, location.branchId, input.department)
+        : null;
 
       const number = await nextDocumentNumber(tx, actor.organisationId, 'STOCK_ISSUE');
       const issue = await tx.stockIssue.create({
@@ -90,14 +83,16 @@ export class IssuesService {
           issuedOn,
           reason: input.reason,
           note,
+          department,
+          issuedById: actor.id,
+          receivedByName: input.receivedByName?.trim() || null,
         },
       });
 
       const before = await this.alerts.levels(tx, actor.organisationId, location.branchId, itemIds);
 
       for (const line of requested) {
-        const item = itemsById.get(line.itemId);
-        if (!item) throw new BadRequestException('Choose an item that exists.');
+        const { item, quantityBase } = line;
         const layers = await tx.stockLayer.findMany({
           where: {
             organisationId: actor.organisationId,
@@ -107,7 +102,7 @@ export class IssuesService {
           },
           orderBy: [{ receivedOn: 'asc' }, { createdAt: 'asc' }],
         });
-        const plan = drawFifo(layers, line.quantity, {
+        const plan = drawFifo(layers, quantityBase, {
           item: item.name,
           location: location.name,
           unit: BASE_UNIT_LABELS[item.baseUnit],
@@ -117,7 +112,7 @@ export class IssuesService {
           data: {
             issueId: issue.id,
             itemId: item.id,
-            quantityBase: line.quantity,
+            quantityBase,
             cost: plan.cost,
           },
         });
@@ -187,6 +182,10 @@ function toIssue(row: IssueRow): StockIssueRecord {
     issuedOn: formatIsoDate(row.issuedOn),
     reason: row.reason,
     note: row.note,
+    department: row.department,
+    issuedByName: row.issuedBy?.name ?? null,
+    receivedByName: row.receivedByName,
+    requisitionNumber: row.requisition?.number ?? null,
     lines: row.lines.map((line) => ({
       itemName: line.item.name,
       baseUnit: line.item.baseUnit,

@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 /**
  * Row locks for checks that must hold until the transaction commits. Each takes
@@ -33,6 +33,25 @@ export async function lockPurchase(
   purchaseId: string,
 ): Promise<void> {
   await tx.$executeRaw`SELECT 1 FROM purchases WHERE id = ${purchaseId} FOR UPDATE`;
+}
+
+/** Locks one row of a table whose steps must take turns: approve, issue, receive, post. */
+export async function lockRow(
+  tx: Prisma.TransactionClient,
+  table:
+    | 'requisitions'
+    | 'stock_adjustments'
+    | 'stock_transfers'
+    | 'stock_counts'
+    | 'supplier_invoices'
+    | 'goods_receipts'
+    | 'suppliers'
+    | 'outlets'
+    | 'pos_shifts'
+    | 'pos_checks',
+  id: string,
+): Promise<void> {
+  await tx.$executeRaw`SELECT 1 FROM ${Prisma.raw(table)} WHERE id = ${id} FOR UPDATE`;
 }
 
 /** Locks an invoice, so it cannot be issued or credited twice at once. */

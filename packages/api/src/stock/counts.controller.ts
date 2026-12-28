@@ -34,6 +34,11 @@ export class CountsController {
     return this.counts.submit(actor, id, body);
   }
 
+  @Post(':id/verify')
+  verify(@CurrentUser() actor: Actor, @Param('id') id: string): Promise<StockCountRecord> {
+    return this.counts.verify(actor, id);
+  }
+
   @Post(':id/approve')
   approve(@CurrentUser() actor: Actor, @Param('id') id: string): Promise<StockCountRecord> {
     return this.counts.approve(actor, id);

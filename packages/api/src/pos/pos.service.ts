@@ -675,6 +675,11 @@ export class PosService {
             throw new BadRequestException('Enter the last 4 digits of the card.');
           }
           rows.push({ ...base, cardLast4: payment.cardLast4 });
+        } else if (payment.tender === 'ONLINE' || payment.tender === 'OTHER') {
+          if (!base.reference) {
+            throw new BadRequestException('Enter the payment reference.');
+          }
+          rows.push(base);
         } else {
           const guestName = payment.guestName?.trim();
           if (!payment.roomStayId) throw new BadRequestException('Choose the guest’s room.');

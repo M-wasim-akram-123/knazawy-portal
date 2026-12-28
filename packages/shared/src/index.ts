@@ -30,6 +30,8 @@ export * from './session';
 export * from './room-billing';
 export * from './recipes';
 export * from './stock';
+export * from './stock-control';
+export * from './supplier-invoice';
 export * from './terms';
 export * from './types';
 export * from './users';

@@ -89,8 +89,14 @@ export const STOCK_ISSUE_REASONS = ['KITCHEN_USE', 'WASTAGE', 'SPOILAGE', 'DAMAG
 
 export type StockIssueReason = (typeof STOCK_ISSUE_REASONS)[number];
 
-/** A transfer is on the way until the receiving location confirms it. */
-export const TRANSFER_STATUSES = ['SENT', 'RECEIVED'] as const;
+/** Asked for, approved, on the way, then confirmed by the receiving location. */
+export const TRANSFER_STATUSES = [
+  'REQUESTED',
+  'APPROVED',
+  'SENT',
+  'RECEIVED',
+  'REJECTED',
+] as const;
 
 export type TransferStatus = (typeof TRANSFER_STATUSES)[number];
 

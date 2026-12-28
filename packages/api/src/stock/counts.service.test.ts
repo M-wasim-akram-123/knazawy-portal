@@ -22,9 +22,10 @@ function noAlerts() {
 }
 
 function serviceFor(tx: Record<string, unknown>, alerts = noAlerts()): CountsService {
+  const client = { $executeRaw: jest.fn().mockResolvedValue(1), ...tx };
   const prisma = {
-    ...tx,
-    $transaction: (run: (client: object) => Promise<unknown>) => run(tx),
+    ...client,
+    $transaction: (run: (client: object) => Promise<unknown>) => run(client),
   };
   return new CountsService(prisma as never, new AuditService(), alerts as never);
 }
@@ -49,6 +50,8 @@ function countRow(status: string, book: string, counted: string | null = null) {
     countedOn: new Date('2026-11-13T00:00:00.000Z'),
     status,
     note: null,
+    countedById: 'user-2',
+    verifiedById: 'user-3',
     lines: [line(book, counted)],
   };
 }
@@ -108,7 +111,7 @@ describe('CountsService', () => {
     });
     expect(tx.stockCount.update).toHaveBeenCalledWith({
       where: { id: 'count-1' },
-      data: { status: 'WAITING' },
+      data: { status: 'WAITING', countedById: actor.id, submittedAt: expect.any(Date) },
     });
     expect(saved.status).toBe('WAITING');
     expect(saved.lines[0]?.countedQuantity).toBe('105');
@@ -202,6 +205,32 @@ describe('CountsService', () => {
       ['COUNT', '-25', '200'],
       ['COUNT', '-5', '220'],
     ]);
+  });
+
+  it('needs a second person to verify, and a different person to approve', async () => {
+    const update = jest.fn().mockResolvedValue(countRow('WAITING', '10', '8'));
+    const withRow = (over: object) =>
+      serviceFor({
+        stockCount: {
+          findFirst: jest.fn().mockResolvedValue({ ...countRow('WAITING', '10', '8'), ...over }),
+          update,
+        },
+        auditLog: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+      });
+    await expect(
+      withRow({ countedById: actor.id, verifiedById: null }).verify(actor, 'count-1'),
+    ).rejects.toThrow('Someone else must verify what you counted.');
+    await expect(withRow({ countedById: actor.id }).approve(actor, 'count-1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(withRow({ verifiedById: null }).approve(actor, 'count-1')).rejects.toThrow(
+      'Someone must verify this count before it is approved.',
+    );
+    expect(update).not.toHaveBeenCalled();
+    await withRow({ verifiedById: null }).verify(actor, 'count-1');
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ verifiedById: actor.id }) }),
+    );
   });
 
   it('adds extra stock at the latest cost in that location', async () => {

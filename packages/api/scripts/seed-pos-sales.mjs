@@ -69,6 +69,7 @@ async function main() {
   // day's sales have ingredients to draw. Skip with SEED_STOCK_KITCHEN=0.
   if (process.env.SEED_STOCK_KITCHEN !== '0') {
     const store = client(await login('store@karam.local'));
+    const ops = client(await login('ops@karam.local'));
     const today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
     const onHand = await store('GET', '/v1/stock');
     const byLocation = new Map();
@@ -88,6 +89,8 @@ async function main() {
         sentOn: today,
         lines,
       });
+      await ops('POST', `/v1/stock/transfers/${transfer.id}/decide`, { approve: true });
+      await store('POST', `/v1/stock/transfers/${transfer.id}/dispatch`, {});
       await store('POST', `/v1/stock/transfers/${transfer.id}/receive`, { receivedOn: today });
       moved += lines.length;
     }

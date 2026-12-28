@@ -2,22 +2,14 @@ import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsOptional,
   IsString,
   MaxLength,
   MinLength,
   ValidateNested,
 } from 'class-validator';
 
-export class TransferLineDto {
-  @IsString()
-  @MinLength(1)
-  itemId!: string;
-
-  @IsString()
-  @MinLength(1)
-  @MaxLength(20)
-  quantity!: string;
-}
+import { ItemQuantityDto, RequisitionQuantityDto } from './requisitions.dto';
 
 export class CreateTransferDto {
   @IsString()
@@ -36,8 +28,8 @@ export class CreateTransferDto {
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
-  @Type(() => TransferLineDto)
-  lines!: TransferLineDto[];
+  @Type(() => ItemQuantityDto)
+  lines!: ItemQuantityDto[];
 }
 
 export class ReceiveTransferDto {
@@ -45,4 +37,16 @@ export class ReceiveTransferDto {
   @MinLength(1)
   @MaxLength(10)
   receivedOn!: string;
+
+  /** What arrived, for lines that did not arrive in full. */
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RequisitionQuantityDto)
+  lines?: RequisitionQuantityDto[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  differenceNote?: string;
 }

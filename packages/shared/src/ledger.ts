@@ -5,6 +5,8 @@ import { subtractMoney, sumMoney } from './rates';
 export const LEDGER_ACCOUNTS = {
   CASH: { code: '1010', name: 'Cash' },
   CARD_CLEARING: { code: '1020', name: 'Card clearing' },
+  ONLINE_CLEARING: { code: '1030', name: 'Online payments clearing' },
+  OTHER_CLEARING: { code: '1040', name: 'Other payments clearing' },
   RECEIVABLE: { code: '1100', name: 'Accounts receivable' },
   VAT_PAYABLE: { code: '2200', name: 'VAT payable' },
   SALES: { code: '4000', name: 'Meal sales' },
