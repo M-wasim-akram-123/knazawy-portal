@@ -29,6 +29,7 @@ export { staffRoomRequestsCopy } from './staff-room-requests';
 export { roomBillsCopy } from './room-bills';
 export { productionCopy } from './production';
 export { recipesCopy } from './recipes';
+export { reportsCopy } from './reports';
 export { portalRequestsCopy } from './portal-requests';
 export { portalHomeCopy } from './portal-home';
 export { portalRoomRequestsCopy } from './portal-room-requests';

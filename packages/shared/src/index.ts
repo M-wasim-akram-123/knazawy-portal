@@ -21,6 +21,7 @@ export * from './rbac';
 export * from './status';
 export * from './production';
 export * from './rates';
+export * from './reports';
 export * from './requests';
 export * from './rooms';
 export * from './room-board';

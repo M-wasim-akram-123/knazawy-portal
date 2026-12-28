@@ -25,6 +25,7 @@ import { PurchasesModule } from './purchases/purchases.module';
 import { RateCardsModule } from './rate-cards/rate-cards.module';
 import { ReceiptsModule } from './receipts/receipts.module';
 import { RecipesModule } from './recipes/recipes.module';
+import { ReportsModule } from './reports/reports.module';
 import { RequestsModule } from './requests/requests.module';
 import { RoomBoardModule } from './room-board/room-board.module';
 import { RoomInvoicesModule } from './room-invoices/room-invoices.module';
@@ -61,6 +62,7 @@ import { UsersModule } from './users/users.module';
     ForecastModule,
     NotificationsModule,
     RecipesModule,
+    ReportsModule,
     ProductionModule,
     MealCostsModule,
     RequestsModule,
