@@ -45,6 +45,9 @@ export function PurchasesScreen() {
   const [itemId, setItemId] = useState('');
   const [quantity, setQuantity] = useState('');
   const [unitPrice, setUnitPrice] = useState('');
+  const [department, setDepartment] = useState('');
+  const [discount, setDiscount] = useState('0');
+  const [vatPercent, setVatPercent] = useState('15');
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -231,6 +234,7 @@ export function PurchasesScreen() {
                     >
                       <td className="kz-col-number">
                         <strong>{purchase.number}</strong>
+                        {purchase.requestNumber ? <div>{purchase.requestNumber}</div> : null}
                       </td>
                       <td>{purchase.supplierName}</td>
                       <td className="kz-nowrap">{formatDisplayDate(purchase.orderedOn)}</td>
@@ -342,6 +346,9 @@ export function PurchasesScreen() {
                     supplierId,
                     orderedOn,
                     orderMethod,
+                    department,
+                    discount,
+                    vatPercent,
                     lines: [{ itemId, quantity, unitPrice }],
                   })
                   .then((purchase) => router.push(`/purchases/${purchase.id}`))
@@ -411,6 +418,29 @@ export function PurchasesScreen() {
                     required
                   />
                 </Field>
+                <Field label={t.department} hint={t.departmentHint}>
+                  <input
+                    value={department}
+                    maxLength={80}
+                    onChange={(event) => setDepartment(event.target.value)}
+                  />
+                </Field>
+                <Field label={t.discount} hint={t.discountHint}>
+                  <input
+                    inputMode="decimal"
+                    value={discount}
+                    onChange={(event) => setDiscount(event.target.value)}
+                    required
+                  />
+                </Field>
+                <Field label={t.vatPercent}>
+                  <input
+                    inputMode="decimal"
+                    value={vatPercent}
+                    onChange={(event) => setVatPercent(event.target.value)}
+                    required
+                  />
+                </Field>
               </div>
               {error ? (
                 <p className="kz-error" role="alert">
@@ -453,14 +483,16 @@ export function PurchasesScreen() {
   }
 }
 
-/** What the order is worth at its agreed prices. */
+/** What the order comes to, after discount and with VAT. */
 function purchaseValue(purchase: PurchaseRecord): number {
-  return purchase.lines.reduce(
-    (sum, line) => sum + Number(line.quantity) * Number(line.unitPrice),
-    0,
-  );
+  return Number(purchase.totals.total);
 }
 
 function purchaseText(row: PurchaseRecord): string {
-  return [row.number, row.supplierName, ...row.lines.map((line) => line.itemName)].join(' ');
+  return [
+    row.number,
+    row.requestNumber ?? '',
+    row.supplierName,
+    ...row.lines.map((line) => line.itemName),
+  ].join(' ');
 }

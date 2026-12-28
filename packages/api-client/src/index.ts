@@ -198,6 +198,8 @@ export interface ApprovalLevelInput {
   levelNumber: number;
   title: string;
   approverName: string;
+  /** Empty or left out: any role with approval rights approves this level. */
+  approverId?: string;
   documentType?: string;
 }
 
@@ -205,8 +207,13 @@ export interface PurchaseInput {
   supplierId: string;
   orderedOn: string;
   orderMethod?: OrderMethod;
+  department?: string;
+  discount?: string;
+  vatPercent?: string;
   lines: PurchaseLineInput[];
 }
+
+export type PurchaseChange = Partial<Omit<PurchaseInput, 'lines'>>;
 
 export interface ReceiptInput {
   purchaseId: string;
@@ -627,14 +634,20 @@ export class ApiClient {
   }
 
   listUoms(includeArchived = false): Promise<UnitOfMeasureRecord[]> {
-    return this.request('GET', `/v1/catalogue/uoms${includeArchived ? '?includeArchived=true' : ''}`);
+    return this.request(
+      'GET',
+      `/v1/catalogue/uoms${includeArchived ? '?includeArchived=true' : ''}`,
+    );
   }
 
   createUom(input: UomInput): Promise<UnitOfMeasureRecord> {
     return this.request('POST', '/v1/catalogue/uoms', input);
   }
 
-  updateUom(id: string, input: Partial<UomInput> & { active?: boolean }): Promise<UnitOfMeasureRecord> {
+  updateUom(
+    id: string,
+    input: Partial<UomInput> & { active?: boolean },
+  ): Promise<UnitOfMeasureRecord> {
     return this.request('PATCH', `/v1/catalogue/uoms/${id}`, input);
   }
 
@@ -734,6 +747,14 @@ export class ApiClient {
 
   createPurchase(input: PurchaseInput): Promise<PurchaseRecord> {
     return this.request('POST', '/v1/purchases', input);
+  }
+
+  updatePurchase(id: string, input: PurchaseChange): Promise<PurchaseRecord> {
+    return this.request('PATCH', `/v1/purchases/${id}`, input);
+  }
+
+  removePurchaseLine(id: string, lineId: string): Promise<PurchaseRecord> {
+    return this.request('POST', `/v1/purchases/${id}/lines/${lineId}/remove`);
   }
 
   addPurchaseLine(id: string, input: PurchaseLineInput): Promise<PurchaseRecord> {

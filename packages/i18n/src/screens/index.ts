@@ -43,4 +43,5 @@ export { portalNotificationsCopy } from './portal-notifications';
 export { salesSettingsCopy } from './sales-settings';
 export { salesTillCopy } from './sales-till';
 export { salesReportCopy } from './sales-report';
+export { approvalLevelsCopy } from './approval-levels';
 export { counterSignInCopy } from './counter-sign-in';

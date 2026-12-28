@@ -5,8 +5,10 @@ import { purchasesCopy } from '@knazawy/i18n';
 import {
   BASE_UNIT_LABELS,
   PURCHASE_STATUS_LABELS,
+  approvalError,
   can,
   formatDisplayDate,
+  nextApprovalStep,
   purchaseStatusTone,
   todayInRiyadh,
 } from '@knazawy/shared';
@@ -24,6 +26,9 @@ import { explainApiError } from '../../lib/explain';
 import { fill, useCommon, useCopy, useLabel } from '../../lib/i18n';
 import { api, readSessionUser } from '../../lib/session';
 import { Field } from '../master/Field';
+
+import { PurchaseDraftForm } from './PurchaseDraftForm';
+import { PurchaseOrderPrint, purchaseMailLink } from './PurchaseOrderPrint';
 
 export function PurchaseDetailScreen({ purchaseId }: { purchaseId: string }) {
   const t = useCopy(purchasesCopy);
@@ -85,11 +90,18 @@ export function PurchaseDetailScreen({ purchaseId }: { purchaseId: string }) {
   }
 
   const canChange = can(user.role, 'purchases', 'U');
-  const canApprove = can(user.role, 'purchases', 'A');
   const canReceive = can(user.role, 'stock', 'C');
   const open = purchase.status === 'SENT' || purchase.status === 'PART_RECEIVED';
-  const approvedLevels = new Set((purchase.approvals ?? []).map((a) => a.levelNumber));
-  const nextPendingLevel = approvalLevels.find((lvl) => !approvedLevels.has(lvl.levelNumber));
+  const nextPendingLevel = nextApprovalStep(approvalLevels, purchase.approvals);
+  const canApprove =
+    nextPendingLevel !== null &&
+    approvalError({
+      step: nextPendingLevel,
+      done: purchase.approvals,
+      requestedById: purchase.requestedById,
+      actor: user,
+    }) === null;
+  const ordered = purchase.status !== 'DRAFT' && purchase.status !== 'CANCELLED';
   const methodLabel = purchase.orderMethod === 'EMAIL' ? t.methodEmail : t.methodPrintOut;
 
   function apply(next: PurchaseRecord) {
@@ -115,15 +127,41 @@ export function PurchaseDetailScreen({ purchaseId }: { purchaseId: string }) {
           {fill(t.orderedOn, { date: formatDisplayDate(purchase.orderedOn) })} · {t.orderMethod}:{' '}
           <strong>{methodLabel}</strong>
         </p>
+        <p>
+          {[
+            purchase.requestNumber ? `${t.requestNumber}: ${purchase.requestNumber}` : '',
+            purchase.department ? `${t.department}: ${purchase.department}` : '',
+            purchase.requestedByName ? `${t.requestedBy}: ${purchase.requestedByName}` : '',
+            purchase.orderedByName ? `${t.orderedBy}: ${purchase.orderedByName}` : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
       </div>
+      {ordered ? (
+        <div className="kz-stack">
+          <div className="kz-actions">
+            <button className="kz-button-quiet" type="button" onClick={() => window.print()}>
+              {t.printOrder}
+            </button>
+            {purchase.supplierEmail ? (
+              <a className="kz-button-quiet" href={purchaseMailLink(purchase, t)}>
+                {t.emailOrder}
+              </a>
+            ) : null}
+          </div>
+          {purchase.orderMethod === 'EMAIL' ? (
+            <p className="kz-help">{purchase.supplierEmail ? t.emailNote : t.noSupplierEmail}</p>
+          ) : null}
+          <PurchaseOrderPrint purchase={purchase} t={t} />
+        </div>
+      ) : null}
       {approvalLevels.length > 0 ? (
         <div className="kz-panel kz-stack">
           <h2>{t.approvals}</h2>
           <ul>
             {approvalLevels.map((lvl) => {
-              const record = (purchase.approvals ?? []).find(
-                (a) => a.levelNumber === lvl.levelNumber,
-              );
+              const record = purchase.approvals.find((a) => a.levelNumber === lvl.levelNumber);
               return (
                 <li key={lvl.id}>
                   {record
@@ -172,6 +210,7 @@ export function PurchaseDetailScreen({ purchaseId }: { purchaseId: string }) {
               <th>{t.ordered}</th>
               <th>{t.price}</th>
               <th>{t.received}</th>
+              {canChange && purchase.status === 'DRAFT' ? <th>{t.action}</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -185,15 +224,53 @@ export function PurchaseDetailScreen({ purchaseId }: { purchaseId: string }) {
                 <td>
                   {line.receivedQuantity} {line.purchaseUnit}
                 </td>
+                {canChange && purchase.status === 'DRAFT' ? (
+                  <td>
+                    <button
+                      className="kz-button-quiet"
+                      type="button"
+                      disabled={purchase.lines.length === 1}
+                      onClick={() => {
+                        setError('');
+                        void api
+                          .removePurchaseLine(purchase.id, line.id)
+                          .then(apply)
+                          .catch((caught: unknown) => setError(explainApiError(caught, setUser)));
+                      }}
+                    >
+                      {t.remove}
+                    </button>
+                  </td>
+                ) : null}
               </tr>
             ))}
           </tbody>
         </table>
+        <p>
+          {t.subtotal}: {purchase.totals.subtotal} · {t.discount}: {purchase.totals.discount} ·{' '}
+          {fill(t.vatAt, { percent: Number(purchase.vatPercent) })}: {purchase.totals.vat} ·{' '}
+          <strong>
+            {t.total}: {purchase.totals.total} SAR
+          </strong>
+        </p>
       </div>
       {error ? (
         <p className="kz-error" role="alert">
           {error}
         </p>
+      ) : null}
+      {canChange && purchase.status === 'DRAFT' ? (
+        <PurchaseDraftForm
+          purchase={purchase}
+          t={t}
+          onSave={(change) => {
+            setError('');
+            void api
+              .updatePurchase(purchase.id, change)
+              .then(apply)
+              .catch((caught: unknown) => setError(explainApiError(caught, setUser)));
+          }}
+        />
       ) : null}
       {canChange && purchase.status === 'DRAFT' ? (
         <form

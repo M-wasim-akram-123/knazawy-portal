@@ -10,6 +10,7 @@ import {
   CreatePurchaseDto,
   PurchaseLineDto,
   UpdateApprovalLevelDto,
+  UpdatePurchaseDto,
 } from './purchases.dto';
 import { PurchasesService } from './purchases.service';
 
@@ -58,6 +59,24 @@ export class PurchasesController {
   @Post()
   create(@CurrentUser() actor: Actor, @Body() body: CreatePurchaseDto): Promise<PurchaseRecord> {
     return this.purchases.create(actor, body);
+  }
+
+  @Patch(':id')
+  update(
+    @CurrentUser() actor: Actor,
+    @Param('id') id: string,
+    @Body() body: UpdatePurchaseDto,
+  ): Promise<PurchaseRecord> {
+    return this.purchases.update(actor, id, body);
+  }
+
+  @Post(':id/lines/:lineId/remove')
+  removeLine(
+    @CurrentUser() actor: Actor,
+    @Param('id') id: string,
+    @Param('lineId') lineId: string,
+  ): Promise<PurchaseRecord> {
+    return this.purchases.removeLine(actor, id, lineId);
   }
 
   @Post(':id/lines')

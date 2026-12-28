@@ -16,6 +16,7 @@ export * from './costing';
 export * from './pos';
 export * from './pos-report';
 export * from './progress';
+export * from './purchase-approval';
 export * from './purchasing';
 export * from './rbac';
 export * from './status';

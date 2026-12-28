@@ -65,6 +65,8 @@ export const ar: { common: Common } = {
     menuIssueStock: 'صرف المخزون من المستودع',
     menuTransferStock: 'نقل المخزون بين المستودعات',
     menuCountStock: 'جرد مخزون المستودع',
+    menuStockReports: 'تقارير المشتريات والمخزون',
+    menuApprovalLevels: 'مستويات اعتماد المشتريات',
     menuRecipes: 'الوصفات والمكونات',
     menuProduction: 'الطبخ والإنتاج',
     menuMealCost: 'تكلفة كل وجبة',

@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 
 const PREFIX = {
   PURCHASE: 'PO',
+  PURCHASE_REQUEST: 'PR',
   GOODS_RECEIPT: 'GR',
   STOCK_ISSUE: 'IS',
   STOCK_TRANSFER: 'TR',

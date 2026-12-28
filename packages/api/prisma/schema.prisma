@@ -154,6 +154,9 @@ model User {
   posDiscountsApproved PosDiscount[]      @relation("PosDiscountApprovedBy")
   posDiscountsRemoved  PosDiscount[]      @relation("PosDiscountRemovedBy")
   purchaseApprovals    PurchaseApproval[]
+  approvalLevels       ApprovalLevel[]
+  purchasesRequested   Purchase[]         @relation("PurchaseRequestedBy")
+  purchasesOrdered     Purchase[]         @relation("PurchaseOrderedBy")
   status               UserStatus         @default(INVITED)
   passwordHash         String             @map("password_hash")
   lastLoginAt          DateTime?          @map("last_login_at")
@@ -310,6 +313,7 @@ model Item {
 
   @@unique([organisationId, code])
   @@index([organisationId])
+  @@index([itemGroupId])
   @@map("items")
 }
 
@@ -429,6 +433,9 @@ model ApprovalLevel {
   levelNumber    Int          @map("level_number")
   title          String
   approverName   String       @map("approver_name")
+  /// The account that approves this level. Empty means any role with approval rights.
+  approverId     String?      @map("approver_id")
+  approver       User?        @relation(fields: [approverId], references: [id], onDelete: Restrict)
   active         Boolean      @default(true)
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
@@ -466,6 +473,16 @@ model Purchase {
   status         PurchaseStatus     @default(DRAFT)
   orderMethod    OrderMethod        @default(PRINT_OUT) @map("order_method")
   orderedOn      DateTime           @map("ordered_on") @db.Date
+  /// The purchase request number. Purchases made before requests existed have none.
+  requestNumber  String?            @map("request_number")
+  department     String?
+  requestedById  String?            @map("requested_by_id")
+  requestedBy    User?              @relation("PurchaseRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  orderedById    String?            @map("ordered_by_id")
+  orderedBy      User?              @relation("PurchaseOrderedBy", fields: [orderedById], references: [id], onDelete: Restrict)
+  orderedAt      DateTime?          @map("ordered_at")
+  discount       Decimal            @default(0) @db.Decimal(14, 2)
+  vatPercent     Decimal            @default(0) @map("vat_percent") @db.Decimal(5, 2)
   createdAt      DateTime           @default(now()) @map("created_at")
   updatedAt      DateTime           @updatedAt @map("updated_at")
   lines          PurchaseLine[]
@@ -473,6 +490,7 @@ model Purchase {
   approvals      PurchaseApproval[]
 
   @@unique([organisationId, number])
+  @@unique([organisationId, requestNumber])
   @@index([organisationId])
   @@index([branchId])
   @@map("purchases")
