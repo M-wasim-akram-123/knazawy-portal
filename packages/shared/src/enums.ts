@@ -55,6 +55,10 @@ export const UOM_CATEGORIES = ['WEIGHT', 'LIQUID', 'GENERAL', 'KITCHEN'] as cons
 
 export type UomCategory = (typeof UOM_CATEGORIES)[number];
 
+export const ORDER_METHODS = ['PRINT_OUT', 'EMAIL'] as const;
+
+export type OrderMethod = (typeof ORDER_METHODS)[number];
+
 export const STORAGE_TYPES = ['DRY', 'CHILLED', 'FROZEN'] as const;
 
 export type StorageType = (typeof STORAGE_TYPES)[number];

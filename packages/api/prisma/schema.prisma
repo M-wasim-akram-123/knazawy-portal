@@ -81,6 +81,7 @@ model Organisation {
   overGroups        OverGroup[]
   majorGroups       MajorGroup[]
   itemGroups        ItemGroup[]
+  approvalLevels    ApprovalLevel[]
   posSettings       PosSettings?
   outlets           Outlet[]
   posReasons        PosReason[]
@@ -152,6 +153,7 @@ model User {
   posDiscountsApplied  PosDiscount[]      @relation("PosDiscountAppliedBy")
   posDiscountsApproved PosDiscount[]      @relation("PosDiscountApprovedBy")
   posDiscountsRemoved  PosDiscount[]      @relation("PosDiscountRemovedBy")
+  purchaseApprovals    PurchaseApproval[]
   status               UserStatus         @default(INVITED)
   passwordHash         String             @map("password_hash")
   lastLoginAt          DateTime?          @map("last_login_at")
@@ -414,21 +416,61 @@ model DocumentSequence {
   @@map("document_sequences")
 }
 
+enum OrderMethod {
+  PRINT_OUT
+  EMAIL
+}
+
+model ApprovalLevel {
+  id             String       @id @default(cuid())
+  organisationId String       @map("organisation_id")
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  documentType   String       @default("PR") @map("document_type")
+  levelNumber    Int          @map("level_number")
+  title          String
+  approverName   String       @map("approver_name")
+  active         Boolean      @default(true)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([organisationId, documentType, levelNumber])
+  @@index([organisationId, documentType])
+  @@map("approval_levels")
+}
+
+model PurchaseApproval {
+  id           String   @id @default(cuid())
+  purchaseId   String   @map("purchase_id")
+  purchase     Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  levelNumber  Int      @map("level_number")
+  title        String
+  approverName String   @map("approver_name")
+  approvedById String   @map("approved_by_id")
+  approvedBy   User     @relation(fields: [approvedById], references: [id])
+  approvedAt   DateTime @default(now()) @map("approved_at")
+
+  @@unique([purchaseId, levelNumber])
+  @@index([purchaseId])
+  @@map("purchase_approvals")
+}
+
 model Purchase {
-  id             String         @id @default(cuid())
-  organisationId String         @map("organisation_id")
-  organisation   Organisation   @relation(fields: [organisationId], references: [id])
-  branchId       String         @map("branch_id")
-  branch         Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  id             String             @id @default(cuid())
+  organisationId String             @map("organisation_id")
+  organisation   Organisation       @relation(fields: [organisationId], references: [id])
+  branchId       String             @map("branch_id")
+  branch         Branch             @relation(fields: [branchId], references: [id], onDelete: Restrict)
   number         String
-  supplierId     String         @map("supplier_id")
-  supplier       Supplier       @relation(fields: [supplierId], references: [id])
-  status         PurchaseStatus @default(DRAFT)
-  orderedOn      DateTime       @map("ordered_on") @db.Date
-  createdAt      DateTime       @default(now()) @map("created_at")
-  updatedAt      DateTime       @updatedAt @map("updated_at")
+  supplierId     String             @map("supplier_id")
+  supplier       Supplier           @relation(fields: [supplierId], references: [id])
+  status         PurchaseStatus     @default(DRAFT)
+  orderMethod    OrderMethod        @default(PRINT_OUT) @map("order_method")
+  orderedOn      DateTime           @map("ordered_on") @db.Date
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
   lines          PurchaseLine[]
   receipts       GoodsReceipt[]
+  approvals      PurchaseApproval[]
 
   @@unique([organisationId, number])
   @@index([organisationId])

@@ -240,10 +240,37 @@ async function main(): Promise<void> {
       createdOrUpdated++;
     }
 
+    // 7. Default PR Approval Levels (from Approval Level sheet)
+    const defaultApprovals = [
+      { levelNumber: 1, title: 'Purchaser', approverName: 'Ayeman', documentType: 'PR' },
+      { levelNumber: 2, title: 'PRC & CCM', approverName: 'Syed Sibby', documentType: 'PR' },
+    ];
+    for (const lvl of defaultApprovals) {
+      await prisma.approvalLevel.upsert({
+        where: {
+          organisationId_documentType_levelNumber: {
+            organisationId: organisation.id,
+            documentType: lvl.documentType,
+            levelNumber: lvl.levelNumber,
+          },
+        },
+        update: { title: lvl.title, approverName: lvl.approverName, active: true },
+        create: {
+          organisationId: organisation.id,
+          documentType: lvl.documentType,
+          levelNumber: lvl.levelNumber,
+          title: lvl.title,
+          approverName: lvl.approverName,
+          active: true,
+        },
+      });
+    }
+
     console.info(
       `Catalogue seeded: ${data.locations.length} locations, ${data.uoms.length} UOMs, ` +
         `${data.overGroups.length} over groups, ${data.majorGroups.length} major groups, ` +
-        `${data.itemGroups.length} item groups, ${createdOrUpdated} items.`,
+        `${data.itemGroups.length} item groups, ${createdOrUpdated} items, ` +
+        `${defaultApprovals.length} PR approval levels.`,
     );
   } finally {
     await prisma.$disconnect();
