@@ -52,6 +52,12 @@ export class CreateItemDto {
   @MinLength(1)
   reorderLevel!: string;
 
+  /** The most to keep in stock. Empty means no limit. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  maximumLevel?: string;
+
   @Type(() => Number)
   @IsInt()
   @Min(0)

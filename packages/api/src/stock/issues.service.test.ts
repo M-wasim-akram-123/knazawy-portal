@@ -46,7 +46,15 @@ function baseMocks(layers: unknown[]) {
     item: {
       findMany: jest
         .fn()
-        .mockResolvedValue([{ id: 'item-1', name: 'Wheat flour', baseUnit: 'KG' }]),
+        .mockResolvedValue([
+          {
+            id: 'item-1',
+            name: 'Wheat flour',
+            baseUnit: 'KG',
+            purchaseUnit: 'BAG',
+            conversionToBase: new Prisma.Decimal('25'),
+          },
+        ]),
     },
     documentSequence: { upsert: jest.fn().mockResolvedValue({ lastNumber: 1 }) },
     stockIssue: {
@@ -80,6 +88,14 @@ describe('IssuesService', () => {
     await expect(
       service.create({ ...actor, role: 'AIRLINE_REQUESTER' }, input),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('sends losses to an adjustment, where someone approves them', async () => {
+    const mocks = baseMocks([]);
+    await expect(
+      serviceFor(mocks).create(actor, { ...input, reason: 'SPOILAGE' as never }),
+    ).rejects.toThrow('stock adjustment');
+    expect(mocks.stockIssue.create).not.toHaveBeenCalled();
   });
 
   it('refuses more than the location holds and posts nothing', async () => {

@@ -129,6 +129,8 @@ export class BillsService {
             supplierId: prepared.supplier.id,
             locationId: prepared.location.id,
             receivedOn,
+            receivedAt: new Date(),
+            receivedById: actor.id,
             billNumber,
             billTotal: total,
             billTax: tax,

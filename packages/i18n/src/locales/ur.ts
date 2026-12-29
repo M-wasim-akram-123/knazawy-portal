@@ -61,6 +61,8 @@ export const ur = {
     menuIssueStock: 'اسٹور سے اسٹاک نکالیں',
     menuTransferStock: 'اسٹورز کے درمیان اسٹاک منتقل کریں',
     menuCountStock: 'اسٹور کا اسٹاک گنیں',
+    menuStockReports: 'خریداری اور اسٹاک کی رپورٹیں',
+    menuApprovalLevels: 'خریداری کی منظوری کے درجے',
     menuRecipes: 'ترکیبیں اور اجزا',
     menuProduction: 'پکائی اور پیداوار',
     menuMealCost: 'ہر کھانے کی لاگت',

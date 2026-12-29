@@ -1,7 +1,14 @@
-import { BASE_UNIT_LABELS, type Actor, type StockCountRecord } from '@knazawy/shared';
+import {
+  BASE_UNIT_LABELS,
+  can,
+  stockApprovalError,
+  type Actor,
+  type StockCountRecord,
+} from '@knazawy/shared';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -13,14 +20,19 @@ import { requireBranch } from '../common/branch';
 import { formatIsoDate, parseIsoDate } from '../common/date';
 import { parseNonNegativeDecimal } from '../common/decimal';
 import { nextDocumentNumber } from '../common/document-number';
+import { lockRow } from '../common/row-lock';
 import { PrismaService } from '../prisma/prisma.service';
 
 import type { CreateCountDto, SubmitCountDto } from './counts.dto';
 import { drawFifo } from './fifo';
+import { latestUnitCost } from './latest-cost';
 import { StockAlertsService } from './stock-alerts.service';
 
 const countInclude = {
   location: true,
+  countedBy: { select: { name: true } },
+  verifiedBy: { select: { name: true } },
+  approvedBy: { select: { name: true } },
   lines: { include: { item: true } },
 } satisfies Prisma.StockCountInclude;
 
@@ -121,7 +133,7 @@ export class CountsService {
     const requested = parseCountedLines(input.lines);
 
     const drifted = await this.prisma.$transaction(async (tx) => {
-      const count = await this.load(tx, actor.organisationId, id);
+      const count = await this.load(tx, actor, id);
       if (count.status !== 'COUNTING') {
         throw new BadRequestException('This count is not open for counting.');
       }
@@ -185,7 +197,10 @@ export class CountsService {
           },
         });
       }
-      await tx.stockCount.update({ where: { id: count.id }, data: { status: 'WAITING' } });
+      await tx.stockCount.update({
+        where: { id: count.id },
+        data: { status: 'WAITING', countedById: actor.id, submittedAt: new Date() },
+      });
       const full = await tx.stockCount.findUnique({
         where: { id: count.id },
         include: countInclude,
@@ -209,13 +224,48 @@ export class CountsService {
     return this.reload(id);
   }
 
+  /** A second person checks the shelves before a manager approves the difference. */
+  async verify(actor: Actor, id: string): Promise<StockCountRecord> {
+    if (!can(actor.role, 'stock', 'U')) {
+      assertCan(actor, 'stock', 'A', 'verify a stock count');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const count = await this.load(tx, actor, id);
+      if (count.status !== 'WAITING' || count.verifiedById) {
+        throw new BadRequestException('This count is not waiting to be verified.');
+      }
+      if (count.countedById === actor.id) {
+        throw new ForbiddenException('Someone else must verify what you counted.');
+      }
+      const row = await tx.stockCount.update({
+        where: { id },
+        data: { verifiedById: actor.id, verifiedAt: new Date() },
+        include: countInclude,
+      });
+      const record = toCount(row);
+      await this.audit.record(tx, {
+        userId: actor.id,
+        entity: 'StockCount',
+        entityId: id,
+        action: 'verify',
+        after: record,
+      });
+      return record;
+    });
+  }
+
   async approve(actor: Actor, id: string): Promise<StockCountRecord> {
     assertCan(actor, 'stock', 'A', 'approve a stock count');
 
     await this.prisma.$transaction(async (tx) => {
-      const count = await this.load(tx, actor.organisationId, id);
+      const count = await this.load(tx, actor, id);
       if (count.status !== 'WAITING') {
         throw new BadRequestException('This count is not waiting for approval.');
+      }
+      const problem = stockApprovalError(actor, count.countedById);
+      if (problem) throw new ForbiddenException(problem);
+      if (!count.verifiedById) {
+        throw new BadRequestException('Someone must verify this count before it is approved.');
       }
       const books = await booksAt(tx, actor.organisationId, count.locationId);
       const moved = count.lines.some(
@@ -229,7 +279,7 @@ export class CountsService {
 
       const claimed = await tx.stockCount.updateMany({
         where: { id: count.id, status: 'WAITING' },
-        data: { status: 'POSTED' },
+        data: { status: 'POSTED', approvedById: actor.id, approvedAt: new Date() },
       });
       if (claimed.count !== 1) {
         throw new BadRequestException('This count is not waiting for approval.');
@@ -285,13 +335,13 @@ export class CountsService {
     assertCan(actor, 'stock', 'A', 'send a stock count back');
 
     await this.prisma.$transaction(async (tx) => {
-      const count = await this.load(tx, actor.organisationId, id);
+      const count = await this.load(tx, actor, id);
       if (count.status !== 'WAITING') {
         throw new BadRequestException('This count is not waiting for approval.');
       }
       const claimed = await tx.stockCount.updateMany({
         where: { id: count.id, status: 'WAITING' },
-        data: { status: 'COUNTING' },
+        data: { status: 'COUNTING', verifiedById: null, verifiedAt: null },
       });
       if (claimed.count !== 1) {
         throw new BadRequestException('This count is not waiting for approval.');
@@ -405,11 +455,16 @@ export class CountsService {
 
   private async load(
     tx: Prisma.TransactionClient,
-    organisationId: string,
+    actor: Actor,
     id: string,
   ): Promise<CountRow> {
+    await lockRow(tx, 'stock_counts', id);
     const count = await tx.stockCount.findFirst({
-      where: { id, organisationId },
+      where: {
+        id,
+        organisationId: actor.organisationId,
+        location: { branchId: requireBranch(actor) },
+      },
       include: countInclude,
     });
     if (!count) throw new NotFoundException('That count was not found.');
@@ -463,32 +518,6 @@ function sameQty(left: Prisma.Decimal, right: Prisma.Decimal): boolean {
   return left.equals(right);
 }
 
-async function latestUnitCost(
-  tx: Prisma.TransactionClient,
-  organisationId: string,
-  locationId: string,
-  line: CountLineRow,
-): Promise<Prisma.Decimal> {
-  const here = await tx.stockLayer.findFirst({
-    where: { organisationId, itemId: line.itemId, locationId },
-    orderBy: [{ receivedOn: 'desc' }, { createdAt: 'desc' }],
-  });
-  if (here) return here.unitCost;
-  const anywhere = await tx.stockLayer.findFirst({
-    where: { organisationId, itemId: line.itemId },
-    orderBy: [{ receivedOn: 'desc' }, { createdAt: 'desc' }],
-  });
-  if (anywhere) return anywhere.unitCost;
-  const received = await tx.goodsReceiptLine.findFirst({
-    where: { itemId: line.itemId, receipt: { organisationId } },
-    orderBy: { receipt: { receivedOn: 'desc' } },
-  });
-  if (received) return received.unitCost;
-  throw new BadRequestException(
-    `${line.item.name} has no cost yet. Receive it before you count extra in.`,
-  );
-}
-
 function isUniqueConflict(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
@@ -502,6 +531,10 @@ function toCount(row: CountRow): StockCountRecord {
     countedOn: formatIsoDate(row.countedOn),
     status: row.status,
     note: row.note,
+    countedById: row.countedById,
+    countedByName: row.countedBy?.name ?? null,
+    verifiedByName: row.verifiedBy?.name ?? null,
+    approvedByName: row.approvedBy?.name ?? null,
     lines: [...row.lines]
       .sort((left, right) => left.item.name.localeCompare(right.item.name))
       .map((line) => ({

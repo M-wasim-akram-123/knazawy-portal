@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsOptional,
   IsString,
   MaxLength,
   MinLength,
@@ -16,6 +17,26 @@ export class ReceiptLineDto {
   @IsString()
   @MinLength(1)
   quantity!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  rejectedQuantity?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  rejectReason?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  batchNumber?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  expiresOn?: string;
 }
 
 export class CreateReceiptDto {
@@ -31,6 +52,11 @@ export class CreateReceiptDto {
   @MinLength(1)
   @MaxLength(10)
   receivedOn!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  checkedByName?: string;
 
   @IsArray()
   @ArrayMinSize(1)

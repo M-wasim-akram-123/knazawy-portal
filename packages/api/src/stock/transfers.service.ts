@@ -1,7 +1,7 @@
-import { BASE_UNIT_LABELS, type Actor, type StockTransferRecord } from '@knazawy/shared';
+import { stockApprovalError, type Actor, type StockTransferRecord } from '@knazawy/shared';
 import {
   BadRequestException,
-  ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -11,21 +11,37 @@ import { AuditService } from '../audit/audit.service';
 import { assertCan } from '../auth/permissions';
 import { requireBranch } from '../common/branch';
 import { formatIsoDate, parseIsoDate } from '../common/date';
-import { parsePositiveDecimal } from '../common/decimal';
+import { parseNonNegativeDecimal } from '../common/decimal';
 import { nextDocumentNumber } from '../common/document-number';
+import { lockRow } from '../common/row-lock';
 import { PrismaService } from '../prisma/prisma.service';
 
-import { drawFifo } from './fifo';
+import type { DecisionDto } from './requisitions.dto';
+import { readItemLines, takeStock } from './stock-out';
 import type { CreateTransferDto, ReceiveTransferDto } from './transfers.dto';
+
+const person = { select: { name: true } };
 
 const transferInclude = {
   fromLocation: true,
   toLocation: true,
-  lines: { include: { item: true, draws: true } },
+  requestedBy: person,
+  decidedBy: person,
+  dispatchedBy: person,
+  receivedBy: person,
+  lines: {
+    include: {
+      item: true,
+      // Oldest cost first, so what arrives keeps its place in the queue.
+      draws: { orderBy: [{ receivedOn: 'asc' as const }, { id: 'asc' as const }] },
+    },
+    orderBy: { id: 'asc' as const },
+  },
 } satisfies Prisma.StockTransferInclude;
 
 type TransferRow = Prisma.StockTransferGetPayload<{ include: typeof transferInclude }>;
 
+/** Requested, approved by someone else, dispatched (stock leaves), then received (stock arrives). */
 @Injectable()
 export class TransfersService {
   constructor(
@@ -48,26 +64,12 @@ export class TransfersService {
   }
 
   async create(actor: Actor, input: CreateTransferDto): Promise<StockTransferRecord> {
-    assertCan(actor, 'stock', 'C', 'send a stock transfer');
+    assertCan(actor, 'stock', 'C', 'request a stock transfer');
     if (input.fromLocationId === input.toLocationId) {
       throw new BadRequestException('Choose two different locations.');
     }
     const sentOn = parseIsoDate(input.sentOn);
-    const requested = input.lines.map((line) => ({
-      itemId: line.itemId,
-      quantity: parsePositiveDecimal(line.quantity, 'Enter a quantity above zero.'),
-    }));
-    for (const line of requested) {
-      if (line.quantity.decimalPlaces() > 3) {
-        throw new BadRequestException('Enter the quantity with up to 3 decimal places.');
-      }
-    }
-    const itemIds = requested.map((line) => line.itemId);
-    if (new Set(itemIds).size !== itemIds.length) {
-      throw new BadRequestException('Transfer each item once.');
-    }
-
-    const transferId = await this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx) => {
       const from = await openLocation(
         tx,
         actor.organisationId,
@@ -75,115 +77,110 @@ export class TransfersService {
         requireBranch(actor),
       );
       const to = await openLocation(tx, actor.organisationId, input.toLocationId);
-      const items = await tx.item.findMany({
-        where: { organisationId: actor.organisationId, id: { in: itemIds }, active: true },
-      });
-      const itemsById = new Map(items.map((item) => [item.id, item]));
-      if (itemsById.size !== itemIds.length) {
-        throw new BadRequestException('Choose an item that exists.');
-      }
-
-      const number = await nextDocumentNumber(tx, actor.organisationId, 'STOCK_TRANSFER');
-      const transfer = await tx.stockTransfer.create({
+      const lines = await readItemLines(tx, actor.organisationId, input.lines);
+      const row = await tx.stockTransfer.create({
         data: {
           organisationId: actor.organisationId,
-          number,
+          number: await nextDocumentNumber(tx, actor.organisationId, 'STOCK_TRANSFER'),
           fromLocationId: from.id,
           toLocationId: to.id,
           sentOn,
+          status: 'REQUESTED',
+          requestedById: actor.id,
+          lines: {
+            create: lines.map((line) => ({
+              itemId: line.item.id,
+              quantityBase: line.quantityBase,
+              cost: 0,
+            })),
+          },
         },
+        include: transferInclude,
       });
+      return this.record(tx, actor, row, 'create');
+    });
+  }
 
-      for (const line of requested) {
-        const item = itemsById.get(line.itemId);
-        if (!item) throw new BadRequestException('Choose an item that exists.');
-        const layers = await tx.stockLayer.findMany({
-          where: {
-            organisationId: actor.organisationId,
-            itemId: item.id,
-            locationId: from.id,
-            quantityBase: { gt: 0 },
-          },
-          orderBy: [{ receivedOn: 'asc' }, { createdAt: 'asc' }],
+  /** Approves or refuses. The person who asked can also withdraw their own request. */
+  async decide(actor: Actor, id: string, input: DecisionDto): Promise<StockTransferRecord> {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await this.load(tx, actor, id);
+      requireFrom(actor, existing);
+      if (existing.status !== 'REQUESTED') {
+        throw new BadRequestException('This transfer has already been decided.');
+      }
+      const withdrawing = !input.approve && existing.requestedById === actor.id;
+      const problem = withdrawing ? null : stockApprovalError(actor, existing.requestedById);
+      if (problem) throw new ForbiddenException(problem);
+      const note = input.note?.trim() || null;
+      if (!input.approve && !note) throw new BadRequestException('Say why it is rejected.');
+      const row = await tx.stockTransfer.update({
+        where: { id },
+        data: {
+          status: input.approve ? 'APPROVED' : 'REJECTED',
+          decidedById: actor.id,
+          decidedAt: new Date(),
+          decisionNote: note,
+        },
+        include: transferInclude,
+      });
+      return this.record(tx, actor, row, input.approve ? 'approve' : 'reject', existing);
+    });
+  }
+
+  /** The goods leave the sending location, oldest cost first. */
+  async dispatch(actor: Actor, id: string): Promise<StockTransferRecord> {
+    assertCan(actor, 'stock', 'U', 'send a stock transfer');
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await this.load(tx, actor, id);
+      requireFrom(actor, existing);
+      if (existing.status !== 'APPROVED') {
+        throw new BadRequestException('Only an approved transfer can be sent.');
+      }
+      for (const line of existing.lines) {
+        const { cost, draws } = await takeStock(tx, {
+          organisationId: actor.organisationId,
+          item: line.item,
+          location: existing.fromLocation,
+          quantity: line.quantityBase,
+          movement: { type: 'TRANSFER_OUT', transferId: id },
         });
-        const plan = drawFifo(layers, line.quantity, {
-          item: item.name,
-          location: from.name,
-          unit: BASE_UNIT_LABELS[item.baseUnit],
-        });
-        const transferLine = await tx.stockTransferLine.create({
-          data: {
-            transferId: transfer.id,
-            itemId: item.id,
-            quantityBase: line.quantity,
-            cost: plan.cost,
-          },
-        });
-        for (const draw of plan.draws) {
-          const source = layers.find((layer) => layer.id === draw.layerId);
-          if (!source) throw new BadRequestException('Choose an item that exists.');
-          const taken = await tx.stockLayer.updateMany({
-            where: { id: draw.layerId, quantityBase: { gte: draw.quantityBase } },
-            data: { quantityBase: { decrement: draw.quantityBase } },
-          });
-          if (taken.count !== 1) {
-            throw new ConflictException(
-              'Stock changed while you were transferring. Check the quantity and try again.',
-            );
-          }
+        for (const { source, quantityBase, unitCost } of draws) {
           await tx.stockTransferDraw.create({
             data: {
-              lineId: transferLine.id,
-              quantityBase: draw.quantityBase,
-              unitCost: draw.unitCost,
+              lineId: line.id,
+              quantityBase,
+              unitCost,
               receivedOn: source.receivedOn,
-            },
-          });
-          await tx.stockMovement.create({
-            data: {
-              organisationId: actor.organisationId,
-              itemId: item.id,
-              locationId: from.id,
-              layerId: draw.layerId,
-              transferId: transfer.id,
-              type: 'TRANSFER_OUT',
-              quantityBase: draw.quantityBase.neg(),
-              unitCost: draw.unitCost,
+              batchNumber: source.batchNumber,
+              expiresOn: source.expiresOn,
             },
           });
         }
+        await tx.stockTransferLine.update({ where: { id: line.id }, data: { cost } });
       }
-
-      const full = await tx.stockTransfer.findUnique({
-        where: { id: transfer.id },
+      const row = await tx.stockTransfer.update({
+        where: { id },
+        data: { status: 'SENT', dispatchedById: actor.id, dispatchedAt: new Date() },
         include: transferInclude,
       });
-      if (!full) throw new NotFoundException('That transfer was not found.');
-      await this.audit.record(tx, {
-        userId: actor.id,
-        entity: 'StockTransfer',
-        entityId: transfer.id,
-        action: 'create',
-        after: toTransfer(full),
-      });
-      return transfer.id;
+      return this.record(tx, actor, row, 'dispatch', existing);
     });
-
-    return this.load(transferId);
   }
 
+  /** What arrives enters the destination at the cost it left with. A shortfall needs a reason. */
   async receive(actor: Actor, id: string, input: ReceiveTransferDto): Promise<StockTransferRecord> {
     assertCan(actor, 'stock', 'U', 'receive a stock transfer');
     const receivedOn = parseIsoDate(input.receivedOn);
+    const note = input.differenceNote?.trim() || null;
 
-    await this.prisma.$transaction(async (tx) => {
-      const transfer = await tx.stockTransfer.findFirst({
-        where: { id, organisationId: actor.organisationId },
-        include: { lines: { include: { draws: true } } },
-      });
-      if (!transfer) throw new NotFoundException('That transfer was not found.');
-      if (transfer.status !== 'SENT') {
+    return this.prisma.$transaction(async (tx) => {
+      const transfer = await this.load(tx, actor, id);
+      if (transfer.status === 'RECEIVED') {
         throw new BadRequestException('This transfer has already been received.');
+      }
+      if (transfer.status !== 'SENT') {
+        throw new BadRequestException('This transfer has not been sent yet.');
       }
       const destination = await openLocation(
         tx,
@@ -191,25 +188,31 @@ export class TransfersService {
         transfer.toLocationId,
         requireBranch(actor),
       );
-      const claimed = await tx.stockTransfer.updateMany({
-        where: { id: transfer.id, status: 'SENT' },
-        data: { status: 'RECEIVED', receivedOn },
-      });
-      if (claimed.count !== 1) {
-        throw new BadRequestException('This transfer has already been received.');
-      }
+      const arrived = readArrived(transfer, input.lines ?? []);
 
       for (const line of transfer.lines) {
+        const received = arrived.get(line.id)!;
+        if (received.lt(line.quantityBase) && !note) {
+          throw new BadRequestException(`Say why less ${line.item.name} arrived than was sent.`);
+        }
+        let left = received;
+        let missingCost = new Prisma.Decimal(0);
         for (const draw of line.draws) {
+          const quantityBase = Prisma.Decimal.min(left, draw.quantityBase);
+          left = left.minus(quantityBase);
+          missingCost = missingCost.plus(draw.quantityBase.minus(quantityBase).mul(draw.unitCost));
+          if (quantityBase.lte(0)) continue;
           const layer = await tx.stockLayer.create({
             data: {
               organisationId: actor.organisationId,
               itemId: line.itemId,
               locationId: destination.id,
               transferDrawId: draw.id,
-              quantityBase: draw.quantityBase,
+              quantityBase,
               unitCost: draw.unitCost,
               receivedOn: draw.receivedOn,
+              batchNumber: draw.batchNumber,
+              expiresOn: draw.expiresOn,
             },
           });
           await tx.stockMovement.create({
@@ -218,40 +221,95 @@ export class TransfersService {
               itemId: line.itemId,
               locationId: destination.id,
               layerId: layer.id,
-              transferId: transfer.id,
+              transferId: id,
               type: 'TRANSFER_IN',
-              quantityBase: draw.quantityBase,
+              quantityBase,
               unitCost: draw.unitCost,
             },
           });
         }
+        await tx.stockTransferLine.update({
+          where: { id: line.id },
+          data: { receivedBase: received, differenceCost: missingCost.toDecimalPlaces(2) },
+        });
       }
 
-      const full = await tx.stockTransfer.findUnique({
-        where: { id: transfer.id },
+      const row = await tx.stockTransfer.update({
+        where: { id },
+        data: {
+          status: 'RECEIVED',
+          receivedOn,
+          receivedById: actor.id,
+          receivedAt: new Date(),
+          differenceNote: note,
+        },
         include: transferInclude,
       });
-      if (!full) throw new NotFoundException('That transfer was not found.');
-      await this.audit.record(tx, {
-        userId: actor.id,
-        entity: 'StockTransfer',
-        entityId: transfer.id,
-        action: 'receive',
-        after: toTransfer(full),
-      });
+      return this.record(tx, actor, row, 'receive', transfer);
     });
-
-    return this.load(id);
   }
 
-  private async load(id: string): Promise<StockTransferRecord> {
-    const row = await this.prisma.stockTransfer.findUnique({
-      where: { id },
+  private async load(tx: Prisma.TransactionClient, actor: Actor, id: string): Promise<TransferRow> {
+    await lockRow(tx, 'stock_transfers', id);
+    const branchId = requireBranch(actor);
+    const row = await tx.stockTransfer.findFirst({
+      where: {
+        id,
+        organisationId: actor.organisationId,
+        OR: [{ fromLocation: { branchId } }, { toLocation: { branchId } }],
+      },
       include: transferInclude,
     });
     if (!row) throw new NotFoundException('That transfer was not found.');
-    return toTransfer(row);
+    return row;
   }
+
+  private async record(
+    tx: Prisma.TransactionClient,
+    actor: Actor,
+    row: TransferRow,
+    action: string,
+    before?: TransferRow,
+  ): Promise<StockTransferRecord> {
+    const after = toTransfer(row);
+    await this.audit.record(tx, {
+      userId: actor.id,
+      entity: 'StockTransfer',
+      entityId: row.id,
+      action,
+      ...(before ? { before: toTransfer(before) } : {}),
+      after,
+    });
+    return after;
+  }
+}
+
+/** Only the branch the goods leave from decides on them and sends them. */
+function requireFrom(actor: Actor, row: TransferRow): void {
+  if (row.fromLocation.branchId !== requireBranch(actor)) {
+    throw new ForbiddenException('The sending branch does this step.');
+  }
+}
+
+/** What arrived on each line. A line left out arrived in full. */
+function readArrived(
+  transfer: TransferRow,
+  lines: NonNullable<ReceiveTransferDto['lines']>,
+): Map<string, Prisma.Decimal> {
+  const arrived = new Map(transfer.lines.map((line) => [line.id, line.quantityBase]));
+  for (const entry of lines) {
+    const line = transfer.lines.find((row) => row.id === entry.lineId);
+    if (!line) throw new BadRequestException('Choose lines from this transfer.');
+    const quantity = parseNonNegativeDecimal(entry.quantity, 'Enter the quantity that arrived.');
+    if (quantity.decimalPlaces() > 4) {
+      throw new BadRequestException('Enter the quantity with up to 4 decimal places.');
+    }
+    if (quantity.gt(line.quantityBase)) {
+      throw new BadRequestException(`More ${line.item.name} cannot arrive than was sent.`);
+    }
+    arrived.set(line.id, quantity);
+  }
+  return arrived;
 }
 
 async function openLocation(
@@ -273,16 +331,29 @@ function toTransfer(row: TransferRow): StockTransferRecord {
     number: row.number,
     fromLocationId: row.fromLocationId,
     fromLocationName: row.fromLocation.name,
+    fromBranchId: row.fromLocation.branchId,
     toLocationId: row.toLocationId,
     toLocationName: row.toLocation.name,
+    toBranchId: row.toLocation.branchId,
     status: row.status,
     sentOn: formatIsoDate(row.sentOn),
     receivedOn: row.receivedOn ? formatIsoDate(row.receivedOn) : null,
+    requestedById: row.requestedById,
+    requestedByName: row.requestedBy?.name ?? null,
+    decidedByName: row.decidedBy?.name ?? null,
+    decisionNote: row.decisionNote,
+    dispatchedByName: row.dispatchedBy?.name ?? null,
+    dispatchedAt: row.dispatchedAt?.toISOString() ?? null,
+    receivedByName: row.receivedBy?.name ?? null,
+    differenceNote: row.differenceNote,
     lines: row.lines.map((line) => ({
+      id: line.id,
       itemName: line.item.name,
       baseUnit: line.item.baseUnit,
       quantityBase: line.quantityBase.toString(),
+      receivedBase: line.receivedBase?.toString() ?? null,
       cost: line.cost.toString(),
+      differenceCost: line.differenceCost?.toFixed(2) ?? null,
     })),
   };
 }

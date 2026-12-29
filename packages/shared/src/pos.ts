@@ -496,13 +496,15 @@ export const POS_CHECK_STATUS_LABELS: Record<PosCheckStatus, string> = {
 export const POS_LINE_STATUSES = ['PENDING', 'SENT', 'VOIDED'] as const;
 export type PosLineStatus = (typeof POS_LINE_STATUSES)[number];
 
-export const POS_TENDERS = ['CASH', 'CARD', 'ROOM_CHARGE'] as const;
+export const POS_TENDERS = ['CASH', 'CARD', 'ONLINE', 'ROOM_CHARGE', 'OTHER'] as const;
 export type PosTender = (typeof POS_TENDERS)[number];
 
 export const POS_TENDER_LABELS: Record<PosTender, string> = {
   CASH: 'Cash',
   CARD: 'Card',
+  ONLINE: 'Online payment',
   ROOM_CHARGE: 'Room charge',
+  OTHER: 'Other payment',
 };
 
 /** The start of the message the API sends when a manager must approve. The till then asks for one. */
@@ -659,7 +661,9 @@ export function cashChange(tendered: string, due: string): string | null {
 const TENDER_ACCOUNT: Record<PosTender, string> = {
   CASH: LEDGER_ACCOUNTS.CASH.code,
   CARD: LEDGER_ACCOUNTS.CARD_CLEARING.code,
+  ONLINE: LEDGER_ACCOUNTS.ONLINE_CLEARING.code,
   ROOM_CHARGE: LEDGER_ACCOUNTS.RECEIVABLE.code,
+  OTHER: LEDGER_ACCOUNTS.OTHER_CLEARING.code,
 };
 
 /**

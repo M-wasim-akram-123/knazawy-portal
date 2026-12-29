@@ -1,10 +1,20 @@
-import { can, canManageUsers, canRaiseRoomInvoice, isKaramRole, type Role } from '@knazawy/shared';
+import {
+  can,
+  canManageUsers,
+  canRaiseRoomInvoice,
+  canSeeStockReports,
+  canSetApprovalLevels,
+  isKaramRole,
+  type Role,
+} from '@knazawy/shared';
 
 const routePermissions: Array<{
   path: string;
   allowed: (role: Role) => boolean;
 }> = [
   { path: '/purchases', allowed: (role) => can(role, 'purchases', 'R') },
+  { path: '/approval-levels', allowed: canSetApprovalLevels },
+  { path: '/reports', allowed: canSeeStockReports },
   { path: '/bills', allowed: (role) => can(role, 'stock', 'C') },
   { path: '/store', allowed: (role) => can(role, 'stock', 'R') },
   { path: '/issues', allowed: (role) => can(role, 'stock', 'C') },

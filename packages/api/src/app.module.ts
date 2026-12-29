@@ -32,6 +32,7 @@ import { RoomInvoicesModule } from './room-invoices/room-invoices.module';
 import { RoomRequestsModule } from './room-requests/room-requests.module';
 import { RoomSetupModule } from './room-setup/room-setup.module';
 import { StockModule } from './stock/stock.module';
+import { SupplierInvoicesModule } from './supplier-invoices/supplier-invoices.module';
 import { SuppliersModule } from './suppliers/suppliers.module';
 import { UsersModule } from './users/users.module';
 
@@ -55,6 +56,7 @@ import { UsersModule } from './users/users.module';
     PurchasesModule,
     ReceiptsModule,
     BillsModule,
+    SupplierInvoicesModule,
     BranchesModule,
     CatalogueModule,
     DeliveriesModule,

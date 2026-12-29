@@ -1,10 +1,13 @@
 import type { BaseUnit, OrderMethod, PurchaseStatus } from './enums';
+import type { PurchaseTotals } from './purchase-approval';
 
 export interface ApprovalLevelRecord {
   id: string;
   levelNumber: number;
   title: string;
   approverName: string;
+  /** The account that approves this level. Null means any role with approval rights. */
+  approverId: string | null;
   documentType: string;
   active: boolean;
 }
@@ -14,6 +17,7 @@ export interface PurchaseApprovalRecord {
   levelNumber: number;
   title: string;
   approverName: string;
+  approvedById: string;
   approvedByName: string;
   approvedAt: string;
 }
@@ -32,8 +36,20 @@ export interface PurchaseLineRecord {
 export interface PurchaseRecord {
   id: string;
   number: string;
+  /** The purchase request number. Null on purchases made before requests existed. */
+  requestNumber: string | null;
   supplierId: string;
   supplierName: string;
+  supplierEmail: string | null;
+  supplierPhone: string | null;
+  supplierTaxNumber: string | null;
+  department: string | null;
+  requestedById: string | null;
+  requestedByName: string | null;
+  orderedByName: string | null;
+  orderedAt: string | null;
+  vatPercent: string;
+  totals: PurchaseTotals;
   status: PurchaseStatus;
   orderMethod: OrderMethod;
   orderedOn: string;
@@ -45,7 +61,12 @@ export interface GoodsReceiptLineRecord {
   itemName: string;
   purchaseUnit: string;
   baseUnit: BaseUnit;
+  /** Accepted into stock. */
   quantity: string;
+  rejectedQuantity: string;
+  rejectReason: string | null;
+  batchNumber: string | null;
+  expiresOn: string | null;
   quantityBase: string;
   unitCost: string;
 }
@@ -64,6 +85,10 @@ export interface GoodsReceiptRecord {
   locationId: string;
   locationName: string;
   receivedOn: string;
+  /** When it was entered. Null on receipts made before this was kept. */
+  receivedAt: string | null;
+  receivedByName: string | null;
+  checkedByName: string | null;
   lines: GoodsReceiptLineRecord[];
 }
 

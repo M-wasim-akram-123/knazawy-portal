@@ -1,17 +1,17 @@
-import type {
-  Actor,
-  CountVarianceRow,
-  InventoryDashboardSummary,
-  IssueReportRow,
-  PurchaseReportRow,
-  ReceivingReportRow,
-  StockValuationRow,
-  TransferReportRow,
+import {
+  canSeeStockReports,
+  type Actor,
+  type CountVarianceRow,
+  type InventoryDashboardSummary,
+  type IssueReportRow,
+  type PurchaseReportRow,
+  type ReceivingReportRow,
+  type StockValuationRow,
+  type TransferReportRow,
 } from '@knazawy/shared';
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
-import { assertCan } from '../auth/permissions';
 import { requireBranch } from '../common/branch';
 import { formatIsoDate, parseIsoDate } from '../common/date';
 import { PrismaService } from '../prisma/prisma.service';
@@ -19,6 +19,10 @@ import { PrismaService } from '../prisma/prisma.service';
 export interface DateRangeFilter {
   from?: string;
   to?: string;
+}
+
+function assertCanSeeReports(actor: Actor, action: string): void {
+  if (!canSeeStockReports(actor.role)) throw new ForbiddenException(`You cannot ${action}.`);
 }
 
 @Injectable()
@@ -36,7 +40,7 @@ export class ReportsService {
     actor: Actor,
     filter: DateRangeFilter,
   ): Promise<InventoryDashboardSummary> {
-    assertCan(actor, 'stock', 'R', 'view inventory dashboard');
+    assertCanSeeReports(actor, 'view inventory dashboard');
     const branchId = requireBranch(actor);
     const range = this.dateRange(filter);
 
@@ -151,7 +155,7 @@ export class ReportsService {
     actor: Actor,
     filter: DateRangeFilter & { supplierId?: string },
   ): Promise<PurchaseReportRow[]> {
-    assertCan(actor, 'stock', 'R', 'view purchase report');
+    assertCanSeeReports(actor, 'view purchase report');
     const branchId = requireBranch(actor);
     const range = this.dateRange(filter);
 
@@ -196,7 +200,7 @@ export class ReportsService {
     actor: Actor,
     filter: DateRangeFilter & { supplierId?: string },
   ): Promise<ReceivingReportRow[]> {
-    assertCan(actor, 'stock', 'R', 'view receiving report');
+    assertCanSeeReports(actor, 'view receiving report');
     const branchId = requireBranch(actor);
     const range = this.dateRange(filter);
 
@@ -238,11 +242,8 @@ export class ReportsService {
     return out;
   }
 
-  async stockValuationReport(
-    actor: Actor,
-    locationId?: string,
-  ): Promise<StockValuationRow[]> {
-    assertCan(actor, 'stock', 'R', 'view stock valuation report');
+  async stockValuationReport(actor: Actor, locationId?: string): Promise<StockValuationRow[]> {
+    assertCanSeeReports(actor, 'view stock valuation report');
     const branchId = requireBranch(actor);
 
     const layers = await this.prisma.stockLayer.findMany({
@@ -302,7 +303,7 @@ export class ReportsService {
   }
 
   async issueReport(actor: Actor, filter: DateRangeFilter): Promise<IssueReportRow[]> {
-    assertCan(actor, 'stock', 'R', 'view issue report');
+    assertCanSeeReports(actor, 'view issue report');
     const branchId = requireBranch(actor);
     const range = this.dateRange(filter);
 
@@ -339,7 +340,7 @@ export class ReportsService {
   }
 
   async transferReport(actor: Actor, filter: DateRangeFilter): Promise<TransferReportRow[]> {
-    assertCan(actor, 'stock', 'R', 'view transfer report');
+    assertCanSeeReports(actor, 'view transfer report');
     const branchId = requireBranch(actor);
     const range = this.dateRange(filter);
 
@@ -378,7 +379,7 @@ export class ReportsService {
   }
 
   async countVarianceReport(actor: Actor, filter: DateRangeFilter): Promise<CountVarianceRow[]> {
-    assertCan(actor, 'stock', 'R', 'view stock count variance report');
+    assertCanSeeReports(actor, 'view stock count variance report');
     const branchId = requireBranch(actor);
     const range = this.dateRange(filter);
 

@@ -1,5 +1,5 @@
 import { ORDER_METHODS } from '@knazawy/shared';
-import { PartialType } from '@nestjs/swagger';
+import { OmitType, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
@@ -44,12 +44,32 @@ export class CreatePurchaseDto {
   @IsIn(ORDER_METHODS)
   orderMethod?: (typeof ORDER_METHODS)[number];
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  department?: string;
+
+  /** SAR taken off the lines before VAT. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  discount?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(6)
+  vatPercent?: string;
+
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
   @Type(() => PurchaseLineDto)
   lines!: PurchaseLineDto[];
 }
+
+export class UpdatePurchaseDto extends PartialType(
+  OmitType(CreatePurchaseDto, ['lines'] as const),
+) {}
 
 export class CreateApprovalLevelDto {
   @Type(() => Number)
@@ -67,6 +87,12 @@ export class CreateApprovalLevelDto {
   @MinLength(1)
   @MaxLength(120)
   approverName!: string;
+
+  /** Empty clears the named account. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  approverId?: string;
 
   @IsOptional()
   @IsString()

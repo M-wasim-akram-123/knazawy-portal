@@ -1053,13 +1053,14 @@ async function main() {
   log(`${sent.number} sent, 20 of 40 kg chicken received`);
 
   console.log('Stock movements: a kitchen issue and spoiled stock written off');
-  await post('store', '/v1/stock/issues', {
+  const spoiled = await post('store', '/v1/stock/adjustments', {
     locationId: locationByName.get('Cold Room').id,
-    issuedOn: isoDate(0),
-    reason: 'SPOILAGE',
-    note: 'Tomatoes went soft',
+    adjustedOn: isoDate(0),
+    type: 'WASTAGE',
+    reason: 'Tomatoes went soft',
     lines: [{ itemId: itemByCode.get('TOMATO').id, quantity: '2' }],
   });
+  await post('ops', `/v1/stock/adjustments/${spoiled.id}/decide`, { approve: true });
 
   /**
    * How the kitchen works: the store sends each ingredient from where it is kept to the Hot
@@ -1091,6 +1092,8 @@ async function main() {
           sentOn: isoDate(0),
           lines: transferLines,
         });
+        await post('ops', `/v1/stock/transfers/${transfer.id}/decide`, { approve: true });
+        await post('store', `/v1/stock/transfers/${transfer.id}/dispatch`, {});
         await post('store', `/v1/stock/transfers/${transfer.id}/receive`, {
           receivedOn: isoDate(0),
         });

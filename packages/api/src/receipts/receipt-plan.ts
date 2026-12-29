@@ -11,7 +11,9 @@ export interface OrderedLine {
 
 export interface RequestedReceiptLine {
   purchaseLineId: string;
+  /** Accepted into stock. Zero only when something was rejected. */
   quantity: Prisma.Decimal;
+  rejectedQuantity?: Prisma.Decimal;
 }
 
 export interface PlannedReceiptLine {
@@ -20,6 +22,23 @@ export interface PlannedReceiptLine {
   quantityBase: Prisma.Decimal;
   unitCost: Prisma.Decimal;
   receivedQuantity: Prisma.Decimal;
+}
+
+/**
+ * The price of one unit once the order's discount is shared over its lines by value, so stock
+ * is worth what was paid for it. VAT is reclaimed and stays out of the cost.
+ */
+export function discountedPrice(
+  unitPrice: Prisma.Decimal,
+  lines: ReadonlyArray<{ quantity: Prisma.Decimal; unitPrice: Prisma.Decimal }>,
+  discount: Prisma.Decimal,
+): Prisma.Decimal {
+  const subtotal = lines.reduce(
+    (sum, line) => sum.plus(line.quantity.mul(line.unitPrice)),
+    new Prisma.Decimal(0),
+  );
+  if (subtotal.lte(0) || discount.lte(0)) return unitPrice;
+  return unitPrice.mul(subtotal.minus(discount)).div(subtotal);
 }
 
 /** Turn a receipt into base quantity and a FIFO unit cost. Prices stay on the purchase line. */
@@ -43,7 +62,7 @@ export function planReceipt(
     seen.add(request.purchaseLineId);
     const line = byId.get(request.purchaseLineId);
     if (!line) throw new BadRequestException('Choose a line from this purchase.');
-    if (request.quantity.lte(0)) {
+    if (request.quantity.lte(0) && !request.rejectedQuantity?.gt(0)) {
       throw new BadRequestException('Enter a quantity above zero.');
     }
     const remaining = line.quantity.minus(line.receivedQuantity);

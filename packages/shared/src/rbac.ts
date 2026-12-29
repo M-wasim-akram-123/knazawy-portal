@@ -76,7 +76,7 @@ export const ROLE_ACCESS: Record<Role, Partial<Record<Area, readonly Access[]>>>
     rooms: ['C', 'R', 'U'],
     distribution: ['R'],
     service_rates: ['R', 'U'],
-    purchases: ['C', 'R', 'U'],
+    purchases: ['C', 'R', 'U', 'A'],
     stock: ['C', 'R', 'U', 'A'],
     recipes: ['C', 'R', 'U', 'A'],
     meal_cost: ['R'],
@@ -106,6 +106,11 @@ export function isKaramRole(role: Role): boolean {
 
 export function can(role: Role, area: Area, access: Access): boolean {
   return ROLE_ACCESS[role]?.[area]?.includes(access) ?? false;
+}
+
+/** Purchase and stock reports: whoever works with stock, and whoever approves what is bought. */
+export function canSeeStockReports(role: Role): boolean {
+  return can(role, 'stock', 'R') || can(role, 'purchases', 'R');
 }
 
 export interface OrganisationActor {

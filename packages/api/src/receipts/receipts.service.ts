@@ -5,13 +5,14 @@ import { AuditService } from '../audit/audit.service';
 import { assertCan } from '../auth/permissions';
 import { requireBranch } from '../common/branch';
 import { parseIsoDate } from '../common/date';
-import { parsePositiveDecimal } from '../common/decimal';
+import { parseNonNegativeDecimal } from '../common/decimal';
 import { nextDocumentNumber } from '../common/document-number';
+import { lockPurchase } from '../common/row-lock';
 import { PrismaService } from '../prisma/prisma.service';
 
-import { planReceipt } from './receipt-plan';
+import { discountedPrice, planReceipt } from './receipt-plan';
 import { receiptInclude, toReceipt } from './receipt-record';
-import type { CreateReceiptDto } from './receipts.dto';
+import type { CreateReceiptDto, ReceiptLineDto } from './receipts.dto';
 
 @Injectable()
 export class ReceiptsService {
@@ -33,12 +34,11 @@ export class ReceiptsService {
   async create(actor: Actor, input: CreateReceiptDto): Promise<GoodsReceiptRecord> {
     assertCan(actor, 'stock', 'C', 'receive goods');
     const receivedOn = parseIsoDate(input.receivedOn);
-    const requested = input.lines.map((line) => ({
-      purchaseLineId: line.purchaseLineId,
-      quantity: parsePositiveDecimal(line.quantity, 'Enter a quantity above zero.'),
-    }));
+    const requested = input.lines.map((line) => parseLine(line, receivedOn));
+    const details = new Map(requested.map((line) => [line.purchaseLineId, line]));
 
     const created = await this.prisma.$transaction(async (tx) => {
+      await lockPurchase(tx, input.purchaseId);
       const purchase = await tx.purchase.findFirst({
         where: {
           id: input.purchaseId,
@@ -67,7 +67,7 @@ export class ReceiptsService {
           quantity: line.quantity,
           receivedQuantity: line.receivedQuantity,
           conversionToBase: line.item.conversionToBase,
-          unitPrice: line.unitPrice,
+          unitPrice: discountedPrice(line.unitPrice, purchase.lines, purchase.discount),
         })),
         requested,
       );
@@ -81,14 +81,22 @@ export class ReceiptsService {
           supplierId: purchase.supplierId,
           locationId: location.id,
           receivedOn,
+          receivedAt: new Date(),
+          receivedById: actor.id,
+          checkedByName: input.checkedByName?.trim() || null,
           lines: {
             create: plan.lines.map((line) => {
               const itemId = itemsByLine.get(line.purchaseLineId);
               if (!itemId) throw new BadRequestException('Choose a line from this purchase.');
+              const detail = details.get(line.purchaseLineId);
               return {
                 purchaseLineId: line.purchaseLineId,
                 itemId,
                 quantity: line.quantity,
+                rejectedQuantity: detail?.rejectedQuantity,
+                rejectReason: detail?.rejectReason,
+                batchNumber: detail?.batchNumber,
+                expiresOn: detail?.expiresOn,
                 quantityBase: line.quantityBase,
                 unitCost: line.unitCost,
               };
@@ -110,6 +118,8 @@ export class ReceiptsService {
           where: { id: purchaseLineId },
           data: { receivedQuantity: planned.receivedQuantity },
         });
+        // Everything on this line was turned away, so nothing goes into stock.
+        if (line.quantityBase.lte(0)) continue;
         const layer = await tx.stockLayer.create({
           data: {
             organisationId: actor.organisationId,
@@ -119,6 +129,8 @@ export class ReceiptsService {
             quantityBase: line.quantityBase,
             unitCost: line.unitCost,
             receivedOn,
+            batchNumber: line.batchNumber,
+            expiresOn: line.expiresOn,
           },
         });
         await tx.stockMovement.create({
@@ -150,4 +162,34 @@ export class ReceiptsService {
     });
     return toReceipt(created);
   }
+}
+
+function parseLine(line: ReceiptLineDto, receivedOn: Date) {
+  const quantity = parseNonNegativeDecimal(line.quantity, 'Enter the accepted quantity.');
+  const rejectedQuantity = parseNonNegativeDecimal(
+    line.rejectedQuantity ?? '0',
+    'Enter the rejected quantity as zero or more.',
+  );
+  if (quantity.decimalPlaces() > 3 || rejectedQuantity.decimalPlaces() > 3) {
+    throw new BadRequestException('A quantity has up to 3 decimals.');
+  }
+  if (quantity.isZero() && rejectedQuantity.isZero()) {
+    throw new BadRequestException('Enter a quantity above zero.');
+  }
+  const rejectReason = line.rejectReason?.trim() || null;
+  if (rejectedQuantity.gt(0) && !rejectReason) {
+    throw new BadRequestException('Say why the goods were rejected.');
+  }
+  const expiresOn = line.expiresOn ? parseIsoDate(line.expiresOn) : null;
+  if (expiresOn && quantity.gt(0) && expiresOn < receivedOn) {
+    throw new BadRequestException('Goods already past their expiry date cannot be accepted.');
+  }
+  return {
+    purchaseLineId: line.purchaseLineId,
+    quantity,
+    rejectedQuantity,
+    rejectReason: rejectedQuantity.gt(0) ? rejectReason : null,
+    batchNumber: line.batchNumber?.trim() || null,
+    expiresOn,
+  };
 }

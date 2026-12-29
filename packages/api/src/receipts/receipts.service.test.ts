@@ -25,6 +25,7 @@ function serviceFor(tx: object): ReceiptsService {
 describe('ReceiptsService', () => {
   it('refuses goods before the purchase is sent', async () => {
     const service = serviceFor({
+      $executeRaw: jest.fn(),
       purchase: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'po-1',
@@ -46,10 +47,12 @@ describe('ReceiptsService', () => {
 
   it('refuses a receipt above the ordered quantity before it posts stock', async () => {
     const service = serviceFor({
+      $executeRaw: jest.fn(),
       purchase: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'po-1',
           status: 'SENT',
+          discount: new Prisma.Decimal('0'),
           lines: [
             {
               id: 'line-1',

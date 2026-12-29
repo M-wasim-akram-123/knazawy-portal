@@ -1,0 +1,66 @@
+.kz-po-print-root {
+  display: none;
+}
+
+@media print {
+  body:has(> .kz-po-print-root) > *:not(.kz-po-print-root) {
+    display: none !important;
+  }
+
+  .kz-po-print-root {
+    display: block;
+    color: #000;
+    font-size: 11pt;
+  }
+
+  .kz-po-print-root header {
+    display: flex;
+    justify-content: space-between;
+    margin-block-end: 8mm;
+  }
+
+  .kz-po-print-root h1 {
+    margin: 0;
+    font-size: 18pt;
+  }
+
+  .kz-po-print-root h2 {
+    margin: 0;
+    font-size: 13pt;
+    font-weight: 400;
+  }
+
+  .kz-po-print-root dl {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 1mm 6mm;
+    margin: 0;
+  }
+
+  .kz-po-print-root dd {
+    margin: 0;
+    text-align: end;
+  }
+
+  .kz-po-print-root table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-block: 6mm;
+  }
+
+  .kz-po-print-root th,
+  .kz-po-print-root td {
+    padding: 2mm;
+    border: 1px solid #999;
+    text-align: start;
+  }
+
+  .kz-po-print-root .kz-po-print-totals {
+    width: fit-content;
+    margin-inline-start: auto;
+  }
+
+  .kz-po-print-root footer {
+    margin-block-start: 12mm;
+  }
+}

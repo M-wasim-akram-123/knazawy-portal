@@ -66,10 +66,12 @@ export class ItemsService {
         input.reorderLevel,
         'Enter a reorder level of zero or more.',
       ),
+      maximumLevel: readMaximum(input.maximumLevel ?? ''),
       shelfLifeDays: input.shelfLifeDays,
       storageType: input.storageType,
       suppliers: { create: supplierIds.map((supplierId) => ({ supplierId })) },
     };
+    assertLevels(data);
     try {
       const created = await this.prisma.$transaction(async (tx) => {
         const item = await tx.item.create({ data, include: itemInclude });
@@ -137,6 +139,9 @@ export class ItemsService {
                     'Enter a reorder level of zero or more.',
                   ),
                 }),
+            ...(input.maximumLevel === undefined
+              ? {}
+              : { maximumLevel: readMaximum(input.maximumLevel) }),
             ...(input.shelfLifeDays === undefined ? {} : { shelfLifeDays: input.shelfLifeDays }),
             ...(input.storageType === undefined ? {} : { storageType: input.storageType }),
             ...(input.active === undefined ? {} : { active: input.active }),
@@ -151,6 +156,7 @@ export class ItemsService {
           },
           include: itemInclude,
         });
+        assertLevels(item);
         await this.audit.record(tx, {
           userId: actor.id,
           entity: 'Item',
@@ -202,6 +208,18 @@ export class ItemsService {
   }
 }
 
+/** Empty clears the limit. */
+function readMaximum(value: string): Prisma.Decimal | null {
+  if (!value.trim()) return null;
+  return parsePositiveDecimal(value, 'Enter a maximum level above zero, or leave it empty.');
+}
+
+function assertLevels(item: { reorderLevel: Prisma.Decimal; maximumLevel: Prisma.Decimal | null }): void {
+  if (item.maximumLevel && item.maximumLevel.lt(item.reorderLevel)) {
+    throw new BadRequestException('The maximum level must not be below the reorder level.');
+  }
+}
+
 function toItem(row: ItemRow): ItemRecord {
   return {
     id: row.id,
@@ -216,6 +234,7 @@ function toItem(row: ItemRow): ItemRecord {
     purchaseUnit: row.purchaseUnit,
     conversionToBase: row.conversionToBase.toString(),
     reorderLevel: row.reorderLevel.toString(),
+    maximumLevel: row.maximumLevel?.toString() ?? null,
     shelfLifeDays: row.shelfLifeDays,
     storageType: row.storageType,
     active: row.active,

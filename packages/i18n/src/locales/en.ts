@@ -61,6 +61,8 @@ export const en = {
     menuIssueStock: 'Issue stock from store',
     menuTransferStock: 'Move stock between stores',
     menuCountStock: 'Count stock in store',
+    menuStockReports: 'Purchase and stock reports',
+    menuApprovalLevels: 'Purchase approval levels',
     menuRecipes: 'Recipes and ingredients',
     menuProduction: 'Cooking and production',
     menuMealCost: 'Cost of each meal',

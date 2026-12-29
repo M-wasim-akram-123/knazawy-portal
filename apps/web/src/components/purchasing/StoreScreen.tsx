@@ -2,7 +2,7 @@
 
 import type { SessionUser } from '@knazawy/auth-client';
 import { stockOnHandCopy } from '@knazawy/i18n';
-import { BASE_UNIT_LABELS, can, formatDisplayDate } from '@knazawy/shared';
+import { BASE_UNIT_LABELS, can, formatDisplayDate, formatRiyadhDateTime } from '@knazawy/shared';
 import type { GoodsReceiptRecord, LowStockRecord, StockOnHandRecord } from '@knazawy/shared';
 import { FormDialog, KaramLoader, Pagination, StatusTabs, usePage } from '@knazawy/ui-shell';
 import Link from 'next/link';
@@ -334,6 +334,19 @@ export function StoreScreen() {
                   <dt>{t.bill}</dt>
                   <dd>{opened.billNumber ?? '—'}</dd>
                 </div>
+                <div>
+                  <dt>{t.receivedBy}</dt>
+                  <dd>
+                    {opened.receivedByName ?? '—'}
+                    {opened.receivedAt ? ` · ${formatRiyadhDateTime(new Date(opened.receivedAt))}` : ''}
+                  </dd>
+                </div>
+                {opened.checkedByName ? (
+                  <div>
+                    <dt>{t.checkedBy}</dt>
+                    <dd>{opened.checkedByName}</dd>
+                  </div>
+                ) : null}
                 {opened.billTotal ? (
                   <div>
                     <dt>{t.billTotal}</dt>
@@ -347,7 +360,10 @@ export function StoreScreen() {
                     <tr>
                       <th>{t.item}</th>
                       <th className="kz-num">{t.quantity}</th>
+                      <th className="kz-num">{t.rejected}</th>
                       <th className="kz-num">{t.inStoreUnits}</th>
+                      <th>{t.batchNumber}</th>
+                      <th>{t.expiresOn}</th>
                       <th className="kz-num">{t.unitCost}</th>
                     </tr>
                   </thead>
@@ -361,8 +377,15 @@ export function StoreScreen() {
                           {line.quantity} {line.purchaseUnit}
                         </td>
                         <td className="kz-num">
+                          {Number(line.rejectedQuantity) > 0
+                            ? `${line.rejectedQuantity} ${line.purchaseUnit} · ${line.rejectReason ?? ''}`
+                            : '—'}
+                        </td>
+                        <td className="kz-num">
                           {line.quantityBase} {unit(line.baseUnit)}
                         </td>
+                        <td>{line.batchNumber ?? '—'}</td>
+                        <td>{line.expiresOn ? formatDisplayDate(line.expiresOn) : '—'}</td>
                         <td className="kz-num">{formatMoney(line.unitCost)} SAR</td>
                       </tr>
                     ))}

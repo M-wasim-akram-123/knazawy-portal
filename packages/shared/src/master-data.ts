@@ -71,6 +71,8 @@ export interface ItemRecord {
   purchaseUnit: string;
   conversionToBase: string;
   reorderLevel: string;
+  /** The most to keep. Null means no limit was set. */
+  maximumLevel: string | null;
   shelfLifeDays: number;
   storageType: StorageType;
   active: boolean;
